@@ -37,5 +37,5 @@ if ($__product === null) {
   </div>
   <script src="{:cra1_theme_asset_url('cart','20261013-security-snapshot-v1/js/cart-config.js')}"></script>
   <script src="{:cra1_theme_asset_url('cart','20261012-cart-entry-v1/js/module-policy.js')}"></script>
-  <script src="{:cra1_theme_asset_url('cart','20261017-compat-v3/js/goodsList.js')}"></script>
+  <script data-cra1-product-entry src="{:cra1_theme_asset_url('cart','20261017-compat-v3/js/goodsList.js')}"></script>
 {php}}{/php}

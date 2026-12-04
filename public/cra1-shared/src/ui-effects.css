@@ -1,7 +1,8 @@
 /* Decorative components only. This file can also be loaded by the independent
    admin and installer with tokens.css, without a frontend reset or layout. */
 :where(html[data-cra1-theme],html[data-cra1-ui]) :is(.cui-rainbow,.cui-edge-host) { position:relative; }
-:is(html[data-cra1-theme],html[data-cra1-ui]) .cui-rainbow:where(.cui-button,.btn-aurora,.cra1-header__login):not(:where([data-cui-effects="none"],[data-cui-effects="none"] *,.cra1-upanel__tag--console)) {
+:is(html[data-cra1-theme],html[data-cra1-ui]) .cui-rainbow:where(.cui-button,.btn-aurora,.cra1-header__login):not(:where([data-cui-effects="none"],[data-cui-effects="none"] *,.cra1-upanel__tag--console,:disabled,.is-disabled,.is-loading,[aria-disabled="true"],[aria-busy="true"])),
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content [data-cra1-module-buy]:not(:where(:disabled,.disabled,.is-disabled,.is-loading,[aria-disabled="true"],[aria-busy="true"],[data-cra1-dcim-read-failed] *,[data-cui-effects="none"],[data-cui-effects="none"] *)) {
  --cui-button-face:var(--cui-button-gradient);
  --cui-button-spectrum:#e54c53 0%,#a5d75d 20%,#5c9bec 40%,#63c6df 60%,#a66be6 80%,#e54c53 100%;
  isolation:isolate; overflow:visible; border-width:var(--cui-effect-line,1px); border-style:solid; border-color:var(--cui-control-edge);border-bottom-color:transparent;
@@ -13,12 +14,15 @@
 :is(html[data-cra1-theme],html[data-cra1-ui]) .cui-rainbow:where(.cui-button--outline):not(:where([data-cui-effects="none"],[data-cui-effects="none"] *,.cra1-upanel__tag--console)) {
  --cui-button-face:linear-gradient(var(--cui-field),var(--cui-field));
 }
-:where(html[data-cra1-theme],html[data-cra1-ui]) .cui-button-glow {
+:where(html[data-cra1-theme],html[data-cra1-ui]) .cui-button-glow,
+html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-module-buy]::after {
  display:none; position:absolute; left:50%; bottom:-20%; width:60%; height:20%; transform:translateX(-50%);
  background:linear-gradient(90deg,var(--cui-button-spectrum)); background-size:200% 100%;background-repeat:repeat-x; filter:blur(12px); opacity:.42;
  z-index:-1; pointer-events:none; animation:cui-chroma-pan 2s linear infinite; animation-play-state:var(--cui-effect-play,running);
 }
-:where(html[data-cra1-theme],html[data-cra1-ui]) .cui-rainbow:not(:where([data-cui-effects="none"],[data-cui-effects="none"] *,.cra1-upanel__tag--console)) > .cui-button-glow { display:block; }
+:where(html[data-cra1-theme],html[data-cra1-ui]) .cui-rainbow:not(:where([data-cui-effects="none"],[data-cui-effects="none"] *,.cra1-upanel__tag--console,:disabled,.is-disabled,.is-loading,[aria-disabled="true"],[aria-busy="true"])) > .cui-button-glow { display:block; }
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content [data-cra1-module-buy] { position:relative; }
+html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-module-buy]:not(:where(:disabled,.disabled,.is-disabled,.is-loading,[aria-disabled="true"],[aria-busy="true"],[data-cra1-dcim-read-failed] *,[data-cui-effects="none"],[data-cui-effects="none"] *))::after { content:""; display:block; }
 :where(html[data-cra1-theme],html[data-cra1-ui]) .cui-edge-card.cui-edge-host {--cui-beam-size:64px;--cui-beam-radius:var(--cui-radius-card,8px);--cui-beam-duration:7s;border-radius:var(--cui-radius-card,8px);}
 /* A masked moving patch paints only a short 1px section of the perimeter. The
    element is independent from ::after, used by compact controls' touch area. */
@@ -70,7 +74,8 @@ html[data-cui-effects-paused] { --cui-effect-play:paused; }
  :where(html[data-cra1-theme],html[data-cra1-ui]) .cui-edge-card.cui-edge-active > .cui-edge-segment { display:none; }
 }
 @media (prefers-reduced-motion:reduce) {
- :where(html[data-cra1-theme],html[data-cra1-ui]) :is(.cui-rainbow,.cui-button-glow,.cui-edge-segment::after) { animation:none!important; }
+ :where(html[data-cra1-theme],html[data-cra1-ui]) :is(.cui-rainbow,.cui-button-glow,.cui-edge-segment::after),
+ html[data-cra1-native-cart] [data-cra1-module-buy], html[data-cra1-native-cart] [data-cra1-module-buy]::after { animation:none!important; }
  :where(html[data-cra1-theme],html[data-cra1-ui]) .cui-edge-segment { display:none!important; }
  :where(html[data-cra1-theme],html[data-cra1-ui]) .cui-pointer-card { translate:none; transition:none; }
 }

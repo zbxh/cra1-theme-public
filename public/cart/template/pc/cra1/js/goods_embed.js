@@ -9,10 +9,10 @@
     const now = identity();
     return before && now && before[0] === now[0] && before[1] === now[1];
   }
-  function warmConfiguration(id, observe) {
+  function warmConfiguration(id, observe, started) {
     const read = window.getOrederConfig, user = identity();
     if (!user || typeof read !== 'function' || typeof window.Axios?.get !== 'function' || !/^[1-9][0-9]*$/.test(id) || window.__THEME_PREVIEW__) return;
-    const pending = read({id, flag:false});
+    const pending = started || read({id, flag:false});
     pending.catch(() => {}); // The existing loader handles the failure when it consumes this read.
     function restore() { if (window.getOrederConfig === consume) window.getOrederConfig = read; }
     function consume(params) {
@@ -27,7 +27,7 @@
     window.setTimeout(restore, 15000);
   }
   // Only plain product detail reads from this one Cloud form are interchangeable.
-  function shareProductDetail(axios, id) {
+  function shareProductDetail(axios, id, started) {
     const get = axios.get, user = identity();
     if (!user || typeof get !== 'function') return;
     let pending;
@@ -43,7 +43,8 @@
         return get.apply(this, arguments);
       }
       if (!pending) {
-        const first = get.apply(this, arguments);
+        const first = started?.() || get.apply(this, arguments);
+        started = null;
         pending = first;
         const clear = () => { if (pending === first) pending = null; };
         first.then(result => { if (Number(result.data?.status) !== 200) clear(); }, clear);
@@ -103,7 +104,16 @@
       window.location.pathname + '?' + params.toString() + window.location.hash);
   }
 
-  if (EMBED_FLAG) window.CRA1CartInitialRead?.warmConfiguration(productId);
+  let initialDetail;
+  if (EMBED_FLAG) {
+    let started;
+    if (!window.__THEME_PREVIEW__ && window.CRA1Shared?.Request) {
+      try { started = window.parent.CRA1TakeProductRead?.(window, productId); }
+      catch (_) { /* An independently embedded form uses its own reads. */ }
+    }
+    window.CRA1CartInitialRead?.warmConfiguration(productId, null, started?.config);
+    initialDetail = started?.detail;
+  }
   let finishDetailReads;
   function post(type, extra) {
     if (!window.parent || window.parent === window) return;
@@ -273,7 +283,8 @@
     if (quotePrepared || !family) return;
     if (!window.Vue || !window.Axios) return;
     quotePrepared = true;
-    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId);
+    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId, initialDetail);
+    initialDetail = null;
     var axios = window.Axios, nativePost = axios.post, nativePut = axios.put;
     axios.post = function (url, data) {
       var path = String(url).split('?')[0].replace(/^\/console\/v1/, '');

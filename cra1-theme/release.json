@@ -9,11 +9,11 @@
   "shared_global": "CRA1Shared",
   "member_api_prefix": "/console/v1/cra1-theme/",
   "session_cookie": "CRA1THEMEID",
-  "release": "20261204-cra1-v17-9-0-cart-cleanup",
+  "release": "20261204-cart-option-states",
   "release_channel": "test",
   "security_epoch": 1,
   "version": "v17.9.0",
-  "backend_root": "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup",
+  "backend_root": "cra1-theme/backend/releases/20261204-cart-option-states",
   "installation_combinations": [
     {
       "system": "10.7.4",
@@ -76,12 +76,12 @@
   ],
   "release_blockers": [],
   "asset_bases": {
-    "member": "/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup",
-    "native": "/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup",
-    "cart": "/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup",
-    "shared": "/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup",
-    "website": "/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup",
-    "admin": "assets/releases/20261204-cra1-v17-9-0-cart-cleanup"
+    "member": "/clientarea/template/pc/cra1/releases/20261204-cart-option-states",
+    "native": "/clientarea/template/pc/cra1/releases/20261204-cart-option-states",
+    "cart": "/cart/template/pc/cra1/releases/20261204-cart-option-states",
+    "shared": "/cra1-shared/releases/20261204-cart-option-states",
+    "website": "/web/cra1/releases/20261204-cart-option-states",
+    "admin": "assets/releases/20261204-cart-option-states"
   },
   "references": {
     "public/cart/template/mobile/cra1/api": "public/cart/template/pc/cra1/api",
@@ -168,22 +168,22 @@
     "public/clientarea/template/pc/cra1/lang/zh-cn/index.js": "public/clientarea/template/pc/default/lang/zh-cn/index.js",
     "public/clientarea/template/pc/cra1/lang/zh-hk/element-lang.js": "public/clientarea/template/pc/default/lang/zh-hk/element-lang.js",
     "public/clientarea/template/pc/cra1/lang/zh-hk/index.js": "public/clientarea/template/pc/default/lang/zh-hk/index.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/account.js": "public/clientarea/template/pc/default/api/account.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/certification.js": "public/clientarea/template/pc/default/api/certification.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/goods.js": "public/clientarea/template/pc/default/api/goods.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/home.js": "public/clientarea/template/pc/default/api/home.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/orderDetail.js": "public/clientarea/template/pc/default/api/orderDetail.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/product.js": "public/clientarea/template/pc/default/api/product.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/security.js": "public/clientarea/template/pc/default/api/security.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/security_group.js": "public/clientarea/template/pc/default/api/security_group.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/shopping.js": "public/clientarea/template/pc/default/api/shopping.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/template.js": "public/clientarea/template/pc/default/api/template.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/withdraw.js": "public/clientarea/template/pc/default/api/withdraw.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/resetAuth/resetAuth.css": "public/clientarea/template/pc/default/components/resetAuth/resetAuth.css",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/resetAuth/resetAuth.js": "public/clientarea/template/pc/default/components/resetAuth/resetAuth.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/unsubscribe/unsubscribe.css": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.css",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/unsubscribe/unsubscribe.js": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.js",
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/unsubscribe/unsubscribe.less": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.less",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/account.js": "public/clientarea/template/pc/default/api/account.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/certification.js": "public/clientarea/template/pc/default/api/certification.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/goods.js": "public/clientarea/template/pc/default/api/goods.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/home.js": "public/clientarea/template/pc/default/api/home.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/orderDetail.js": "public/clientarea/template/pc/default/api/orderDetail.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/product.js": "public/clientarea/template/pc/default/api/product.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/security.js": "public/clientarea/template/pc/default/api/security.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/security_group.js": "public/clientarea/template/pc/default/api/security_group.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/shopping.js": "public/clientarea/template/pc/default/api/shopping.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/template.js": "public/clientarea/template/pc/default/api/template.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/withdraw.js": "public/clientarea/template/pc/default/api/withdraw.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/resetAuth/resetAuth.css": "public/clientarea/template/pc/default/components/resetAuth/resetAuth.css",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/resetAuth/resetAuth.js": "public/clientarea/template/pc/default/components/resetAuth/resetAuth.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/unsubscribe/unsubscribe.css": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.css",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/unsubscribe/unsubscribe.js": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.js",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/unsubscribe/unsubscribe.less": "public/clientarea/template/pc/default/components/unsubscribe/unsubscribe.less",
     "public/clientarea/template/pc/cra1/theme": "public/clientarea/template/pc/default/theme",
     "public/clientarea/template/pc/cra1/utils/directive.js": "public/clientarea/template/pc/default/utils/directive.js",
     "public/clientarea/template/pc/cra1/utils/util.js": "public/clientarea/template/pc/default/utils/util.js",
@@ -3706,415 +3706,415 @@
       "sha256": "9f2c35f13a523171fd27b19c822e6eb437830855543decea39fed7629b05216f",
       "bytes": 4517
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Announcements/Endpoint.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Announcements/Endpoint.php": {
       "sha256": "055a9e49f29eb39c8a09c52302e43c82bd70d841c9c025ec73ce3bb55cb712a6",
       "bytes": 2893
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Announcements/LegacyMigration.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Announcements/LegacyMigration.php": {
       "sha256": "84e5e47f742955e9a816afc8cdc50582bc0d6aafa7c1e04d5e34831134dc3657",
       "bytes": 7377
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Announcements/NativeMember.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Announcements/NativeMember.php": {
       "sha256": "69f32a1bc5c083fcbf616a27b622ad98a3664236d1ea02a869123abb63195466",
       "bytes": 2200
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Announcements/PageCatalog.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Announcements/PageCatalog.php": {
       "sha256": "97ed7f0f12fb0d62461d6e01e7d69a777ee0bdaaada0fb5f0233fd9e8c8c452f",
       "bytes": 11238
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/Capabilities.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/Capabilities.php": {
       "sha256": "c58f500adee5431a3e316e03c2459bc6a09f9e4548bf6a406e42d5d67e5939ad",
       "bytes": 2205
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/CartCatalog.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/CartCatalog.php": {
       "sha256": "36f5398732acb0e663c6007dd4cf134fdfa9389298737550a700ed36fce1a37d",
       "bytes": 4770
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/Database.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/Database.php": {
       "sha256": "dbc6df154b87796a572e022b239c26eeb7b799bda052ae4e4f05c50bdd125eb3",
       "bytes": 1711
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/HomeProducts.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/HomeProducts.php": {
       "sha256": "5956cf28870682ef22e89c83fcbf5e41ef2819c89c6f7f9e3998350861df3502",
       "bytes": 3536
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/KnownContracts.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/KnownContracts.php": {
       "sha256": "96653324856dc02fc65dcf3c94ed8142ea8974bf2c487b6b189cc3799cc80002",
       "bytes": 2828
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/MemberSearch.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/MemberSearch.php": {
       "sha256": "15bec706100dc0810ffc553cccd15f2802301d5403be8f216d03f8307b75483f",
       "bytes": 7621
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/MenuAccess.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/MenuAccess.php": {
       "sha256": "7f2c416bac86c8c45bf5c37c8e24fd459186c5c943b726cd5a305f1a7b340e2a",
       "bytes": 1074
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/MfCloudAdapter.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/MfCloudAdapter.php": {
       "sha256": "999abc52b74ecec762771f0b1a7ba8d94827ac43f4e372de3cf96dc6bf878680",
       "bytes": 4381
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/ModuleAdapter.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/ModuleAdapter.php": {
       "sha256": "c16cb902e1142917fd6775e0262906070ccb072b2ca8e7f65e19a35d84eaf2b8",
       "bytes": 4897
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/ModulePresentation.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/ModulePresentation.php": {
       "sha256": "a5004b60d726bc5ccfd2111ded616a006f045e4214ee7502ea731f7f1795d4a9",
       "bytes": 10699
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/NativeComponents.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/NativeComponents.php": {
       "sha256": "ccb3ec84775b7ba9a70aff8acc23409462c8daeb1b3c96d5fc31bc3bdb120c63",
       "bytes": 2121
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/PanelDiskState.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/PanelDiskState.php": {
       "sha256": "480c48b7b4ffb6a7e5c4d0e1cd6bf01d63cc313a4f4ba75b96ea625de9d701a8",
       "bytes": 3153
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/PanelFlowTime.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/PanelFlowTime.php": {
       "sha256": "2cc9d83345a53670eab1bb6e28f101495bf31c4b258f4ecbfb7ad31da5a45b54",
       "bytes": 1105
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/PluginPages.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/PluginPages.php": {
       "sha256": "ce05ecf4333a8848846a9debc4216e9bcd9236f4ae65c4e5ac28fb6b8fab43b8",
       "bytes": 1322
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/ProductList.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/ProductList.php": {
       "sha256": "f99783501d4bcca5f0126d50856e1b76cbd32b743a84c1ae0664d9bf81926d37",
       "bytes": 7945
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/ProductListSearch.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/ProductListSearch.php": {
       "sha256": "7e121c770d9b5622151273022e64e73199f2191678e5216b77484c2547d935cb",
       "bytes": 10137
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/ProductTicket.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/ProductTicket.php": {
       "sha256": "9783dc34074da71b28d1de8a723fa8a4c851b12fd51bc6bc41c4fbe912175198",
       "bytes": 2862
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/admin-pages.js": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/admin-pages.js": {
       "sha256": "8f4c05a9cae727927a79e79ab89dc0d03b6f97cfadc2df3e398897387d8f3ca2",
       "bytes": 1890
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/native-components.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/native-components.json": {
       "sha256": "6eff4fecb22e554713b099b32c8a1c0c2ebf864c6d2d2ef8debae99ded9819a6",
       "bytes": 2799
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/native-contracts.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/native-contracts.json": {
       "sha256": "911e79d037804486a5aa5d7827c28923d186323b14a72e558ab45e265f4ff831",
       "bytes": 6781
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Compatibility/runtime.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Compatibility/runtime.php": {
       "sha256": "6a334a21a12b918b9f9f7d64123aa33d1ddc4ada790622010a38882810652ad7",
       "bytes": 22569
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Content/CartDescriptions.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Content/CartDescriptions.php": {
       "sha256": "16d53fde5ec7267066a0c6ac97edc9df565b3fb0bf9ce6487b57a27f073899c0",
       "bytes": 8923
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Content/CartMenuLabels.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Content/CartMenuLabels.php": {
       "sha256": "61eff61fd499ad89c7c0f594794b95ea68435d810d0ed1f5e73c541efc1476ad",
       "bytes": 2878
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Content/ContentDocument.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Content/ContentDocument.php": {
       "sha256": "7fab55f48055e2efded18601effbe9f143bda16f79ab7966fece0b1332c5b164",
       "bytes": 21046
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Context.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Context.php": {
       "sha256": "e0bb284114b22d822f59592103f80efc7f833b9f1134a2b9f96e419b673f4052",
       "bytes": 1330
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Diagnostics.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Diagnostics.php": {
       "sha256": "efdc3cad11d36645fc40b476d98cba2036cedde535756e1b24d90826047d1138",
       "bytes": 5633
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Failure.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Failure.php": {
       "sha256": "5800df5e1e55566b1788ce4eeba09fe0aff594eed0c95acde59f519d3308d14a",
       "bytes": 5031
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Files.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Files.php": {
       "sha256": "427a09feeaa77a086dffb52c91dd4442655c76f66e063f014ad91fce3e6695e8",
       "bytes": 4201
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/CartWriteGuard.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/CartWriteGuard.php": {
       "sha256": "317cc40470e8e42729968c67dad9a69fd3a9c7dd49390561a49d022440446eae",
       "bytes": 7320
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/CustomerError.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/CustomerError.php": {
       "sha256": "2bbccf64de92f398b10a24da294b8dc5dd2b51420652779539e4ff722cc2a09d",
       "bytes": 6802
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/HookBootstrap.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/HookBootstrap.php": {
       "sha256": "883bcf2a2c86f8284861294a1e5288dc5b5f35c109ed31c81c7d73a3e5d171fe",
       "bytes": 7566
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/MemberController.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/MemberController.php": {
       "sha256": "2c278d5a463cfc756c0031e662c7ba0af951bfe851a628d2501e7e5aee6d6d74",
       "bytes": 9158
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/MemberGuard.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/MemberGuard.php": {
       "sha256": "3d3304365a6f311852e8e460e99cb4404ed7e89fd6479af01fac0b11f516f2eb",
       "bytes": 4652
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/NativeAdmin.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/NativeAdmin.php": {
       "sha256": "4e598b2d86830d43b0eb12a711b2341702488eb8747aa2e330bec1314c2c2526",
       "bytes": 1896
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/OperationGuard.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/OperationGuard.php": {
       "sha256": "42be8391f37a9c568bc797ec47452c4ef8cead585a9b887efe6ce0bd446135be",
       "bytes": 569
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/Routes.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/Routes.php": {
       "sha256": "6c7c8dffad7229f7a4427d195aa87a964ff6d3c7e345f82dca0c383057a19197",
       "bytes": 1678
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/admin/ViewController.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/admin/ViewController.php": {
       "sha256": "75bfb549f533cd0862b3831f6b47dd2672687a2f7dff574cb3a9808e196d7cd5",
       "bytes": 561
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/home/MemberController.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/home/MemberController.php": {
       "sha256": "5253c62d3ce1291e69fc88ab6d9a8fead09931690cdb4ada946f5c61b990dabc",
       "bytes": 1952
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/home/ViewCartController.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/home/ViewCartController.php": {
       "sha256": "25dea682e505de5e1f562a921a1647b9c5612d698f782d796b691fac3379cbf0",
       "bytes": 5514
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Http/home/ViewClientController.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Http/home/ViewClientController.php": {
       "sha256": "57545f3989180bbef635e4cae103ab5ef2f6ffe2ea142d533675c7f3bb7551c7",
       "bytes": 16599
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Presentation/ClientareaTemplates.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Presentation/ClientareaTemplates.php": {
       "sha256": "69362d96d09fd8ddb42f48eb6434bb63d9bca4fa95dc380ddd1c66d3036715db",
       "bytes": 2613
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Presentation/Footer.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Presentation/Footer.php": {
       "sha256": "50d2183c74c28aeaa060fc1f310a258445f934bfd33802585faf1bbf6c3a28c7",
       "bytes": 461
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Presentation/OfficialCart.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Presentation/OfficialCart.php": {
       "sha256": "c07f861efaca298d474d18e543d537873423b0a8a516985b92a254130d97ff54",
       "bytes": 22981
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Presentation/TemplateCache.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Presentation/TemplateCache.php": {
       "sha256": "148c6d1615e2e49515344b299eba17d4cdb7ea2f58d5cd803f132f56d3487443",
       "bytes": 2001
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Assets.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Assets.php": {
       "sha256": "74802ef3183781631c1016afe54078c387e06c8e153598328810ef7bc191baf6",
       "bytes": 3059
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/CartAssetCleanup.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/CartAssetCleanup.php": {
       "sha256": "3789a9ac70991e19d09b7c3df1b20aa48e39911d13a0911c43752d135f62256d",
       "bytes": 9766
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/CustomerData.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/CustomerData.php": {
       "sha256": "d0317acedda8b54bd730b26e0e17d6895e193675331eeece48514bfd6701232b",
       "bytes": 2662
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Diagnostics.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Diagnostics.php": {
       "sha256": "f55bfedfdeedec049102566f0f978d125a780775f25f74937efa94c548dc0eb8",
       "bytes": 5858
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Identity.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Identity.php": {
       "sha256": "d2359472fa99241c4ac5f85fa8ba84409c297f2e115081167382d8575743327c",
       "bytes": 893
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Inspector.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Inspector.php": {
       "sha256": "9ce02b5179d04eefc7a7d0aec97fe99aa3e2240d6b8b01ee462d92a71870ecbc",
       "bytes": 11680
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/InstallationEnvironment.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/InstallationEnvironment.php": {
       "sha256": "72cc9a158dc02b31f28adfe0101461f97198c867a7d17cc741cc16606930f3a3",
       "bytes": 4186
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Installer.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Installer.php": {
       "sha256": "ac1cfcb1c08874de64c2faf118ae5b9210b7adac48fc06b8dfd718168c81e60a",
       "bytes": 12505
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/InstallerFailure.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/InstallerFailure.php": {
       "sha256": "271c94d4edccd67b79ae88a7ab471460011b4a5278f72c1afd881931afd468aa",
       "bytes": 2977
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Lifecycle.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Lifecycle.php": {
       "sha256": "1f7458344eec361aacda40a366edbbe4e70a964ef867d7c157b9674e762496b2",
       "bytes": 17533
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/LocalPackages.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/LocalPackages.php": {
       "sha256": "2ca992231ec0efee1f2155115375bb067cedc712508d11d5e15fd738a274a0ee",
       "bytes": 4121
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Management.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Management.php": {
       "sha256": "7fbebbad6031f0513356f830dfb805d7ca276ce03d07469df1be27a580803947",
       "bytes": 11780
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Manifest.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Manifest.php": {
       "sha256": "3be95b8c0c14265a49f41855b112c76a5348602d26a5aaf79e6557ac1f07d022",
       "bytes": 13001
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/OnlineUpdateSettings.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/OnlineUpdateSettings.php": {
       "sha256": "e6ed60e70aef431ee7caf20929e6d22b1abe300800dc71139afcd07c224da091",
       "bytes": 1693
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/OnlineUpdates.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/OnlineUpdates.php": {
       "sha256": "7f505938a69361205f7da6b1372f8046593fd8f40d0dcb58ef588caff6d95545",
       "bytes": 13588
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/OperationProgress.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/OperationProgress.php": {
       "sha256": "fa451741f99b597c62cbed923ab948ef88487308a4d4d68fb23ebba72fde46a9",
       "bytes": 1650
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Overlay.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Overlay.php": {
       "sha256": "8a5b4e20b2ff06bf7a5ae861e3aaa3d7199bae507ec63ba91c8e1bf303fdc00b",
       "bytes": 9626
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Package.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Package.php": {
       "sha256": "7a4c2ea8d8ba5fee403f80f3564693e7ba430c2e5d9d181fe273c410179c89fe",
       "bytes": 5071
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/References.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/References.php": {
       "sha256": "8c32f732f33fff2c1fb8c14981e7922b847baf4c5c4355d79f13836552fcff44",
       "bytes": 14463
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/ServerRules.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/ServerRules.php": {
       "sha256": "ecc5de06ec2d0e3c9b6e09485ac51cb145451d0c9e55dc8306bb869000919194",
       "bytes": 519
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/ThemeCache.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/ThemeCache.php": {
       "sha256": "fc798a666c632a7661f63f4c62570db88796835ef26a2d7565a7f2af65542b49",
       "bytes": 4267
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/ThemeSelection.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/ThemeSelection.php": {
       "sha256": "7fec3feddc48d3c7330e1a07b44b2316d0caf23a0403f46de7be1efa44f54ff4",
       "bytes": 5384
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/UpdateFailure.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/UpdateFailure.php": {
       "sha256": "21290c90c554fda86260e676a688f0ad2df2b41be5fb38bd6b81fbf9813b8394",
       "bytes": 1969
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/Updater.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/Updater.php": {
       "sha256": "732012b479d47ce87004f170eec0078c09459cdb566e2372eba06d1a9c313050",
       "bytes": 28773
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/cart-assets-v17.8.9.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/cart-assets-v17.8.9.json": {
       "sha256": "b4081203005ffe4730a4255296c5e594477f2bd5ccbd047f85e15ffb574956f2",
       "bytes": 2858
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Release/lifecycle-recover.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Release/lifecycle-recover.php": {
       "sha256": "c88faf75bcbf0068df987421040b3437aa9bd7ad58cf64decd895f1b0b9b1203",
       "bytes": 5032
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Security/AdminRecovery.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Security/AdminRecovery.php": {
       "sha256": "8fa75147862adb66fbd7bea24d9bf14283b2a69c4fcb746a817edeb921a9215b",
       "bytes": 8675
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Security/NativeAuthorization.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Security/NativeAuthorization.php": {
       "sha256": "229f7ba6d0bbeecdd05b903a89ff6bbf0cd2112565f03c5609355ecd8aa9afa7",
       "bytes": 3033
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Security/OperationVerification.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Security/OperationVerification.php": {
       "sha256": "608eaa08b72f14b469bafea1582a67ac1f66289f2c9d4948392b5321f7f40a10",
       "bytes": 18837
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Security/RecoveryMailer.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Security/RecoveryMailer.php": {
       "sha256": "1cf10895435d12fb35f02d387797466e715996d4dd62a266789ca5f3bded2e49",
       "bytes": 1685
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/AnnouncementStore.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/AnnouncementStore.php": {
       "sha256": "5c0ecee889e7964474ea53153c0f4b64519d0894b6b2f5ba67a3384b582b233e",
       "bytes": 17064
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/AuthAppearance.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/AuthAppearance.php": {
       "sha256": "2a1ad7fd3d38ec0e63d96e0c478110e6de3781d8a03403204dc9d73e30b2924b",
       "bytes": 3594
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/ConfigurationDiff.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/ConfigurationDiff.php": {
       "sha256": "9310a5573db1ba7fc926e563439f0b42e3b6994cf3714402276b60c83bfe0ea6",
       "bytes": 4796
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/ConfigurationMedia.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/ConfigurationMedia.php": {
       "sha256": "5dc73a3d3aadbc98348a48a6df55cb2348d4f318cacf400f68d206364208e927",
       "bytes": 9911
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/ConfigurationTransfer.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/ConfigurationTransfer.php": {
       "sha256": "62ac1ee352abff1c96f061a98132a2d52bcf16d9084167641f2ebd9af0bc530c",
       "bytes": 25878
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/MemberNavigationOptions.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/MemberNavigationOptions.php": {
       "sha256": "ee5cc57f4600f731984be81f54c25c1819223b0f5fc22da0aabb3f2edf982082",
       "bytes": 5069
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/MemberWorkspace.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/MemberWorkspace.php": {
       "sha256": "709589aaffaadae6dc35e5e6b8245e46953098667f722126d97fe49708b64e5f",
       "bytes": 5392
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/MenuTransfer.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/MenuTransfer.php": {
       "sha256": "e510204807700ef0822d4e3bb85327470b9bb979fcc49ad1e6b6461ccf3efc05",
       "bytes": 24302
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/ProductPins.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/ProductPins.php": {
       "sha256": "e4abdd1f6425bfe1bd4142e2e5502abca25ccadc85e7cca59c3e4a2102ef49c6",
       "bytes": 2478
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/auth-pages.defaults.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/auth-pages.defaults.json": {
       "sha256": "2bf1127dec1ec78326762f4b1928457a455fd7e7d7f83636320b266e82e9217d",
       "bytes": 1838
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/cart-menu-label-presets.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/cart-menu-label-presets.json": {
       "sha256": "06521471f99fef4c5723184e1f5d9dd2baa36cbebb482b21850fbe77682d955f",
       "bytes": 121
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/cart_store.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/cart_store.php": {
       "sha256": "d99ace05134eaafe67252cecda675d18d5ab3d41b987659d1bbf42c587522edf",
       "bytes": 39611
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/editor_store.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/editor_store.php": {
       "sha256": "6a3abe66b3d63fe681b06cff4c92f201680ef2ee6820c4a3e5d8b37d351af83b",
       "bytes": 17233
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/effective_sources.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/effective_sources.php": {
       "sha256": "9a7aa796290bf49413431cbcad881a9c60dafd07a42555d42714e79eb104b23b",
       "bytes": 14480
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/home-widgets.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/home-widgets.json": {
       "sha256": "e03dda7801bdfe6d7b9bf221d3db0f830d254514b478021ace0822e3b9f8bc40",
       "bytes": 2252
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/member-menu.defaults.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/member-menu.defaults.json": {
       "sha256": "643079919c5ad01756d6a6e5d565fbee54c8f5c1c6af0df57dcb1e89e003cc9a",
       "bytes": 37925
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/member_store.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/member_store.php": {
       "sha256": "b47b5e3c696b7a7bf3da55dfcf5f23b6db4a0b66002f987b71f909e911dd9bdb",
       "bytes": 93415
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/workspace_schema.json": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/workspace_schema.json": {
       "sha256": "dcc8f5c5956b83d433cb95111945140a43e793e1f1090dedfeeb74ed682170da",
       "bytes": 2524675
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Storage/workspace_store.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Storage/workspace_store.php": {
       "sha256": "7431fa65f33c5c75b58ea061c5691f88e72cfdda53d72acb82bfc97a7344c730",
       "bytes": 39266
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Support/cra1_theme_admin.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Support/cra1_theme_admin.php": {
       "sha256": "5d52739366711c5c482d043087b4f527cf362fc74e5450dddf160351c2ea5ce0",
       "bytes": 30858
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Support/cra1_theme_client_actions.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Support/cra1_theme_client_actions.php": {
       "sha256": "de787a0221025cba9f62c6af7721cfbf59edd178d52139a874f7d8684031e431",
       "bytes": 9705
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Support/cra1_theme_media.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Support/cra1_theme_media.php": {
       "sha256": "60fe026d3b6b3dbdf9732d4be702a54d2232c821b2bded05d79298be6f037b74",
       "bytes": 19747
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Support/cra1_theme_security.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Support/cra1_theme_security.php": {
       "sha256": "4dbdde55de57c8efba881414bb936d6e4db5a07d8871a00e6c60dd94f3340d63",
       "bytes": 38618
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Support/cra1_theme_seo.php": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Support/cra1_theme_seo.php": {
       "sha256": "ec4a74bd2f396f3323fc8bcef52d26c3a3693853ec70a61ae5216a5e8e913a1f",
       "bytes": 4251
     },
-    "cra1-theme/backend/releases/20261204-cra1-v17-9-0-cart-cleanup/Views/announcement.html": {
+    "cra1-theme/backend/releases/20261204-cart-option-states/Views/announcement.html": {
       "sha256": "77ad7547514390fd3c5d83ed323bde07e314d4b289954245e7453bcb90126bcb",
       "bytes": 563
     },
@@ -5599,8 +5599,8 @@
       "bytes": 19820
     },
     "public/cart/template/pc/cra1/goods.php": {
-      "sha256": "3da23474f1d516c26aeb0ae14779bea94fde970914678a08cf4d8530366a816e",
-      "bytes": 2240
+      "sha256": "27914b868cafe5c2ba54d92b56d277f48c27d638476787817156a2f163543fc0",
+      "bytes": 2264
     },
     "public/cart/template/pc/cra1/goodsList.php": {
       "sha256": "afc7ebbeba6b001e4c6effffa0998360b0a9b6af8862be4ac3e2f556ca67f199",
@@ -5631,12 +5631,12 @@
       "bytes": 11024
     },
     "public/cart/template/pc/cra1/js/goodsList.js": {
-      "sha256": "0b1d227b7dce0f08193a4c59a3e1c2345af8458d8c0c5c7435de261256b8261e",
-      "bytes": 146207
+      "sha256": "95b1e261c3baf61fb597998e3e7133d2c3e18c6146edd53df28a1edcde2c9270",
+      "bytes": 148093
     },
     "public/cart/template/pc/cra1/js/goods_embed.js": {
-      "sha256": "565837458c7a1eb1cd935514ec35663a48d5b544d268471194df64b4768d2f9f",
-      "bytes": 43110
+      "sha256": "51d4c877764088115ca165848eed37ad43198bcaea3cf050bc1f42e439f84e68",
+      "bytes": 43557
     },
     "public/cart/template/pc/cra1/js/orderResult.js": {
       "sha256": "ff0438e927f9769628078a1c1849a81f71e93972b69ef15b8038ecdaee854a4c",
@@ -5655,118 +5655,118 @@
       "bytes": 2923
     },
     "public/cart/template/pc/cra1/partials/product-quote-trigger.html": {
-      "sha256": "9c764f05f350edfa614bcfb2f1c36e591c872176ce139708407c2777b8932833",
-      "bytes": 5023
+      "sha256": "02944cd871b9ed285d0a7e3984d051d5b9da4832c4a7be72c5e82dd94fe6d276",
+      "bytes": 5084
     },
     "public/cart/template/pc/cra1/partials/product-quote.html": {
       "sha256": "68c7b0902543a191695bcf86db03fde1b318032c90910d86217a15ffe0d49e25",
       "bytes": 8545
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/cart-theme.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/cart-theme.css": {
       "sha256": "cb25eaf5f47483da520b88893f818f28f8afe2363cf892f32cde909a41d15a71",
       "bytes": 67598
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/goods.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/goods.css": {
       "sha256": "1acc7094a81fba6ddd8ea35328f0abfd174e1b509a5bd6af7e697564c4c3cf83",
       "bytes": 1154
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/goodsList.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/goodsList.css": {
       "sha256": "f74ea2eb8c103aa8caa2c06b4d35a05fa4fa98bbdbcaa78632316206ce221ab5",
       "bytes": 44815
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/goods_embed.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/goods_embed.css": {
       "sha256": "baae7dddb4f2fef4fc4e3f386668b3a28be354e5d22e027554dbf2044b9c9da2",
       "bytes": 24750
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/goods_iframe.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/goods_iframe.css": {
       "sha256": "84a7997be014a0e3e21bade8faaa6e3e36dd7a38892eabaaf816adf9b7e76056",
       "bytes": 471
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/settlement.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/settlement.css": {
       "sha256": "3ce009f012489cd0b503785a24a8f1f345ba81abc8988b5ba7175dd699c1ce1a",
       "bytes": 5310
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-titanium-v1/css/shoppingCar.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261011-titanium-v1/css/shoppingCar.css": {
       "sha256": "28a6a0907bb418b6735f015cadb920a957892a671684894789086b01ef3a134d",
       "bytes": 5004
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-cart-entry-v1/js/goods.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-cart-entry-v1/js/goods.js": {
       "sha256": "1456a83fd2e1d18e2ad8fd043824b003f73f277c59990976a6d620b64d466922",
       "bytes": 11269
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-cart-entry-v1/js/goodsList.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-cart-entry-v1/js/goodsList.js": {
       "sha256": "a90a83d00c494bd9f6c776be42237001b9e35901eba7e46027aa33452c7e1ac6",
       "bytes": 84640
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-cart-entry-v1/js/goods_embed.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-cart-entry-v1/js/goods_embed.js": {
       "sha256": "63a2a47de1a3b1c5727425313b0a692464bb0330ce623d678c264673e331d291",
       "bytes": 15352
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-cart-entry-v1/js/module-policy.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-cart-entry-v1/js/module-policy.js": {
       "sha256": "deb7a334ea1d2ef7206cb27fa4869970693217c27f80cb4e9a89e47f19b4a9da",
       "bytes": 2237
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-cart-entry-v1/js/shoppingCar.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-cart-entry-v1/js/shoppingCar.js": {
       "sha256": "7d245e36875eb9d5a79dc8f2a4504665003fc8c4a8b05e433493b9190549068c",
       "bytes": 35180
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/css/cart-theme.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/css/cart-theme.css": {
       "sha256": "f3507a5ead150d4bacc962b9c019cfac9ab53d7a1e5c72f2282c2d8ad142c5d3",
       "bytes": 178075
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/js/cart-config.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/js/cart-config.js": {
       "sha256": "4ba4de6bfffc3c81a6d6a5244526869d0f492a20f8af7996c25f3bdee7b065e7",
       "bytes": 1730
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/js/cart-controls.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/js/cart-controls.js": {
       "sha256": "ec7d5e43581c24c00b375830c93ae9e3958a4c7bb54b799b6cbc3f4fa3743301",
       "bytes": 76449
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/js/cart-headings.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/js/cart-headings.js": {
       "sha256": "c9555562c4ab5119caafe7a54eba2632ffccd9306afc7a9070f6f3b437931cd1",
       "bytes": 5217
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/js/goods.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/js/goods.js": {
       "sha256": "096a9931e4078fa1f5e9388d5e01cce9d87b9664957328ea32e0d23c2729072d",
       "bytes": 8593
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-icon-suite-v1/js/goodsList.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261012-icon-suite-v1/js/goodsList.js": {
       "sha256": "b8a7cc2b7545082c8df670a891862bcb2f65ebf0dc2b82e6f15c64f11dca8c81",
       "bytes": 81296
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261013-security-snapshot-v1/js/cart-config.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261013-security-snapshot-v1/js/cart-config.js": {
       "sha256": "4ba4de6bfffc3c81a6d6a5244526869d0f492a20f8af7996c25f3bdee7b065e7",
       "bytes": 1730
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/css/catalog.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/css/catalog.css": {
       "sha256": "66af8c769d256fbcefde70333806d255166b3b3ade97f3ffab4e956a87bd1e56",
       "bytes": 117734
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/css/product-quote.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/css/product-quote.css": {
       "sha256": "a70ca8b752d9999fc1034f7ab908ac39fe08c70b286cfff6a88a4ccc009b1012",
       "bytes": 42373
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/css/purchase-pages.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/css/purchase-pages.css": {
       "sha256": "a3cd423feabaf9d96cc82728edc687701dfbecc5dea6badfb6cba8bbb2076436",
       "bytes": 14458
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/css/purchase-theme.css": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/css/purchase-theme.css": {
       "sha256": "4648d3aa654ad7569d385f60c036e659a6721b9e42ca810fb3f6c26739c74e49",
       "bytes": 82057
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/js/goodsList.js": {
-      "sha256": "0b1d227b7dce0f08193a4c59a3e1c2345af8458d8c0c5c7435de261256b8261e",
-      "bytes": 146207
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/js/goodsList.js": {
+      "sha256": "95b1e261c3baf61fb597998e3e7133d2c3e18c6146edd53df28a1edcde2c9270",
+      "bytes": 148093
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/js/goods_embed.js": {
-      "sha256": "565837458c7a1eb1cd935514ec35663a48d5b544d268471194df64b4768d2f9f",
-      "bytes": 43110
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/js/goods_embed.js": {
+      "sha256": "51d4c877764088115ca165848eed37ad43198bcaea3cf050bc1f42e439f84e68",
+      "bytes": 43557
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/js/orderResult.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/js/orderResult.js": {
       "sha256": "cbcabe6c2425c3ddb140c43cdc793215322f9bbad60bb7e10a3f7f7477c28ba5",
       "bytes": 6801
     },
-    "public/cart/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/js/settlement.js": {
+    "public/cart/template/pc/cra1/releases/20261204-cart-option-states/20261017-compat-v3/js/settlement.js": {
       "sha256": "386eb4d6153202a6edc690da4987ab6829a3e6a8140c659dd429cda41a15419e",
       "bytes": 24051
     },
@@ -6654,459 +6654,459 @@
       "sha256": "2c7681af5af25fe8a3a43af18bafa13d49b066070f9ad2a5711e9b307d48cc75",
       "bytes": 674
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261012-nav-auth-v1/css/cra1-shell.css": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/20261012-nav-auth-v1/css/cra1-shell.css": {
       "sha256": "7b0eeeb5acbb43454b4c02e3878d62502fb88d96bc934bdbdce8fca93af63f73",
       "bytes": 135753
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/common.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/common.js": {
       "sha256": "6bdc73c5c3e0a32c5901b4ad9cace43940190078528044a6355b399d0d12aac7",
       "bytes": 12662
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/api/finance.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/api/finance.js": {
       "sha256": "f1b61810d5d35ca2700bccd4437afd09c698013e5fd9d46e26b3f0444cd41f79",
       "bytes": 4400
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/css/AvatarEditor.css": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/css/AvatarEditor.css": {
       "sha256": "53c59caaf8f7082bdbb02d3fc1d5de4dba67243e01182c945532244c5d91597d",
       "bytes": 3304
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/css/app.css": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/css/app.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/css/cashier.css": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/css/cashier.css": {
       "sha256": "4c14ce3661c74ad8461bee7818a429f41d0248727bee1945514db192e7dce520",
       "bytes": 14171
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/404.js": {
-      "sha256": "4e0e9a3616150a09ef9938c36e19b8b85cb99bfbd852917528c0d41bb0c71cd6",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/404.js": {
+      "sha256": "2fcd7942945707bb6f7de5177a475f612b24cca643226cf3ac090f7d03aa516d",
       "bytes": 265
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/account.js": {
-      "sha256": "4c91fe396a36c033c632f320b367b9e3143be02f4f5923072cc2789c94c1e92c",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/account.js": {
+      "sha256": "1ea800f8bbf35adacd6c516fc5459dd84440097b7863c2891f9318de5838ad77",
       "bytes": 31997
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/agreement.js": {
-      "sha256": "53f31ef8076f58f944fb6ac69ef2556703aa22196af04b9bc7ba01d8a557ddbc",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/agreement.js": {
+      "sha256": "02c685cdc33234b24ec74b2d9f35a9bb73d5d3cbabe9f46764241a62dde81d0b",
       "bytes": 6665
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/cashier.js": {
-      "sha256": "1c1d61acfe6c85e853aee4f8b8afd2904be0da1df184c3d8da368e2a3b4a0ebd",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/cashier.js": {
+      "sha256": "a79742f0f7e360e93dac3cfb76d73f4019a7de6811c89f6a7a5403814c78b03f",
       "bytes": 10880
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/AvatarEditor-oNHLpZod.js": {
-      "sha256": "0eef57333bc8974dd6d2c25153c822214b9cac55aca5673c49d63024c2009bce",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/AvatarEditor-CdbmzB3F.js": {
+      "sha256": "f4d00cb13fea6f4835289c99ffabaadfcd2a560b446669e345ceae7e993e50b8",
       "bytes": 6328
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/app-CeSWoqZh.js": {
-      "sha256": "404cf6e0bc825482b2521195008dedcf88a6c61d45afa73df25ff5cf650dcbe4",
-      "bytes": 305621
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/app-DD-hBrNq.js": {
+      "sha256": "c57027565e3e02248afce6603f484c21897f42a7e66b30d31b4c16ce9eba4083",
+      "bytes": 305614
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/arrow-left-BbB9RhFM.js": {
-      "sha256": "855c303504bd6ba72beb58c65f2ca4cc4a0c78548abaa4f0da3651f3967dcd1d",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/arrow-left-BYZxmMsI.js": {
+      "sha256": "3f625a5ab783e03d1966632847dd75edd57ff38e5f1985c82515505c8310cd13",
       "bytes": 164
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/arrow-right-e7J7i42D.js": {
-      "sha256": "f3fc802374538d6e0de974d4d1d4cdce4ba1851870f2426362c2a555b4290210",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/arrow-right-DARdRe8g.js": {
+      "sha256": "89052635bba64c620f4e3de3e5bbd9ea15e7f87402fbdc7959b2f36657073cb6",
       "bytes": 164
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/arrow-up-right-D9H0EaI5.js": {
-      "sha256": "3d9da91d01186e592ccd937e0eaa1fc768e452294175b18ddc5d75eb1e3f9f03",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/arrow-up-right-Un0Uu_gz.js": {
+      "sha256": "c6f3f83f37463a0ccf54fa33d0b8feb88d5d7883cf4e837c3cb5b0619f0ed837",
       "bytes": 166
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/authLayout-BnMmqKaT.js": {
-      "sha256": "b8318e573f53ce629e4cd6061a20ceb4bd65988b212f9fd12713c3fa6092d0f6",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/authLayout-Ps_GKmbX.js": {
+      "sha256": "8db69fb10626cb698fe7ab035202ff2ebed5b940ba6972e53bc8ea202b4c745b",
       "bytes": 26930
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/button-pSBQjD_Z.js": {
-      "sha256": "344338eca8b149b0d5fbefee183f65709a0bea5b65e2889c0071349c3ebe1daa",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/button-CRO9VqmW.js": {
+      "sha256": "7b3798a4921f54f05e92242b0d481c35be3b087a0947f4d3c677796cb871e60c",
       "bytes": 1737
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/calendar-BNvrAuHJ.js": {
-      "sha256": "fe99c0714d38432b1b39e1db075c91b1808a33a951cc85a86af031280cc69049",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/calendar-DDJerOmx.js": {
+      "sha256": "d9f87ee4c1f7e61f0e38306afdd3b496ed3e787cf87990d46d5b13f323bed67a",
       "bytes": 256
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/captcha-_-emK9lV.js": {
-      "sha256": "5b6d8eefdc568793bf6edf25770aefcd28dda160a3f3efaa0e816d4df0d1300f",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/captcha-CdDhjHoT.js": {
+      "sha256": "af3e8e89a6d28af24e5c28b4a8b0e66b9bce15b2babafebf8626bb9c755ac441",
       "bytes": 3151
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/card-2Kmey27e.js": {
-      "sha256": "ac96b5c13c0fcc45aac04735760ab9671f17c1192b59509031dba8866058213c",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/card-DpLtAJRs.js": {
+      "sha256": "a59a320abd4d56839089990e9a03889eece9c46063de3f7111eddeb876560c91",
       "bytes": 1870
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/check-C1lSH0GA.js": {
-      "sha256": "b59bfd00be3f4ef289ec3439eb20ab72bced79eae2303c97b8965465f5dd627f",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/check-BTK2xsHE.js": {
+      "sha256": "3435c64599d2d3a760b0afd7f00f0dd362917062e98654c1bb2e14d9a35feaab",
       "bytes": 118
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/circle-check-CBTi6xHz.js": {
-      "sha256": "d75aeb17e67c9192baba7061e7e41301249495621e57ac1ddef329277aa82e5e",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/circle-check-B2BL_P5b.js": {
+      "sha256": "935482dc6993c5fba031578bafd724f943528d21d333da00748bb5d262ebbca1",
       "bytes": 172
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/clock-54-RCOv7.js": {
-      "sha256": "c99652a88719aa792fefc189a0d278e24c8946b100aac2e92c9dee1b31f01b43",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/clock-Drf996LD.js": {
+      "sha256": "1d9c99f787c9238d71ef19df914dad3a769fa5f1db724498ecd10b57962d7ab1",
       "bytes": 163
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/compat-u5qYtgxC.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/compat-u5qYtgxC.js": {
       "sha256": "55b270ab86745e0146a7e21db1eea3a479c33ffbbd0bcccade1f15d2c6be6f20",
       "bytes": 2175
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/credit-card-COunBL-g.js": {
-      "sha256": "9dc0b1f5fcd0d13c40ea2f4aa0e44cb72d00ec315cb9396965bf5077c97afbfa",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/credit-card-4gWWCo9G.js": {
+      "sha256": "f6699062c041efaf63b8d8151eaec30505ca0bbe3e705c59a63c650148fc25f0",
       "bytes": 206
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/data-table-CrdxMtvY.js": {
-      "sha256": "f0ae8ff838f336adffc53f7f7e9a9c8dd5b1d8a323c16aa134f75aa9284dd4e5",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/data-table-Dl3reQkj.js": {
+      "sha256": "e4392e700c7a31e0098914ec6bbf0e3c2b47b96b250fa9328a0bc98c9b128042",
       "bytes": 5185
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/dialog-CjK1FXyM.js": {
-      "sha256": "d3cc1607cf00d476741c4b471ec302f53f0287272cbcfb3754451f74b87c5871",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/dialog-DdwThS92.js": {
+      "sha256": "07ab4d6d876b1feebb8f44aa3de2c0df3efc5544dd6cb75ab09e08e8e47684cd",
       "bytes": 9363
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/dialogs-B3jEoB0m.js": {
-      "sha256": "7eeea5b4508ae8641a83b3d3a9e674b0d6f42cf9645f4164929f7e242cbb0bf8",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/dialogs-BbGxOLem.js": {
+      "sha256": "a13412afac3e2a17b1505563fdd6cbad94882470b45be5e9ce2a07c27e5a654b",
       "bytes": 143681
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/errors-B4MFPS7A.js": {
-      "sha256": "17ea77d3386b56997f8f5f7c9a71b719d49eba927a5acf6c45cddcc33b1fdf7c",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/errors-BHYRaSSw.js": {
+      "sha256": "4e485cf85326d63780588f232ed7f7f0dbe7ad673f45a3b342a95ab1eaecd3eb",
       "bytes": 3756
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/external-link-DvVBPzqY.js": {
-      "sha256": "634b30821726fce1504fce4b2e2a7c04e14c864957c5fe0cf3c892fa07538f4d",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/external-link-Diy67SzK.js": {
+      "sha256": "2f568fff69dfccafe2f2a323fc47b5587ca192acf963e3fe4fef4d2ce891ed15",
       "bytes": 250
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/eye-8dFQUukk.js": {
-      "sha256": "5644bd435c3d60a7279a36c9647d2aca22bde7f794432e443a89fc82b9318905",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/eye-CdttGJp6.js": {
+      "sha256": "8a562e6551624378251ee5193a870a68312053b2bed16cc54aeb39d24587f56c",
       "bytes": 250
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/feedback-CHFg30OC.js": {
-      "sha256": "34e51c29094929473b1651d76d1593eb7d1d1538cc4a713be25f18d028413766",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/feedback-B_vQpkTy.js": {
+      "sha256": "41699889a43ccbfdf2f5cd595a6330d2baec0f2cccca4e0a2f329b0e59ce913c",
       "bytes": 1460
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/file-text-ni5sts41.js": {
-      "sha256": "d83d6a83ce00cd29fb05d03195816c3fa3ed81f509abbce48cab5305fee86143",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/file-text-HCHECM_B.js": {
+      "sha256": "5a0024f7bbe57a6db6f6e8f86ed5a795c85c799e1daeb0b96be764c50515f26d",
       "bytes": 332
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/index-CMBclsTt.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/index-CMBclsTt.js": {
       "sha256": "90cbaa1deaf6cecb5fbb6b35accb0cbf31ded55870e7cffd024a255623ab7b55",
       "bytes": 34053
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/index-CWLYGGpQ.js": {
-      "sha256": "501ab36fe99b0731a276a5743e9e8df3cdc2c1ff10331ce9b65233a7cce88882",
-      "bytes": 4908
-    },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/index-DT6vQThv.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/index-DT6vQThv.js": {
       "sha256": "91bfa9cfc9449ccd30c96b78f19f5a4b7ebc388dc76f656b9efce0fc2dfe0692",
       "bytes": 4267
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/index-DxfGiVoV.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/index-DevOeSt9.js": {
+      "sha256": "acd9eb30f043ba968109816f53e7e2ac543d79e61c9656c53fc535e27fe68bd0",
+      "bytes": 4908
+    },
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/index-DxfGiVoV.js": {
       "sha256": "e55e226040a8a9f544b31cb50c3eb45ab17a8a5e98d018e0e55047b3249acc33",
       "bytes": 7857
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/info-CG_8YvqD.js": {
-      "sha256": "434352281c12d04d84775ec5e2463b8838988119b2d9a5f0e51fc4abdc75bcfd",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/info-GOIIFDYA.js": {
+      "sha256": "b057ead504c8be69158d62a6a6d84c8a1f5268fae20a47a02db582d9a10cccf3",
       "bytes": 198
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/input-BM2CkkKz.js": {
-      "sha256": "72693014a8a88574487a794bda250cfffb913f281231ff80931dbafe9c4bde0c",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/input-CW6PHQws.js": {
+      "sha256": "44bdc29362dfa10d90b93b22992ba24c129ec40de602dc289626b27517d2d145",
       "bytes": 1221
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/key-round-CsZaFcJn.js": {
-      "sha256": "35e466d4d4d1e0e74d396e5c63884fd42a765ed9d8f0b1fa5d16ddc6cf4c3684",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/key-round-B0HSfqGJ.js": {
+      "sha256": "8b7e1d56452a941f30e2318725aa9848d5d352b19e5fd6477ccaaece7d296e0f",
       "bytes": 349
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/layers-Cy8mHORU.js": {
-      "sha256": "30c82e70cbb7df058bd83d9f21c1426c01cddc4c676e011b7b5907ba9c1a4d80",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/layers-Bma7KrzU.js": {
+      "sha256": "131fcfe2bd0dd0549b4a33176f8338d013ee16a2e9104d3ac138d52f5bc476c3",
       "bytes": 420
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/layout-dashboard-BKjN4JDA.js": {
-      "sha256": "e4411f20c48575e4a0b5f2bd433b0eb7580393dafcfecd00e6d5e33ef5d11a00",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/layout-dashboard-qa4tiPJ8.js": {
+      "sha256": "2edc436688b3bd790aa66af9ee2cd6ca7caa5859343fb28f3806eabbd7c1fad2",
       "bytes": 350
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/life-buoy-D_rViWFq.js": {
-      "sha256": "42d40599ae8266875d65b11dc6ccf5b70baebcdc3fc4eb77f1b8b32730e1e0a9",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/life-buoy-OPLypXXV.js": {
+      "sha256": "18323d553477d3d1eca0ddcf34c3d834dc9af1f183af49077b3590c0f241b186",
       "bytes": 864
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/link-2-DpGz42b-.js": {
-      "sha256": "3beab92193bd1bcaf024638f46d06340d350639b1fb4b60f12b14bfc404c2ede",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/link-2-CblmKRJi.js": {
+      "sha256": "71a83107829c8123c1e8d85269cd519c52987a6ea3046120a9e1b8599ef05695",
       "bytes": 241
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/lock-CjhrdVYU.js": {
-      "sha256": "9ccfac50318957f39df4810c78b5959a8afd145ae747ee2a49c1a75803ce76ec",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/lock-B4sTUz36.js": {
+      "sha256": "6a7113ab3dc807f2b63d03809c9736d086c1393ee390d2cfce1974c25b68bf91",
       "bytes": 200
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/member-workspace-BV4XjFFL.js": {
-      "sha256": "0657bc866592f107473b681c05f6f0f6363783a566467def66520ee282e2b9c2",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/member-workspace-l33IF3Y1.js": {
+      "sha256": "210455f0faabc69c3450aac28e3c609a5c765c08f6a1bcb979caadf143877ade",
       "bytes": 7668
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/network-JPaMhj6i.js": {
-      "sha256": "70b8241e1c9916543fe6713849fa8d5292a1ba27b25a54f35e4de6d05adb2191",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/network-BPPECZTA.js": {
+      "sha256": "f5569bfe8a2dfff12a979e707766441ef6219924c75e3951226c5e31be432a63",
       "bytes": 571
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/newspaper-BiIrldfT.js": {
-      "sha256": "067f1069ae5522ee895dfebdc51d82ef91767a7c734bee8f3787a7b071607c97",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/newspaper-B1ORqa_D.js": {
+      "sha256": "b3202e0839117aa1fc0c51e9a08a6c8de77cde83e5c8096173e4a288fbd5664e",
       "bytes": 343
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/oauth-flow-CFVzMotj.js": {
-      "sha256": "b9eaea778a17688766bfb20308a99c17ed05823efedcaf87a0106e406a9f3de6",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/oauth-flow-xkaRHYz2.js": {
+      "sha256": "314474a8f647c84e958c297d04fb4a0c70786c1a498d51927fe27a045717c76e",
       "bytes": 3259
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/operate-password-dialog-CqAaWwVD.js": {
-      "sha256": "5e7c9dbf71e413b680c8ff7dd414f17292b1ddb1e3be05afc98b88c00f33f843",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/operate-password-dialog-D-u5yV_4.js": {
+      "sha256": "6852410899db4897fc3cbaf5e44046f48e6fe699357b75197213ef97e5ec10c2",
       "bytes": 2366
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/optional-plugin-D3gWcBS_.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/optional-plugin-D3gWcBS_.js": {
       "sha256": "a0021bdb72dc29030a92d3c20b36639e0a50d00119048eb14d197d7de06bf7d2",
       "bytes": 481
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/order-guard-8NlxLIl0.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/order-guard-8NlxLIl0.js": {
       "sha256": "9256548444208dde0eebf4f8971870f3dae91b9751f0a6cd03b85d4dedfa2e0b",
       "bytes": 2891
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/package-BhWeIa52.js": {
-      "sha256": "73f25143238a3143501b08d5a2395d93b7a6bee254df49921bd8e6e7adbaa5f9",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/package-BPvMhDUl.js": {
+      "sha256": "347e3460c7597d3fc6e7dec575cf4e5098e1018e8610c6d6cdea50ce1111274b",
       "bytes": 371
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/pencil-BAxTcJyI.js": {
-      "sha256": "d34e4b3e0ac502968af82e9b960e3aa18d8f89ea6da97fa0a0cc8e8af8a34270",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/pencil-bO1uM8TZ.js": {
+      "sha256": "0bd3e2be19164b2639baaf386c7952ffde60cd8f4449e9d6ec965065bc24f6af",
       "bytes": 275
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/plus-vgAHkSW3.js": {
-      "sha256": "db2a7a3e9ed50a3f2774d58bbea0d6b0e85355919abdd7501fb83d5f5c930de8",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/plus-BcxC5mC1.js": {
+      "sha256": "f5ac617a91c5cf1e60c520de7a984ce25c009a49ec0c65a1ecd85967a7aa0813",
       "bytes": 152
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/preload-helper-PPVm8Dsz.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/preload-helper-PPVm8Dsz.js": {
       "sha256": "0bcb72f8ec0d95f592f3a84b3554b9ef5a5325ff5416a9114d6913e03c1c9eb4",
       "bytes": 1232
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/product-DZ_JEjPT.js": {
-      "sha256": "773bbf2a187dde2801b75aeba0f377d1d107d0a03f017624fa0c9b316d795783",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/product-CaMernJ0.js": {
+      "sha256": "ee716ad4973b2474ce2c684f3cf1d5b6ed23a50ac58c6bd2358339b12fbeb775",
       "bytes": 112369
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/productList-D9fnj8Iu.js": {
-      "sha256": "ec3f66ee52bd7cb9cd232e1ccd908da3bad151626a5468f8aab29564306e94ce",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/productList-BINN2Qpl.js": {
+      "sha256": "7d67a3858b8409fddbe423b3407534c958169bd72998335737a4f1e8b22300dd",
       "bytes": 88317
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/receipt-CAwB_Obk.js": {
-      "sha256": "2d93409be464c2bccf47c94c87f43997f7ea80a71e8d03c3b1245aa1087c11f0",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/receipt-Cvc2jdPt.js": {
+      "sha256": "da6615121983f5d69f6b62ed58d0cf0586da9c5d8cc21e134f700e10df6b6cd3",
       "bytes": 291
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/refresh-cw-BjsC2pKc.js": {
-      "sha256": "e2fbd8cf7384ad33db05e9ba9e631ec2156c120f3d48b03ac4edfaf8b54c9dc8",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/refresh-cw-BXq44VMR.js": {
+      "sha256": "9b9fd7b7392cee178c34045827c181a44099f81bd2de700ef7a82aa5892165e3",
       "bytes": 320
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/search-CzzXFhPr.js": {
-      "sha256": "e8c58aa948b356bfb86f499a388f2b35ed7d1f35283a9b997056ba979dad528f",
-      "bytes": 534
-    },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/search-x-DRhhFYOe.js": {
-      "sha256": "da9000c52e41d56655d61cdc2d2721c20617921de0f42a7783fb4910620fc125",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/search-x-Hb3I9V2W.js": {
+      "sha256": "6f457ea139d85d051762436eb84b208795ed422c3ea3adfdb01a473aaf31b54d",
       "bytes": 256
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/security-CfqUQLUG.js": {
-      "sha256": "1f708767bf8281907adda7355fabb764cd5e9acbb5f063b9818d799ec49d9ca2",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/search-zlgcKWkc.js": {
+      "sha256": "1a060beb6be4b968016dbb351174d3e2c41eefb20e5ef6b6f64dc23d504846cf",
+      "bytes": 534
+    },
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/security-Bcx7VaNA.js": {
+      "sha256": "aaa9bf7fd2892926c18fb1b49cd3f9b8214ebf0c3c5e9a228a787b7e8471a2db",
       "bytes": 33897
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/select-DP1chDz6.js": {
-      "sha256": "f4602faec90fe79e4e96debfa40a7f968179a374caecbf30c974efc5fe3456bf",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/select-DEgIOyxp.js": {
+      "sha256": "22c490d579f7a363e9118f08c6c6c0896f851edc41ed537d76987810b770b652",
       "bytes": 49288
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/server-9e2pwUFV.js": {
-      "sha256": "12a07ab0b0577ca33f6bfd396198ec7c883fbb3fd60eb2d3cd141d36f97074f8",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/server-CLV0nXTw.js": {
+      "sha256": "3c9426498fe7ab00058941696617dc9b80ee4c9b6ee30959a0e5807402ede3c1",
       "bytes": 337
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/shield-B4Fu3_6k.js": {
-      "sha256": "0f15df15602e0d30d36ba445bd4ab55147b5f321b48ade515afdaee8246ab3a8",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/shield-B8gimYRh.js": {
+      "sha256": "f7926af23693fdd35a71e820f1e4aea4acc3e098a3ef0fba5f84a545640b1445",
       "bytes": 266
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/shield-alert-CnCQVUwk.js": {
-      "sha256": "4d639fc5408efb49876a390d967356686af02af4ba102ccdbdb590c9736b3648",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/shield-alert-BTZ7OeoS.js": {
+      "sha256": "b93914aaaf2e113ce51e85e3f5e3f274b23b66890b5f18d7090e35f49e3d2ce9",
       "bytes": 352
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/shield-check-CK3o7SiD.js": {
-      "sha256": "23cade4114956698ac871377029206012388ec3961262f6c863ffb09b49be6c1",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/shield-check-DYVstXNL.js": {
+      "sha256": "6e135159bf1bae460c1d8b2ee66cc25ddb533ad6221afaea3ea069cc51275513",
       "bytes": 314
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/stat-card-GtUNf-UH.js": {
-      "sha256": "cd9e97183b43e5ed74280a57ea545702cac84149cb33d1727f43c3ca1cd4f7ff",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/stat-card-CGERDCLP.js": {
+      "sha256": "2ee42e1c391f57ce09e0ff8ee5eef6c7942e18da2456f05ede7341f9f540cfa3",
       "bytes": 2252
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/tabs-CMOELN-K.js": {
-      "sha256": "1bdbef3b8837e65b1cd35a559f878cb56c63be0279481b309920569a9b10de47",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/tabs-C_E0BtDN.js": {
+      "sha256": "40f34929cd2432652b2272be123d489f6e8d2bf3c9830c2635c6ecaf7b315c5c",
       "bytes": 3011
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/trash-2-B7UAXcef.js": {
-      "sha256": "701a19d5aef9fe0ca2bfbdc4ca464b5fd4059f3bf5dff2dfcdcb5b96cabe90db",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/trash-2-BOy94o1z.js": {
+      "sha256": "3c06eaad7115f5dbdf338f5db8a78cf0b87c069e09d4f9eefe98e741b6631412",
       "bytes": 327
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/triangle-alert-QbYF4wpy.js": {
-      "sha256": "7e89b8480c7518acb552a33e62be37f0344387b321a772514fc6e6241ebf8e17",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/triangle-alert-Dt2Sb_hn.js": {
+      "sha256": "607bc33f5e1d44d92acd79aa453281a29e2f3e7654a214a161b7c17819100db0",
       "bytes": 264
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/use-read-Bbtb-hii.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/use-read-Bbtb-hii.js": {
       "sha256": "023071620913624aa090eef5d90a92e5c35021965adac50fa6e7ded339131eae",
       "bytes": 492
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/usePageTab-CdgnwCfx.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/usePageTab-CdgnwCfx.js": {
       "sha256": "1094e95f08cdebd30fd5dceaf816b4834151617b9ff9d7dec650dabbf719fabe",
       "bytes": 574
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/vendor-motion-CPP2Ij1U.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/vendor-motion-CPP2Ij1U.js": {
       "sha256": "a010171563f3137f3eda198fae7a7896876f9bdeee4f4a7a9e43d679bd7beaa4",
       "bytes": 128242
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/vendor-recharts-DyxwEn9b.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/vendor-recharts-DyxwEn9b.js": {
       "sha256": "9bd9efc0a8d758ffb0345b8be19b416d9a21f0716c7a836f0dd486961a09c8a9",
       "bytes": 386743
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/wallet-DMK9eBpm.js": {
-      "sha256": "17eb0912c2e4fb7a329dec71a10a6401cfc5790d8b0dbbffd53bdc22739a9c9a",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/wallet-CewoUu39.js": {
+      "sha256": "e1f4da3bd4efcc97fb5a2997fc02c3177e2f07fed89ff3bdbf8361aa66078071",
       "bytes": 285
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/chunks/x-ufJvouxl.js": {
-      "sha256": "4468b302d4fb00441e33b20626a5b78ca80be8597819ca69850083a2f12fd056",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/chunks/x-D1zOWsXV.js": {
+      "sha256": "7952a4e12434331575e054cae845d6bbcd44fd52a995dafdf74e5b99d03c0777",
       "bytes": 153
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/crossModule.js": {
-      "sha256": "452b562af0cfd741e3ae2a9189123b8765bcb1fe18ac9ba3971fb554c2d5bd9d",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/crossModule.js": {
+      "sha256": "c0d4d7d66cb42f33d2ea8166b9b99845c82d3995dc1c3e0e382295d35e5ba8e2",
       "bytes": 8013
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/finance.js": {
-      "sha256": "00f73bbca7e8861d868b1402a08d38fb26112d68f3980c39a3d7346b69cd1dfe",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/finance.js": {
+      "sha256": "431202c65642d525bfc27b1ccdfbac360098643b622126053bf44b23db285033",
       "bytes": 15830
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/forget.js": {
-      "sha256": "760f66a59894e3d03c81b5573942aba236b3d39a2c75f5bc1e57b292cdb74025",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/forget.js": {
+      "sha256": "4ab44a9fa6c4469b8e0edc50c3fc9f37a4450070575abeed46fbed3e1fed45f8",
       "bytes": 995
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/group_rules.js": {
-      "sha256": "a50b9c95b2197fed93edb47df2f9d82929c994a5d7092458eec6d05128977271",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/group_rules.js": {
+      "sha256": "e77de319bd7c4cbc0bbccaf6f202cf2fdcfa4c75ce47e55639b8317820a464ab",
       "bytes": 12787
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/home.js": {
-      "sha256": "407e773b13644d7226f6c933955192c6220f402ac1bdb4c14ed861ad6b7f4ac2",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/home.js": {
+      "sha256": "8937a9fbf756347393cfd20f1a9ebecf29848aa06b83ae75ad5db8b801c78cca",
       "bytes": 65780
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/login.js": {
-      "sha256": "f0322df27ca950a348489f5b3cdeeb8f4a178289c7f439dacd7cb61a87ae6254",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/login.js": {
+      "sha256": "caded2755f005d4666f7cc4972392317e1a29a1cec98efc7b2785a5023f9379a",
       "bytes": 914
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/networkErro.js": {
-      "sha256": "b41dbb009fd0ef342965c99f6829c07b7a95498195bb9bb7fa204dd92d03e3b4",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/networkErro.js": {
+      "sha256": "422bc4811742f753020dd8be8e73a88f63d69255c9a05484a060c10219c34ec9",
       "bytes": 265
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/newsView.js": {
-      "sha256": "f66ab5e5469c26433c0215e565c65fbe2577e1259b44b31b84fffae750729c3c",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/newsView.js": {
+      "sha256": "726023e5ea79f2f07487bb5a26fe41c48d0e2aee3db6926008e15efca0ebe05c",
       "bytes": 4675
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/noPermissions.js": {
-      "sha256": "c804c61be14429101a340afa44a60d9bac1dc4bd3c0044020bef85e2d4362f03",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/noPermissions.js": {
+      "sha256": "df754bda6ff2d9f6d1e2bdf0940c7a005f71f3fcd6f1db8377fe023a046ada7e",
       "bytes": 265
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/oauth.js": {
-      "sha256": "8dfa1fa4766bd9ed24b3d4d2de11edab849c59cb7a2d093221583988df8e66f3",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/oauth.js": {
+      "sha256": "7888f67ebaec7edd5c01f9fdb57963bcd96bcdcbe80ee006d8afbf8b18249cd3",
       "bytes": 1900
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/orderDetail.js": {
-      "sha256": "3e663d01c05838a61dee0833bf4c1459806eead702ed6c5099badd0297f7b546",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/orderDetail.js": {
+      "sha256": "da41476f464ffc523233cd6d5bf8f048f88a045f05beb8789e0afc6f3426eea9",
       "bytes": 9829
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/product.js": {
-      "sha256": "3021f4b61abc1e66302b3868fa3e3a9025c448a1e7b64654db41b0da0543e397",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/product.js": {
+      "sha256": "0e65a41f71898a89c25e88aa22ff4fa8b8e8c3422da13f0882472df8c4cdbe1f",
       "bytes": 1734
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/productList.js": {
-      "sha256": "ab0e440b2d1d659cddf705635d6ba361f828fe612b4da8c0d4821349a9e5f4b6",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/productList.js": {
+      "sha256": "e33e8b51389546766cd77a960542811b5400963a6c6b51ad42760eeec3cc7e15",
       "bytes": 982
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/product_list.js": {
-      "sha256": "718ae60bc4e7d40097a56dcecdb5b501e4f829ff262e403c043e0b2e1f76a58e",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/product_list.js": {
+      "sha256": "f43ada1f37ca0c7fa3213c47db77f856c09130c1ac4e075c36802737003750e8",
       "bytes": 3499
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/productdetail.js": {
-      "sha256": "1f26823c98a782c31e538931d730c5e7e8e7b4b35eb6bc21e3a05d78e0c09805",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/productdetail.js": {
+      "sha256": "5353e8ddc4289c15af56005af32e3ba1b2406a38e8c3dafaa0bd16d1717a9ec6",
       "bytes": 1731
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/recharge.js": {
-      "sha256": "354a171b5a4703acac17115d35eed54158e2c89c843240cccaf364d062fce086",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/recharge.js": {
+      "sha256": "ac723b75b6345d884ec62e1b4b6ec0280a046d284e59844b993463b5f23a1eb1",
       "bytes": 13692
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/regist.js": {
-      "sha256": "e899543f8f0059fcf5b1bb097cb6f22329b1a9e89575ff9d0caf12c69d0db604",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/regist.js": {
+      "sha256": "88586e4a32ace4fcd585e4aaef35f88f4b32ef264f4dcd24dbb0882fab6553e9",
       "bytes": 871
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/security.js": {
-      "sha256": "a7a2a88bfe9af9031a276a1a0beaa45088426969d44c9de3973f50fe3a5b2df7",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/security.js": {
+      "sha256": "81e98e6ebbe9b04253e724136415ef04d3a0917903c8b6652198833821933afe",
       "bytes": 1129
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/security_group.js": {
-      "sha256": "0681b9b356bc46680585e0921c28b207dc091f311bfd9fc11b294b65433c7d91",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/security_group.js": {
+      "sha256": "7cebdf52e6afbf95813688d8c606bf749db7cfab4868524090ed5248e6ae89a9",
       "bytes": 1126
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/security_log.js": {
-      "sha256": "326757a5cc84853d3c70770dddfafbcf8bed3d46e888b4a008a3bde63cf447a6",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/security_log.js": {
+      "sha256": "a53ca5e46305a8ec92599ae05f699ca88b00b6ab32ecaae5b50cb5e62bb52673",
       "bytes": 1124
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/security_ssh.js": {
-      "sha256": "75a5bb5fc6923a19e6d5d30933b828a61417f86acaef91c60cd6f735e833badc",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/security_ssh.js": {
+      "sha256": "06c4b86c2369f997e809695f078b63cd4d2ba5cf98659e3fd9aca2d268c80636",
       "bytes": 1124
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/template.js": {
-      "sha256": "b695059d4488be37fdbf0a0b49c94d29411ac17b138719e4bbc0cf30984df189",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/template.js": {
+      "sha256": "3259f98a7b1c95fc435753676fcf56dc86de4773e73eeaaa97a2f7431e56e1be",
       "bytes": 5724
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/transfer.js": {
-      "sha256": "9170dfa475e995482edb9aa7fd87327b6b474a43f81334381639fef5ce22e62b",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/transfer.js": {
+      "sha256": "8667c07a7b8e3a158f46acf9b2380d96e150efbdf5d8dbc4a998f620c765e5fe",
       "bytes": 4421
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/assets/js/withdrawal.js": {
-      "sha256": "dece3837c138de330bf323ad0a3d8d8a4d9ee627b6b5042fb08f4edb4ee48bc5",
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/assets/js/withdrawal.js": {
+      "sha256": "75b5fc3b8a50ac449eb7d33d707fff5f32c6680af0be02b7302ab6efca4ee35e",
       "bytes": 10805
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/asideMenu/asideMenu.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/asideMenu/asideMenu.js": {
       "sha256": "ed2e39f70fc7445c15ca3c3fd482485d7f7f3ee4c3c3d51c57790e3ff8869eef",
       "bytes": 71001
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/cra1EventCode/eventCode.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/cra1EventCode/eventCode.js": {
       "sha256": "8361d86cc75b3a7bbd8264570f18c81893c79a810ba969880e62c8a87ffd5378",
       "bytes": 6294
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/payDialog/payDialog.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/payDialog/payDialog.js": {
       "sha256": "da3b7483d4564d473585563568ef8cb4dda8db1200925e58147931cafadb671d",
       "bytes": 74294
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/components/topMenu/topMenu.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/components/topMenu/topMenu.js": {
       "sha256": "0bc3f774dcf62b37c518f6241d68f5568cd6fe0cb2d4d7e2dd1d4011bf8d41fc",
       "bytes": 26292
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/domain-cart.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/domain-cart.js": {
       "sha256": "428ff3626b67232451e5c8822f1b34349c405ede3d65925c8aa39f881c7d52ec",
       "bytes": 16120
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/embedded.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/embedded.js": {
       "sha256": "64ab38a826fc0760c3cd9d1bef6b5c9becd6e58413464a112f864e7c7c3d1401",
       "bytes": 1965
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/module-deps.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/module-deps.js": {
       "sha256": "0405130c212ec756109016cdfeb97f63d9701951d8be7cd1e321fbb4e011a8ce",
       "bytes": 24046
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/native-capabilities.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/native-capabilities.js": {
       "sha256": "925e25900ade3d05c74e80a6eab7b4759d4ee2ad0a075068ee6377ca46c9954d",
       "bytes": 2133
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/native-page.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/native-page.js": {
       "sha256": "637ddbe702fa76dcaca36690accc806ec49736391bc03a803219413d78f3c414",
       "bytes": 4535
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/plugin-pages.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/plugin-pages.js": {
       "sha256": "c173edd73a72ecc7172e8d1f3ecad72b712d735d51274f82963a0d422a0d0b50",
       "bytes": 40732
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/shell.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/shell.js": {
       "sha256": "86f0c5d91c4aef0b84919fb2475f33932785c42a55c5631f884d1c077443c125",
       "bytes": 3113
     },
-    "public/clientarea/template/pc/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/js/ticket-assist.js": {
+    "public/clientarea/template/pc/cra1/releases/20261204-cart-option-states/js/ticket-assist.js": {
       "sha256": "f2eb11d83257f6cca24c2aec632c99bab04ce9ef99d869353a41c730756f9d28",
       "bytes": 52653
     },
@@ -11194,143 +11194,143 @@
       "sha256": "eeb7b64f182b6d45f7f4647c43c459ba1430ebecc534c6eb0cd2dc78883f0fe7",
       "bytes": 15157
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/admin-order-frame.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/admin-order-frame.js": {
       "sha256": "27333d6456fe975d2cd2c39da770cc358cbf912f3840350142d47c922807475a",
       "bytes": 2297
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/announcements-preview.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/announcements-preview.js": {
       "sha256": "537395f485e4ccf765da66281bc9fb18e95bfd175a7f836599de1326f59ef67c",
       "bytes": 36688
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/cart-description.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/cart-description.css": {
       "sha256": "cf7c3058e342e9180a7f99c908919bd605286b46d9fc29deeaa320930f12d4f8",
       "bytes": 5424
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/cart-description.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/cart-description.js": {
       "sha256": "95543f819e7622027cc5375212a40620dffb7313f83a73345a6c59ccf5882572",
       "bytes": 11596
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/cart-edit-guard.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/cart-edit-guard.js": {
       "sha256": "39fdb688028eded07894bf0a73902f10874f96eba7d69ba640dbe258871a7a4b",
       "bytes": 6663
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/cra1-shared.css": {
-      "sha256": "885c2de3e6e34e075f2022e04231d9a214adc804f6939321466a85c303f92a86",
-      "bytes": 165030
+    "public/cra1-shared/releases/20261204-cart-option-states/cra1-shared.css": {
+      "sha256": "4c22141944f063c4db67c8773c3af4c041fd71f5a6d2372bf62e8ca51cd68f4a",
+      "bytes": 166086
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/cra1-shared.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/cra1-shared.js": {
       "sha256": "b272ccdcf92e8fc058cde5543f0cb0080746da06650e994fac8329b0ecbf4cb9",
       "bytes": 284865
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/domain-native-checkout.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/domain-native-checkout.js": {
       "sha256": "b5764801232a477945a78a2476eaba40b5c5d35e007900b0602454a294816499",
       "bytes": 47038
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/manifest.json": {
-      "sha256": "d47b16b70763de47c4e761a341e81d44a315aca293da34dfa4d40c9d3bbfc0e7",
-      "bytes": 3337
+    "public/cra1-shared/releases/20261204-cart-option-states/manifest.json": {
+      "sha256": "13e9b1e2b68b116c0d1ab18513640e3e63a112a925ac7b266c401564eebae75a",
+      "bytes": 3330
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/member-session.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/member-session.js": {
       "sha256": "970721b41e0433aaf1be8b020273a16819451a0234d9e03a272d28c5ac17c40d",
       "bytes": 21877
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-cart-feedback.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/native-cart-feedback.css": {
       "sha256": "dd229787441c8dabbd9363381d159409ba1ab832b83c5599f448f356b5cf7638",
       "bytes": 1291
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-cart-feedback.js": {
-      "sha256": "16cbaabf2fe46ac4d43481cf18163f78365d2ff7519839c697ead24715d5ab96",
-      "bytes": 13991
+    "public/cra1-shared/releases/20261204-cart-option-states/native-cart-feedback.js": {
+      "sha256": "65d7c16a41f254445b2475427aabb09eb12c06d51b03f0e42f4833939c24f8fb",
+      "bytes": 14059
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-cart-mobile.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/native-cart-mobile.css": {
       "sha256": "bb6da23d5604d7dba23d12f57544817dcf4cb3f80191f642a48e4e84daa71351",
       "bytes": 1654
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-cart-navigation.css": {
-      "sha256": "66afdd1fc7e1a9de95d78687af90a2d4716e1a60f9c24ec10b7989a8602433b7",
-      "bytes": 204776
+    "public/cra1-shared/releases/20261204-cart-option-states/native-cart-navigation.css": {
+      "sha256": "b401685ca983f4cef8b9b52e496429aea789e22ced3290311cdd169275f9205b",
+      "bytes": 205832
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-cart-navigation.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/native-cart-navigation.js": {
       "sha256": "08226bdc87ba3f667fa60c973099234d21f55c810734287122f2ef4785e9a54c",
       "bytes": 181981
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-module-style.css": {
-      "sha256": "1a7d3e93491944eeb4654e0782776aa09995dffc6d068dbd6816505650748797",
-      "bytes": 47744
+    "public/cra1-shared/releases/20261204-cart-option-states/native-module-style.css": {
+      "sha256": "56a494593f90eb1efa7ebebd8f7ff252405512e651f45710af89d5bf82ef9449",
+      "bytes": 47932
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-module-view.js": {
-      "sha256": "f3e2338c7e5a9925a08d8ec3bd4115abe056c12a9b50aa5fee46785ae1304437",
-      "bytes": 24587
+    "public/cra1-shared/releases/20261204-cart-option-states/native-module-view.js": {
+      "sha256": "746e0ed7d854eb61f6c7da68e358a38d5a48970316be221750af6b44a406fdab",
+      "bytes": 25267
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/native-resetAuth.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/native-resetAuth.css": {
       "sha256": "271d499c207ca350f7a7504d7d84899ddf2bcf66b0d00e4a377491dbd23b4837",
       "bytes": 1048
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview-runtime.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview-runtime.js": {
       "sha256": "eeb7b64f182b6d45f7f4647c43c459ba1430ebecc534c6eb0cd2dc78883f0fe7",
       "bytes": 15157
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/home.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/home.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/home.js": {
-      "sha256": "f4bb89a67037df92777842bc7f8ec43c650cf8c0967c646a4dda4b6eb6834627",
-      "bytes": 491052
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/home.js": {
+      "sha256": "987d78b34871509013d958c84cb4c437a0fb12de9353cb2500b7797df7cc414f",
+      "bytes": 491045
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/login.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/login.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/login.js": {
-      "sha256": "c091917630b5c91b26f5c0220a2f9cdb5ee3627d2450672ef4ba7ef1adfcd1f5",
-      "bytes": 441599
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/login.js": {
+      "sha256": "320a900b33282705a562705bfac0dbcc7c91df2844941152c0f684dc585308bb",
+      "bytes": 441592
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/productList.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/productList.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/productList.js": {
-      "sha256": "21bef74cf45af19c7cdf78ed2cc4e51a872e4afc9221d9392d4917a7c005fb5c",
-      "bytes": 672753
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/productList.js": {
+      "sha256": "fe5fde24daa7c2512419b9700567ad0313e4f87cc639fd8f8ad77565beae62fe",
+      "bytes": 672746
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/productdetail.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/productdetail.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/productdetail.js": {
-      "sha256": "2917007d3d36f5f597ec5ee9a5669a8aa43c574478a1b0b3de16d298a7f46e90",
-      "bytes": 1300226
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/productdetail.js": {
+      "sha256": "d62484e8fbad9c5b16e510d4bf5a2aedd0217e726f542be8d255d801700c9a6d",
+      "bytes": 1300219
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/regist.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/regist.css": {
       "sha256": "dd2b8c469b2559c6632ce2c21466e9e6e98908b881f29bced3b4a344b1008e30",
       "bytes": 108680
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/preview/member/regist.js": {
-      "sha256": "28ae79aa7dd7775e82e79ea9fe992d7c2f973d682f4a53b9d0b52474dc7e98d8",
-      "bytes": 441556
+    "public/cra1-shared/releases/20261204-cart-option-states/preview/member/regist.js": {
+      "sha256": "a2a870643e28b1576fe44bb9954908892ea92caf3408c5884050d5c5b2c12d9f",
+      "bytes": 441549
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/product-switcher.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/product-switcher.css": {
       "sha256": "b6efd791f7a621e04ecbb175a9f7827e75b8e359b06402e5af0b48f91a221c0e",
       "bytes": 19288
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/product-switcher.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/product-switcher.js": {
       "sha256": "b344f8aa4dd0b22f445d129ad077ad26fb7b1154952bde614069b5b216c32051",
       "bytes": 37539
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/tokens.css": {
+    "public/cra1-shared/releases/20261204-cart-option-states/tokens.css": {
       "sha256": "bf2fb5cee898691640d5d2ff7beededd511b785edde8b635dedf7e899d2096c5",
       "bytes": 6587
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/ui-effects.css": {
-      "sha256": "b68c996cb1ef144979498c1689a3c5471f182679adcd1fcb04fcfcdcdd06395a",
-      "bytes": 8424
+    "public/cra1-shared/releases/20261204-cart-option-states/ui-effects.css": {
+      "sha256": "f788ba81165aa133fbe8c8ce9a48f95811759d749cc6e2e41b5dccdc0d5acb40",
+      "bytes": 9480
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/ui-effects.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/ui-effects.js": {
       "sha256": "4626634f200a2486bd81e5e11acc3246ebca3a6b0018af6b8b6f97875097564f",
       "bytes": 15504
     },
-    "public/cra1-shared/releases/20261204-cra1-v17-9-0-cart-cleanup/v10-axios.js": {
+    "public/cra1-shared/releases/20261204-cart-option-states/v10-axios.js": {
       "sha256": "d977e2ac5d678c251fe3cf2de63dac9ba260b9d2b30cd0af9608664d339d1c9c",
       "bytes": 9122
     },
@@ -11398,167 +11398,167 @@
       "sha256": "7aed76249c82ae09e8028196fc8fa88623a26154e0b1a682ceaf9d646c3d5a8c",
       "bytes": 590171
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin.css": {
-      "sha256": "fdb64d8e2bed6083d2f11bfdebf8a90681aec0ef4fbf17fdb57166ac30fb1b2f",
-      "bytes": 88965
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin.css": {
+      "sha256": "22070c22a9e6e76c0aafdb5f6070d09822be5cb4875aa273da4ee3e15f593388",
+      "bytes": 89974
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin.js": {
       "sha256": "c778497d5a986e50c7a8d69587804af967c628f8d1ed14ee8ffbff26f7090797",
       "bytes": 898651
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin2.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin2.css": {
       "sha256": "5ff9fdd5c6301680c916b1138a90e3a969ad008d9886529bd902313a6586c1b1",
       "bytes": 5187
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin3.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin3.css": {
       "sha256": "c3663f7d91f103b8d3de1c5a7b10c28090dd55dd653813291be4b06e7342625e",
       "bytes": 5425
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin4.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin4.css": {
       "sha256": "4d9bdc21f2a18d6b80bbc2fa0db5c2fe6e467e1c309b0cf15afed0695adf8810",
       "bytes": 5541
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin5.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin5.css": {
       "sha256": "7f48f5923f0c8ec1ac8b3903ee6e5b80f9e5e7a9091f92e9ae225eed0f8fc54a",
       "bytes": 17949
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin6.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin6.css": {
       "sha256": "41abdf9691fa236c4a3f31f68b77a712df322a345df33232115b82e85176bf90",
       "bytes": 4887
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/admin7.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/admin7.css": {
       "sha256": "8a80c4285e4a8713e9240f6848028584d70cba4319c6205d85f9b4b456a8e7bd",
       "bytes": 10506
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/Announcements-ZW12h0Qm.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/Announcements-ZW12h0Qm.js": {
       "sha256": "11c064b0baf5c293c14c14671559859d7a624521ac52141b62a347b07d31eacf",
       "bytes": 20692
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/Attachments-aBdyc0la.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/Attachments-aBdyc0la.js": {
       "sha256": "4ea96a7046f9707e1a3db045ca5be2639f72867e1b18b088b9ae818957a79a47",
       "bytes": 11479
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/CartContent-CYagHcRW.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/CartContent-CYagHcRW.js": {
       "sha256": "4232cc7de298b5409a398e6b6a190403ded86c4ecd3d85ca192fb064810533b6",
       "bytes": 45886
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/ContentEditor-BpSkYjaL.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/ContentEditor-BpSkYjaL.js": {
       "sha256": "630dd71d2d3a6a576bb15c82f936ceb07c0eb3da2b904528c18e909e0bf7cf60",
       "bytes": 710
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/Editor-B0MbE8ZW.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/Editor-B0MbE8ZW.js": {
       "sha256": "c59b419baca2b72fa988a2f146a09e6247008fc1523ba97fb4350d50c388b67d",
       "bytes": 547995
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/FloatingActions-Dsay5xMO.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/FloatingActions-Dsay5xMO.js": {
       "sha256": "9121d158c4d5da69fff3bd7a5e016f8ffda9d2ebdeb89d78f3d7531435be635b",
       "bytes": 2382
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/IconPicker-BFLw0cjK.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/IconPicker-BFLw0cjK.js": {
       "sha256": "13992485388ea114a08e66d4d7f25c9ad0551ece17f5e2d93a3165be7a8061d3",
       "bytes": 23142
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MediaPicker-BJFNYKpE.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MediaPicker-BJFNYKpE.js": {
       "sha256": "7bfe89cc5ae3ad3f2fd008d077c9366cbfee819e4345b110e7c2de8d4bfbe1c1",
       "bytes": 4483
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MemberAppearance-BOKcoMao.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MemberAppearance-BOKcoMao.js": {
       "sha256": "7de24602f9f6d5a8aea30b3cbff9cee0eb7447dd6e541263664907be0acc7573",
       "bytes": 4180
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MemberAuth-zcNbOUx_.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MemberAuth-zcNbOUx_.js": {
       "sha256": "c173edd125e08de284a8e7fb138d77c119a19976858997c10eb4dae646b3d0fd",
       "bytes": 8323
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MemberContent-CEkTuAxN.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MemberContent-CEkTuAxN.js": {
       "sha256": "dfc873ee204f5bb32abf1394fe51365bf80f24d9c5762d56c9c2a1169526e50f",
       "bytes": 43826
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MemberSidebar-zjWm82YT.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MemberSidebar-zjWm82YT.js": {
       "sha256": "d35cd0f0e1d1e9e3da01d06045c579dfe73113f2332ab4efa039f7cc449a49c1",
       "bytes": 32904
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/MenuTransfer-uhPu_R8N.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/MenuTransfer-uhPu_R8N.js": {
       "sha256": "92b1c3c4427dc48e4014766d0612eb04d895fdb27a8f19dfcc53ba1fc9648c79",
       "bytes": 9142
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/ModulePresentation-DxxHz5Ah.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/ModulePresentation-DxxHz5Ah.js": {
       "sha256": "1513d8ecf830b8375c16fb49f76e2281bbba5359eb1dbc371fa3d19fa993247d",
       "bytes": 12801
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/Security-Im0OwMPA.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/Security-Im0OwMPA.js": {
       "sha256": "f7e31909995679413dd48a5078c1e8bca073631bf2be469cce80259f516fba98",
       "bytes": 27966
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/Switch-DEkTz576.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/Switch-DEkTz576.js": {
       "sha256": "da9180cba260a4333c26f3373b865cba0bae0f8424b58864c0b006f434a2696c",
       "bytes": 1063
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/ThemeLifecycle-CXZwHJ7Q.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/ThemeLifecycle-CXZwHJ7Q.js": {
       "sha256": "0a35b3abfd20bf317f8238374ecb0ab0ddfface1deae3ca1f44623ad1da6f3d5",
       "bytes": 7418
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/ThemeManagement-D7J9S5j5.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/ThemeManagement-D7J9S5j5.js": {
       "sha256": "1a6e2dcc85c9d724f993f89af022ae499617012789425198ad79ecf3dcdbf0c2",
       "bytes": 32964
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/VisualWebsite-D1FJEVFC.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/VisualWebsite-D1FJEVFC.js": {
       "sha256": "11bbd40ec0c91452facc8f66c1362c03ee56084b2adfb00661ce49c31e5aaea8",
       "bytes": 62891
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/arrow-up-CIaiC9p0.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/arrow-up-CIaiC9p0.js": {
       "sha256": "af044875a98f400b54cfb23d7c67bc5265ac0a80fa1506caa8ebd89058087311",
       "bytes": 272
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/copy-CEHYMEpa.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/copy-CEHYMEpa.js": {
       "sha256": "6ecbf0f29a6491e8ca5287c34040a1e75ac18f497d571c83978e53a1b59cfd61",
       "bytes": 224
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/download-BUPAhhBN.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/download-BUPAhhBN.js": {
       "sha256": "d4d069c2dea1e1f381dd463495ee71aa4e991fd73857c400b4b6e382e6952429",
       "bytes": 225
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/dragSort-DNGFZO2K.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/dragSort-DNGFZO2K.js": {
       "sha256": "f25879bfd2f756baaf581499a1b9a4c41797725c41644e69b34b67c9cd36c7fc",
       "bytes": 11005
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/minus-DiLLBfGD.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/minus-DiLLBfGD.js": {
       "sha256": "d08ee43fb14bf4b0623d639cdb043be90d7f963770659454fb2a73a2f048363f",
       "bytes": 110
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/plus-CmeVDO6e.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/plus-CmeVDO6e.js": {
       "sha256": "110f821695819db9f5142a0415df10744c005800970139ca251f3f8238e5f8e1",
       "bytes": 146
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/power-BJKKdnNy.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/power-BJKKdnNy.js": {
       "sha256": "d1286a54c63a9bfa4da460d360f2a4cf6235677154ce2f284808af6a4b9cce76",
       "bytes": 166
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/qrcode-5IewWFXk.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/qrcode-5IewWFXk.js": {
       "sha256": "2970b32cca017d3a139d8d57ce77710f95c68a448624447be30ef9ffe2664099",
       "bytes": 21140
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/random-id-C_1XS9px.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/random-id-C_1XS9px.js": {
       "sha256": "3703ec3b07b74883b6bb87caad61e71ee4ba6df2c4a2c4a79b7eff3efa5661db",
       "bytes": 341
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/trash-2-YuKx9CWf.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/trash-2-YuKx9CWf.js": {
       "sha256": "8121dfea5f75138debb7ae6c4e8f2b8f8cbc61f06e8122bf37f5f4459d7df1e5",
       "bytes": 549
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/treeSort-D9Dy0eHH.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/treeSort-D9Dy0eHH.js": {
       "sha256": "67e0581f39312d2e22512ad531852993dd71ab1df5f111f992eefb126431fb96",
       "bytes": 9268
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/undo-2-C-G8STX7.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/undo-2-C-G8STX7.js": {
       "sha256": "7622ff554867367aa6f240fa9f5ec2ef7a26e5f6c6ddd9e76d904f2c5854e1a3",
       "bytes": 201
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/chunks/upload-tdFTTbq8.js": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/chunks/upload-tdFTTbq8.js": {
       "sha256": "90ea4d8c39dbd22544ac9b774937252b63d3282aa891a8f7c4a59df304d45adf",
       "bytes": 223
     },
-    "public/cra1admin/assets/releases/20261204-cra1-v17-9-0-cart-cleanup/security-login.css": {
+    "public/cra1admin/assets/releases/20261204-cart-option-states/security-login.css": {
       "sha256": "64930bb0dc88e7a91ac5a9052555b9a505314b7dfb82b38e2aeaccd4d8fac98c",
       "bytes": 5569
     },
@@ -15442,35 +15442,35 @@
       "sha256": "0586f9c94ae8ed0c8b9563c5b0c68151aa570e1ea116bd4c1a5c4f7f98163f64",
       "bytes": 1630
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-business-icons-v1/manifest.json": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261011-business-icons-v1/manifest.json": {
       "sha256": "b997404db7d2b23a71a9a8703e5dc96f776bf732a6205a4138ffa325e422bc1f",
       "bytes": 197
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261011-business-icons-v1/marketing.css": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261011-business-icons-v1/marketing.css": {
       "sha256": "cba49358eb2674613c55505cb7b02278b67b8ed2a01168fbe242378e42724e49",
       "bytes": 20598
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261014-theme-fixes-v1/app.css": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261014-theme-fixes-v1/app.css": {
       "sha256": "26add262534d9931c9a460b62513e5d0849202fd50f5cab5816ae0a89be930cd",
       "bytes": 244448
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261014-theme-fixes-v1/app.js": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261014-theme-fixes-v1/app.js": {
       "sha256": "3501c2bc7f2744b734aee7373004960bb6ff7f5e2365333115fd799a1df843d0",
       "bytes": 97706
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261014-theme-fixes-v1/manifest.json": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261014-theme-fixes-v1/manifest.json": {
       "sha256": "b363a325b07d3386fa5f9456268e250f31a22988f3ae69deb77fc39b303c78a6",
       "bytes": 318
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/20261017-compat-v3/app.js": {
+    "public/web/cra1/releases/20261204-cart-option-states/20261017-compat-v3/app.js": {
       "sha256": "35bd28a0901dc4ad6adca653867c912f676ebc8e87307fa18ef0326b3496b10c",
       "bytes": 124527
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/app.css": {
+    "public/web/cra1/releases/20261204-cart-option-states/app.css": {
       "sha256": "26add262534d9931c9a460b62513e5d0849202fd50f5cab5816ae0a89be930cd",
       "bytes": 244448
     },
-    "public/web/cra1/releases/20261204-cra1-v17-9-0-cart-cleanup/app.js": {
+    "public/web/cra1/releases/20261204-cart-option-states/app.js": {
       "sha256": "35bd28a0901dc4ad6adca653867c912f676ebc8e87307fa18ef0326b3496b10c",
       "bytes": 124527
     },

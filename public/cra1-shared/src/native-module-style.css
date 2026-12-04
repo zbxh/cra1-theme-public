@@ -74,7 +74,7 @@ html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-
   border-color: var(--cui-control-edge);
 }
 html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-button--primary:not(
-  :disabled, .is-disabled, .is-loading, .is-plain
+  :disabled, .is-disabled, .is-loading, .is-plain, [data-cra1-module-buy]
 ) {
   background-color: var(--cui-brand);
   background-image: var(--cui-button-highlight), var(--cui-button-gradient);
@@ -189,9 +189,11 @@ html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
 }
 html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .f-order .right .buy:not(.disabled, [aria-disabled="true"]) {
   color: var(--cui-white);
+  border-radius: var(--cui-radius-control);
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .f-order .right .buy:not([data-cra1-module-buy], .disabled, [aria-disabled="true"]) {
   background: var(--cui-brand);
   background-image: var(--cui-button-highlight), var(--cui-button-gradient);
-  border-radius: var(--cui-radius-control);
 }
 
 @media (min-width: 768px) {

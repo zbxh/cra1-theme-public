@@ -1,0 +1,32 @@
+{
+  "releases": [
+    "20261126-cra1-v17-8-9-r1",
+    "20261126-cra1-v17-8-9-r2"
+  ],
+  "files": {
+    "20261011-titanium-v1/css/cart-theme.css": "cb25eaf5f47483da520b88893f818f28f8afe2363cf892f32cde909a41d15a71",
+    "20261011-titanium-v1/css/goods.css": "1acc7094a81fba6ddd8ea35328f0abfd174e1b509a5bd6af7e697564c4c3cf83",
+    "20261011-titanium-v1/css/goodsList.css": "7a415f27c788ed13685fb8e03ffa204846459537f5fd09f9bd40deb6622531a1",
+    "20261011-titanium-v1/css/goods_embed.css": "af5f9b92406cbcdb39bbe242f752384f2aa5f990db4cf0cf7e7f76566c1baff4",
+    "20261011-titanium-v1/css/goods_iframe.css": "84a7997be014a0e3e21bade8faaa6e3e36dd7a38892eabaaf816adf9b7e76056",
+    "20261011-titanium-v1/css/settlement.css": "3ce009f012489cd0b503785a24a8f1f345ba81abc8988b5ba7175dd699c1ce1a",
+    "20261011-titanium-v1/css/shoppingCar.css": "28a6a0907bb418b6735f015cadb920a957892a671684894789086b01ef3a134d",
+    "20261012-cart-entry-v1/js/goods.js": "f9a3eca1a97881b3e49f6a137be56bf4acb9dc4e704bad8a50b8685073ce47cb",
+    "20261012-cart-entry-v1/js/goodsList.js": "00ead8386e5d49fbdf6209348bf33a96eb2e97fa1ee72f4f268175b469baf439",
+    "20261012-cart-entry-v1/js/goods_embed.js": "63a2a47de1a3b1c5727425313b0a692464bb0330ce623d678c264673e331d291",
+    "20261012-cart-entry-v1/js/module-policy.js": "66a527e400adf1a504138b968a6c4b2f7f86420ffc0567eb53d513b2402749ac",
+    "20261012-cart-entry-v1/js/shoppingCar.js": "ea598cc6dc566c32b5e921735e774b4e33c07a7c09d98e442ffd6defc0cd075b",
+    "20261012-icon-suite-v1/css/cart-theme.css": "f0b2c4c15f5e5b49168f8b1039c713b149915aae327180cb477609bb173b8c35",
+    "20261012-icon-suite-v1/js/cart-config.js": "4ba4de6bfffc3c81a6d6a5244526869d0f492a20f8af7996c25f3bdee7b065e7",
+    "20261012-icon-suite-v1/js/cart-controls.js": "d91a98a80e6cd7015f97bc9615fa41d270bd8a34eabe7ce8dedf56f5df8a3475",
+    "20261012-icon-suite-v1/js/goods.js": "096a9931e4078fa1f5e9388d5e01cce9d87b9664957328ea32e0d23c2729072d",
+    "20261012-icon-suite-v1/js/goodsList.js": "b8a7cc2b7545082c8df670a891862bcb2f65ebf0dc2b82e6f15c64f11dca8c81",
+    "20261013-security-snapshot-v1/js/cart-config.js": "4ba4de6bfffc3c81a6d6a5244526869d0f492a20f8af7996c25f3bdee7b065e7",
+    "20261017-compat-v3/css/purchase-pages.css": "bcde518b05775bda7b9b9154b69f4ff00701336013db888f5c4181e41e6b4640",
+    "20261017-compat-v3/css/purchase-theme.css": "8a46b80e35fce2b3b8dc32b25036fe631058c4a5a41cbca9c11192974a2264de",
+    "20261017-compat-v3/js/goodsList.js": "bd35122a9ac7c050021eb888a77d1773fc7571ab9708712be6bd5bad6f717b40",
+    "20261017-compat-v3/js/goods_embed.js": "4049a4eb1966a978adc98bbdf686676a311be7109979b1c9f43c67072e9d4128",
+    "20261017-compat-v3/js/orderResult.js": "ab018d96209cc2d1170e18262be8c2efa6179d198c96a43932089581973eb318",
+    "20261017-compat-v3/js/settlement.js": "2665ce943dc9299cdb51135f1c1a07970171c42e79c115cfad56d30f30735c8d"
+  }
+}

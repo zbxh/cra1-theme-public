@@ -1,0 +1,21 @@
+/* Generated from public/cra1-shared/src. Edit the source and rebuild. */
+/* Fallback for installed resetAuth components whose shared purchase sheet is missing. */
+.common-auth-info .top,
+.reset-auth-buy-dialog :is(.buy-row, .dialog-price-footer, .dialog-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.common-auth-info .top,
+.reset-auth-buy-dialog .dialog-price-footer { justify-content: space-between; }
+.common-auth-info .top .tit { margin: 0; }
+.common-auth-info .bot-info { padding: 8px 0; font-size: 13px; line-height: 1.6; }
+.common-auth-info .quota-num,
+.reset-auth-buy-dialog .dialog-price-value { font-weight: 600; }
+.common-auth-info .quota-num.ok { color: var(--color-primary, #2462ba); }
+.common-auth-info .danger { color: var(--el-color-danger, #b63434); }
+.common-auth-info .quota-sub,
+.reset-auth-buy-dialog .quota-sub { color: var(--text-secondary, #596469); }
+.reset-auth-buy-dialog .buy-row + .buy-row { margin-top: 12px; }
+.reset-auth-buy-dialog .el-dialog { max-width: calc(100% - 24px); }

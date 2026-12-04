@@ -26,7 +26,16 @@
       window.location.pathname + '?' + params.toString() + window.location.hash);
   }
 
-  if (EMBED_FLAG) window.CRA1CartInitialRead?.warmConfiguration(productId);
+  let initialDetail;
+  if (EMBED_FLAG) {
+    let started;
+    if (!window.__THEME_PREVIEW__ && window.CRA1Shared?.Request) {
+      try { started = window.parent.CRA1TakeProductRead?.(window, productId); }
+      catch (_) { /* An independently embedded form uses its own reads. */ }
+    }
+    window.CRA1CartInitialRead?.warmConfiguration(productId, null, started?.config);
+    initialDetail = started?.detail;
+  }
   let finishDetailReads;
   function post(type, extra) {
     if (!window.parent || window.parent === window) return;
@@ -196,7 +205,8 @@
     if (quotePrepared || !family) return;
     if (!window.Vue || !window.Axios) return;
     quotePrepared = true;
-    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId);
+    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId, initialDetail);
+    initialDetail = null;
     var axios = window.Axios, nativePost = axios.post, nativePut = axios.put;
     axios.post = function (url, data) {
       var path = String(url).split('?')[0].replace(/^\/console\/v1/, '');

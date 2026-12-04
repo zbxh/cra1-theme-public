@@ -28,7 +28,7 @@
     <button v-if="!isEditingCartItem" type="button" class="cq-phone-add" :aria-label="lang.add_cart || '加入购物车'" :disabled="!quotePurchasable" @click="railAddCart">
       <span class="cq-add-full">{{ lang.add_cart || '加入购物车' }}</span><span class="cq-add-short" aria-hidden="true">加购</span>
     </button>
-    <button type="button" class="cui-button cui-button--primary cq-dock-buy" :aria-label="phoneBuyLabel" :disabled="!quotePurchasable" @click="railPrimaryAction">
+    <button type="button" class="cui-button cui-button--primary cq-dock-buy" :data-cui-button-glow="isEditingCartItem ? null : 'primary'" :aria-label="phoneBuyLabel" :disabled="!quotePurchasable" @click="railPrimaryAction">
       <span class="cq-buy-full">{{ phoneBuyLabel }}</span><span class="cq-buy-short" aria-hidden="true">{{ railSubmission && railSubmission.type !== 'rail-add' ? '提交中' : isEditingCartItem ? '保存' : '购买' }}</span>
     </button>
   </div>

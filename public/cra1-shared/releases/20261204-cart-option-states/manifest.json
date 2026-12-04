@@ -1,0 +1,98 @@
+{
+  "version": "1.1.0",
+  "release": "20261204-cart-option-states",
+  "files": {
+    "admin-order-frame.js": {
+      "bytes": 2297,
+      "sha256": "27333d6456fe975d2cd2c39da770cc358cbf912f3840350142d47c922807475a"
+    },
+    "announcements-preview.js": {
+      "bytes": 36688,
+      "sha256": "537395f485e4ccf765da66281bc9fb18e95bfd175a7f836599de1326f59ef67c"
+    },
+    "cart-description.css": {
+      "bytes": 5424,
+      "sha256": "cf7c3058e342e9180a7f99c908919bd605286b46d9fc29deeaa320930f12d4f8"
+    },
+    "cart-description.js": {
+      "bytes": 11596,
+      "sha256": "95543f819e7622027cc5375212a40620dffb7313f83a73345a6c59ccf5882572"
+    },
+    "cart-edit-guard.js": {
+      "bytes": 6663,
+      "sha256": "39fdb688028eded07894bf0a73902f10874f96eba7d69ba640dbe258871a7a4b"
+    },
+    "cra1-shared.css": {
+      "bytes": 166086,
+      "sha256": "4c22141944f063c4db67c8773c3af4c041fd71f5a6d2372bf62e8ca51cd68f4a"
+    },
+    "cra1-shared.js": {
+      "bytes": 284865,
+      "sha256": "b272ccdcf92e8fc058cde5543f0cb0080746da06650e994fac8329b0ecbf4cb9"
+    },
+    "domain-native-checkout.js": {
+      "bytes": 47038,
+      "sha256": "b5764801232a477945a78a2476eaba40b5c5d35e007900b0602454a294816499"
+    },
+    "member-session.js": {
+      "bytes": 21877,
+      "sha256": "970721b41e0433aaf1be8b020273a16819451a0234d9e03a272d28c5ac17c40d"
+    },
+    "native-cart-feedback.css": {
+      "bytes": 1291,
+      "sha256": "dd229787441c8dabbd9363381d159409ba1ab832b83c5599f448f356b5cf7638"
+    },
+    "native-cart-feedback.js": {
+      "bytes": 14059,
+      "sha256": "65d7c16a41f254445b2475427aabb09eb12c06d51b03f0e42f4833939c24f8fb"
+    },
+    "native-cart-mobile.css": {
+      "bytes": 1654,
+      "sha256": "bb6da23d5604d7dba23d12f57544817dcf4cb3f80191f642a48e4e84daa71351"
+    },
+    "native-cart-navigation.css": {
+      "bytes": 205832,
+      "sha256": "b401685ca983f4cef8b9b52e496429aea789e22ced3290311cdd169275f9205b"
+    },
+    "native-cart-navigation.js": {
+      "bytes": 181981,
+      "sha256": "08226bdc87ba3f667fa60c973099234d21f55c810734287122f2ef4785e9a54c"
+    },
+    "native-module-style.css": {
+      "bytes": 47932,
+      "sha256": "56a494593f90eb1efa7ebebd8f7ff252405512e651f45710af89d5bf82ef9449"
+    },
+    "native-module-view.js": {
+      "bytes": 25267,
+      "sha256": "746e0ed7d854eb61f6c7da68e358a38d5a48970316be221750af6b44a406fdab"
+    },
+    "native-resetAuth.css": {
+      "bytes": 1048,
+      "sha256": "271d499c207ca350f7a7504d7d84899ddf2bcf66b0d00e4a377491dbd23b4837"
+    },
+    "product-switcher.css": {
+      "bytes": 19288,
+      "sha256": "b6efd791f7a621e04ecbb175a9f7827e75b8e359b06402e5af0b48f91a221c0e"
+    },
+    "product-switcher.js": {
+      "bytes": 37539,
+      "sha256": "b344f8aa4dd0b22f445d129ad077ad26fb7b1154952bde614069b5b216c32051"
+    },
+    "tokens.css": {
+      "bytes": 6587,
+      "sha256": "bf2fb5cee898691640d5d2ff7beededd511b785edde8b635dedf7e899d2096c5"
+    },
+    "ui-effects.css": {
+      "bytes": 9480,
+      "sha256": "f788ba81165aa133fbe8c8ce9a48f95811759d749cc6e2e41b5dccdc0d5acb40"
+    },
+    "ui-effects.js": {
+      "bytes": 15504,
+      "sha256": "4626634f200a2486bd81e5e11acc3246ebca3a6b0018af6b8b6f97875097564f"
+    },
+    "v10-axios.js": {
+      "bytes": 9122,
+      "sha256": "d977e2ac5d678c251fe3cf2de63dac9ba260b9d2b30cd0af9608664d339d1c9c"
+    }
+  }
+}

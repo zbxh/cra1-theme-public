@@ -146,6 +146,19 @@
   // option; its price, quantity limits and order payload remain module-owned.
   function prepareCartQuote(content) {
     if (!content || !document.documentElement.matches('[data-cra1-native-cart][data-cra1-native-styled]')) return;
+    // Only the module's actual purchase action opts in. Element buttons often
+    // live inside a Vue conditional template, outside the host's query tree.
+    for (const actions of content.querySelectorAll('.f-btn, .f-order .right')) {
+      const roots = [actions];
+      for (const root of roots) {
+        for (const branch of root.querySelectorAll('template')) roots.push(branch.content);
+        for (const buy of root.querySelectorAll('el-button.buy-btn[type="primary"], .buy')) {
+          if (/^(buyNow|submitOrder)(\(\))?$/.test((buy.getAttribute('@click') || '').trim())) {
+            buy.setAttribute('data-cra1-module-buy', '');
+          }
+        }
+      }
+    }
     for (const rail of content.querySelectorAll('.common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right')) {
       const summary = rail.querySelector(':scope > .right-main');
       const fees = summary?.querySelector(':scope > .info');

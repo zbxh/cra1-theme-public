@@ -779,3 +779,69 @@ test('page size is independent of column count and breakpoint changes cancel ear
     assert.equal(page.limitFromGrid,7)
   }
 })
+
+function productShell(module, preview = false) {
+  const reads = [], storage = new Map(), events = new Map(), frame = {}
+  const window = {
+    __THEME_PREVIEW__: preview,
+    CRA1Shared: {Request: {}},
+    Axios: {get(url, options) {
+      const task = later()
+      reads.push({url, options, task})
+      return task.promise
+    }},
+    addEventListener(name, fn) { events.set(name, fn) },
+    removeEventListener(name) { events.delete(name) },
+    setTimeout(fn) { events.set('timeout', fn); return 1 },
+    clearTimeout() { events.delete('timeout') },
+  }
+  const document = {
+    readyState:'loading', addEventListener() {},
+    currentScript:{hasAttribute: name => name === 'data-cra1-product-entry'},
+    querySelector(selector) {
+      if (selector === '[data-cra1-config-product]') return {dataset:{cra1ConfigProduct:'7', module}}
+      if (selector === '.cq-page iframe[data-cra1-cart-catalog]') return {contentWindow:frame}
+    },
+  }
+  vm.runInNewContext(code, {window, document, localStorage:{getItem: key => storage.get(key)}})
+  return {window, frame, storage, reads, events}
+}
+
+test('only the selected product frame can take its initial native reads once', async () => {
+  const shell = productShell('mf_cloud')
+  assert.deepEqual(shell.reads.map(r => r.url), ['/product/7/config_option','/product/7'])
+  assert.equal(shell.reads[0].options.params.flag, false)
+  assert.equal(shell.window.CRA1TakeProductRead({}, '7'), undefined)
+  assert.equal(shell.window.CRA1TakeProductRead(shell.frame, '8'), undefined)
+  const started = shell.window.CRA1TakeProductRead(shell.frame, '7')
+  assert.equal(shell.window.CRA1TakeProductRead, undefined)
+  const child = initialReadClient()
+  child.api.warmConfiguration('7', null, started.config)
+  child.api.shareProductDetail(child.window.Axios, '7', started.detail)
+  const config = child.window.getOrederConfig({id:7,flag:false})
+  const detail = child.window.Axios.get('/product/7', {params:{id:7}})
+  assert.equal(child.requests.length, 0)
+  assert.equal(config, shell.reads[0].task.promise)
+  shell.reads[1].task.resolve(response({product:{id:7}}))
+  assert.equal((await detail).data.data.product.id, 7)
+})
+
+test('product warm reads expire with the page, identity or locale and use each module’s native reads', () => {
+  assert.deepEqual(productShell('remf_cloud').reads.map(r => r.url), ['/product/7/config_option','/product/7'])
+  assert.deepEqual(productShell('mf_dcim').reads.map(r => r.url), ['/product/7/config_option'])
+  assert.equal(productShell('mf_cloud', true).reads.length, 0)
+  for (const key of ['jwt','lang']) {
+    const first = productShell('mf_cloud')
+    first.storage.set(key, 'changed')
+    assert.equal(first.window.CRA1TakeProductRead(first.frame, '7'), undefined)
+    const second = productShell('mf_cloud')
+    const alreadyTaken = second.window.CRA1TakeProductRead(second.frame, '7')
+    second.storage.set(key, 'changed')
+    assert.equal(alreadyTaken.detail(), null)
+  }
+  for (const event of ['pagehide','timeout']) {
+    const shell = productShell('mf_cloud')
+    shell.events.get(event)()
+    assert.equal(shell.window.CRA1TakeProductRead, undefined)
+  }
+})

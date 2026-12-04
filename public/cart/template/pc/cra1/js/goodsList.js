@@ -133,6 +133,42 @@
 })(window.Vue);
 
 (function (window, undefined) {
+  // The integrated product is already known from the server. Read its native
+  // form while the shell mounts, then hand it to that form's first frame.
+  function startProductRead() {
+    if (!document.currentScript?.hasAttribute('data-cra1-product-entry') || window.__THEME_PREVIEW__ ||
+        !window.CRA1Shared?.Request || typeof window.Axios?.get !== 'function') return;
+    const product = document.querySelector('[data-cra1-config-product]')?.dataset;
+    const id = product?.cra1ConfigProduct;
+    if (!/^[1-9]\d*$/.test(id || '')) return;
+    function identity() {
+      try { return JSON.stringify([localStorage.getItem('jwt'), localStorage.getItem('lang')]); }
+      catch (_) { return null; }
+    }
+    const user = identity();
+    if (!user) return;
+    const config = window.Axios.get('/product/' + id + '/config_option', {params:{id, flag:false}});
+    config.catch(() => {});
+    // Only these installed modules request the plain product detail as they
+    // initialize. Keep all configurable and pricing requests with the module.
+    const detail = ['mf_cloud','remf_cloud'].includes(product.module)
+      ? window.Axios.get('/product/' + id, {params:{id}}) : null;
+    detail?.catch(() => {});
+    function discard() {
+      if (window.CRA1TakeProductRead === take) delete window.CRA1TakeProductRead;
+      window.removeEventListener('pagehide', discard);
+      window.clearTimeout(timer);
+    }
+    function take(frame, requested) {
+      if (id !== requested || frame !== document.querySelector('.cq-page iframe[data-cra1-cart-catalog]')?.contentWindow) return;
+      discard();
+      if (identity() === user) return {config, detail:() => identity() === user ? detail : null};
+    }
+    const timer = window.setTimeout(discard, 15000);
+    window.addEventListener('pagehide', discard, {once:true});
+    window.CRA1TakeProductRead = take;
+  }
+  startProductRead();
   function decodeDomainImport(buffer) {
     const bytes = new Uint8Array(buffer);
     let encoding = "utf-8";
