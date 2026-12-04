@@ -3,40 +3,98 @@
         <!-- 服务承诺条 / CTA / 底部菜单栏均在后台「页脚设置」中配置，PHP 侧预构建输出 -->
         {$data.cra1.footer_promise_html|raw}
 
-        <div class="flex flex-col gap-5 border-b border-line py-8 md:flex-row md:items-center md:justify-between">
-            <div><div class="text-lg font-semibold text-ink">{$data.cra1.seo.siteName|default=''}</div><div class="mt-1 max-w-xl text-sm leading-6 text-body">{:cra1_content_value($data.cra1, 'footer_about', '一站式 IDC 云服务平台')}</div></div>
+        {php}
+        $__cra1Brand = trim((string) ($data['cra1']['seo']['siteName'] ?? ''));
+        $__cra1About = trim((string) cra1_content_value($data['cra1'], 'footer_about', '一站式 IDC 云服务平台'));
+        $__cra1HasBrand = $__cra1Brand !== '' || $__cra1About !== '';
+        {/php}
+        {if $__cra1HasBrand || !empty($data.cra1.footer_cta_html) }
+        <div class="footer-brand-row flex flex-col gap-5 border-b border-line py-8 md:flex-row md:items-center md:justify-between">
+            {if $__cra1HasBrand }
+            <div class="footer-brand">
+                {if $__cra1Brand !== '' }<div class="text-lg font-semibold text-ink">{$__cra1Brand|htmlspecialchars|raw}</div>{/if}
+                {if $__cra1About !== '' }<div class="text-sm leading-6 text-body">{$__cra1About|htmlspecialchars|raw}</div>{/if}
+            </div>
+            {/if}
             {$data.cra1.footer_cta_html|raw}
         </div>
-
-        <div class="grid gap-10 border-b border-line py-10 lg:grid-cols-[1fr_18rem]">
-            <div class="footer-menu-grid grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-5">
-                {$data.cra1.footer_menu_html|raw}
-            </div>
-
-            <div class="footer-contact border-l border-line pl-0 lg:pl-8">
-                <div class="text-sm font-semibold text-ink">联系我们</div>
-                <div class="mt-4 space-y-2 text-sm leading-6 text-body">
-                    {if ( isset($data.config.enterprise_name) && $data.config.enterprise_name ) }<div>{$data.config.enterprise_name}</div>{else /}<div x-data x-text="$store.site.pick('enterprise_name', '智简魔方')"></div>{/if}
-                    {if ( isset($data.config.enterprise_telephone) && $data.config.enterprise_telephone ) }<div>{$data.config.enterprise_telephone}</div>{else /}<div x-data x-text="$store.site.pick('enterprise_telephone', '')"></div>{/if}
-                    {if ( isset($data.config.enterprise_mailbox) && $data.config.enterprise_mailbox ) }<div>{$data.config.enterprise_mailbox}</div>{else /}<div x-data x-text="$store.site.pick('enterprise_mailbox', '')"></div>{/if}
-                </div>
-                {if ( !empty($data.cra1.footer_qrcode_url) ) }<img src="{$data.cra1.footer_qrcode_url}" alt="客服二维码" class="mt-4 h-20 w-20 rounded border border-line bg-white object-contain p-1">{elseif ( !cra1_content_explicit($data.cra1, 'footer_qrcode_url') && isset($data.config.enterprise_qrcode) && $data.config.enterprise_qrcode ) }<img src="{$data.config.enterprise_qrcode}" alt="企业联系图片" class="footer-contact-image">{/if}
-            </div>
-        </div>
-
-        {if ( !empty($data.cra1.footer_links_html) ) }
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-5 text-sm text-muted"><span>{if ( cra1_content_explicit($data.cra1, 'footer_copy.links_title') || (( isset($data.cra1.footer_copy['links_title']) && $data.cra1.footer_copy['links_title'] )) ) }{$data.cra1.footer_copy['links_title']}{else /}友情链接{/if}</span>{$data.cra1.footer_links_html|raw}</div>
-        {elseif ( $data.cra1.show_footer_links == 1 && !cra1_content_explicit($data.cra1, 'footer_links_text') && isset($data.friendly_link) && count($data.friendly_link) > 0 ) }
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-5 text-sm text-muted"><span>友情链接</span>{foreach $data.friendly_link as $value}<a href="{$value.url}" target="_blank" rel="nofollow noopener" class="transition-colors duration-150 hover:text-brand">{$value.name}</a>{/foreach}</div>
         {/if}
 
+        {php}
+        $__cra1HasMenu = !empty($data['cra1']['footer_menu_html']);
+        $__cra1Contact = [];
+        if ((string) ($data['cra1']['show_footer_contact'] ?? '1') === '1') {
+            $__cra1Contact = cra1_footer_contact_values($data['cra1'], !empty($data['config']) ? $data['config'] : cra1_system_display_config());
+        }
+        $__cra1Image = $__cra1Contact['footer_qrcode_url'] ?? '';
+        unset($__cra1Contact['footer_qrcode_url']);
+        $__cra1Lines = array_filter($__cra1Contact, 'strlen');
+        $__cra1HasContact = $__cra1Lines || $__cra1Image !== '';
+        $__cra1Title = cra1_content_value($data['cra1'], 'footer_contact_title', '联系我们');
+        {/php}
+        {if $__cra1HasMenu || $__cra1HasContact }
+        <div class="grid gap-10 border-b border-line py-10 {if $__cra1HasMenu && $__cra1HasContact }footer-menu-and-contact{/if}"{if $__cra1HasMenu && $__cra1HasContact } style="--footer-menu-share:{$data.cra1.footer_menu_columns|default=5}fr"{/if}>
+            {if $__cra1HasMenu }
+            <div class="footer-menu-grid">
+                {$data.cra1.footer_menu_html|raw}
+            </div>
+            {/if}
+
+            {if $__cra1HasContact }
+            <div class="footer-contact min-w-0 {if $__cra1HasMenu }lg:border-l lg:border-line lg:pl-8{/if}{if $__cra1Lines && $__cra1Image !== '' } footer-contact-with-image{/if}">
+                {if $__cra1Title !== '' }<div class="footer-contact-title text-sm font-semibold text-ink">{$__cra1Title|htmlspecialchars|raw}</div>{/if}
+                {if $__cra1Lines }
+                <div class="footer-contact-details min-w-0 space-y-2 text-sm leading-6 text-body {if $__cra1Title !== '' }mt-4{/if}">
+                    {foreach $__cra1Lines as $__cra1Line}<div>{$__cra1Line|htmlspecialchars|raw}</div>{/foreach}
+                </div>
+                {/if}
+                {if $__cra1Image !== '' }
+                <img src="{$__cra1Image|htmlspecialchars|raw}" alt="企业联系图片" class="{if !empty($data.cra1.footer_qrcode_url) }mt-4 h-20 w-20 rounded border border-line bg-white object-contain p-1{else /}footer-contact-image{/if}">
+                {/if}
+            </div>
+            {/if}
+        </div>
+        {/if}
+
+        {php}
+        $__cra1NativeLinks = [];
+        if (($data['cra1']['show_footer_links'] ?? '1') == 1 && trim((string) ($data['cra1']['footer_links_text'] ?? '')) === '' && !cra1_content_explicit($data['cra1'], 'footer_links_text')) {
+            foreach (($data['friendly_link'] ?? []) as $__cra1Link) {
+                if (trim((string) ($__cra1Link['name'] ?? '')) !== '' && trim((string) ($__cra1Link['url'] ?? '')) !== '') {
+                    $__cra1NativeLinks[] = $__cra1Link;
+                }
+            }
+        }
+        $__cra1LinksTitle = trim((string) cra1_content_value($data['cra1'], 'footer_copy.links_title', '友情链接'));
+        {/php}
+        {if !empty($data.cra1.footer_links_html) || $__cra1NativeLinks }
+        <div class="footer-links flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-5 text-sm text-muted">
+            {if $__cra1LinksTitle !== '' }<span>{$__cra1LinksTitle|htmlspecialchars|raw}</span>{/if}
+            {if !empty($data.cra1.footer_links_html) }{$data.cra1.footer_links_html|raw}{else /}
+            {foreach $__cra1NativeLinks as $value}<a href="{$value.url}" target="_blank" rel="nofollow noopener" class="transition-colors duration-150 hover:text-brand">{$value.name}</a>{/foreach}
+            {/if}
+        </div>
+        {/if}
+
+        {php}
+        $__cra1Bottom = ($data['cra1']['show_footer_bottom'] ?? '1') == 1;
+        $__cra1Terms = trim((string) cra1_content_value($data['cra1'], 'footer_copy.terms', '用户协议'));
+        $__cra1Privacy = trim((string) cra1_content_value($data['cra1'], 'footer_copy.privacy', '隐私政策'));
+        $__cra1NativeIcp = cra1_content_explicit($data['cra1'], 'footer_icp_text') ? '' : trim((string) ($data['config']['icp_info'] ?? ''));
+        {/php}
         <div class="website-footer-bottom">
-            {if ( !isset($data.cra1.show_footer_bottom) || $data.cra1.show_footer_bottom == 1 ) }
-            <div class="flex flex-wrap gap-4"><a :href="$store.site.termsServiceUrl()" x-data class="transition-colors duration-150 hover:text-brand">{if ( cra1_content_explicit($data.cra1, 'footer_copy.terms') || (( isset($data.cra1.footer_copy['terms']) && $data.cra1.footer_copy['terms'] )) ) }{$data.cra1.footer_copy['terms']}{else /}用户协议{/if}</a><a :href="$store.site.termsPrivacyUrl()" x-data class="transition-colors duration-150 hover:text-brand">{if ( cra1_content_explicit($data.cra1, 'footer_copy.privacy') || (( isset($data.cra1.footer_copy['privacy']) && $data.cra1.footer_copy['privacy'] )) ) }{$data.cra1.footer_copy['privacy']}{else /}隐私政策{/if}</a>{$data.cra1.footer_icp_html|raw}{if ( !cra1_content_explicit($data.cra1, 'footer_icp_text') && empty($data.cra1.footer_icp_html) && isset($data.config.icp_info) && $data.config.icp_info ) }<a href="{$data.config.icp_info_link|default='https://beian.miit.gov.cn/'}" target="_blank" rel="nofollow noopener" class="transition-colors duration-150 hover:text-brand">{$data.config.icp_info}</a>{/if}</div>
+            {if $__cra1Bottom && ($__cra1Terms !== '' || $__cra1Privacy !== '' || !empty($data.cra1.footer_icp_html) || $__cra1NativeIcp !== '') }
+            <div class="website-footer-legal flex flex-wrap gap-4">
+                {if $__cra1Terms !== '' }<a :href="$store.site.termsServiceUrl()" x-data class="transition-colors duration-150 hover:text-brand">{$__cra1Terms|htmlspecialchars|raw}</a>{/if}
+                {if $__cra1Privacy !== '' }<a :href="$store.site.termsPrivacyUrl()" x-data class="transition-colors duration-150 hover:text-brand">{$__cra1Privacy|htmlspecialchars|raw}</a>{/if}
+                {if !empty($data.cra1.footer_icp_html) }{$data.cra1.footer_icp_html|raw}
+                {elseif $__cra1NativeIcp !== '' }<a href="{$data.config.icp_info_link|default='https://beian.miit.gov.cn/'}" target="_blank" rel="nofollow noopener" class="transition-colors duration-150 hover:text-brand">{$__cra1NativeIcp|htmlspecialchars|raw}</a>{/if}
+            </div>
             {/if}
             <div class="website-footer-credits">
-                {if ( !isset($data.cra1.show_footer_bottom) || $data.cra1.show_footer_bottom == 1 ) }
-                <div>{if ( cra1_content_explicit($data.cra1, 'footer_copyright_text') || !empty($data.cra1.footer_copyright_html) ) }{$data.cra1.footer_copyright_html|raw}{else /}<span x-data x-text="$store.site.pick('copyright_info', '')"></span>{/if}</div>
+                {if $__cra1Bottom }
+                {if !empty($data.cra1.footer_copyright_html) }<span>{$data.cra1.footer_copyright_html|raw}</span>
+                {elseif !cra1_content_explicit($data.cra1, 'footer_copyright_text') }<span x-data x-text="$store.site.pick('copyright_info', '')"></span>{/if}
                 {/if}
                 <a class="theme-attribution" href="https://github.com/zbxh/cra1-theme-public" target="_blank" rel="noopener noreferrer">主题：酷锐A1</a>
             </div>
@@ -45,36 +103,50 @@
     </div>
 </footer>
     {if ( isset($data.cra1.float_enable) && $data.cra1.float_enable == 1 ) }
-    <!-- 右侧悬浮导航：竖向胶囊（悬浮条目）+ 底部独立圆形「返回顶部」按钮。
-         竖向位置、右缘间距与两者间隙都由 .float-dock / .float-top 控制（见 src/app.css）：
-         胶囊锚在视口中线略偏下，按钮绝对定位挂在胶囊正下方 8px，
-         所以按钮出现/消失只会「长出来」，不会推动胶囊。
-         注意：v2.51 起页脚改为深色圆角 sheet 并在 .footer-night 作用域内重映射令牌，
-         fixed 悬浮导航必须留在 footer 元素之外，否则会继承深色令牌。 -->
-    <div x-data="floatButtons" class="float-dock fixed z-40 hidden flex-col md:flex" @keydown.escape.window="expanded = false" @click.outside="expanded = false">
-        <button type="button" class="float-dock-toggle" :aria-expanded="expanded ? 'true' : 'false'" aria-controls="floating-contact-options" @click="expanded = !expanded" aria-label="打开或收起联系入口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H3v6h4v-6Zm16 0h1v6h-4v-6ZM17 19c0 2-3 2-5 2"/></svg></button>
-        <div id="floating-contact-options" class="float-dock-pill" :class="expanded ? 'is-open' : ''">
-            <template x-for="(item, fi) in items" :key="fi">
-                <a :href="item.url" :aria-label="item.name" class="float-dock-item"
-                    :target="isExternal(item.url) ? '_blank' : '_self'" :rel="isExternal(item.url) ? 'noopener' : null">
-                    <!-- 图标在上、名称在下（与参考设计稿一致：图标 + 常显文字） -->
-                    <span class="float-dock-icon" :data-cui-icon-style="item.icon_style ? '1' : null" :style="item.icon_css || {}">
-                        <!-- 图标库（Iconify/Icons8，服务端本地缓存）优先；内置键回退内联 SVG -->
-                        <template x-if="item.icon_png == 1"><img :src="item.icon_img" alt="" class="h-5 w-5"></template>
-                        <template x-if="item.icon_img && item.icon_png != 1"><span class="icon-img h-5 w-5" :style="'--icon:url(' + item.icon_img + ')'" aria-hidden="true"></span></template>
-                        <template x-if="!item.icon_img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="iconPath(item.icon)"></path></svg></template>
-                    </span>
-                    <span class="float-dock-label" x-text="item.name"></span>
-                </a>
-            </template>
+    <nav x-data="floatButtons" class="float-dock fixed z-40 hidden flex-col md:flex" aria-label="悬浮工具"
+         @keydown="handleKey($event)" @keydown.escape.window="escapeDock($event)" @pointerdown.window="if (!$root.contains($event.target)) closeDock()"
+         @focusout="leaveFocus($event)">
+        {if !empty($data.cra1.float_items) }
+        <button type="button" class="float-dock-toggle" x-ref="toggle" :aria-expanded="expanded" aria-controls="floating-contact-options" @click="toggleDock()" aria-label="打开或收起联系入口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2M4 12H3v6h4v-6Zm16 0h1v6h-4v-6ZM17 19c0 2-3 2-5 2"/></svg></button>
+        <div id="floating-contact-options" class="float-dock-pill" :class="expanded ? 'is-open' : ''" @scroll.passive="positionPanel()">
+            {foreach $data.cra1.float_items as $fi => $tool}
+            <div class="float-dock-row" @pointerenter="enterRow($event)" @pointerleave="leaveRow($event)">
+                {if !empty($tool.children) }
+                <button type="button" class="float-dock-item" id="float-tool-{$fi}" aria-controls="float-panel-{$fi}" aria-expanded="false" @click="togglePanel($el)">
+                {else /}
+                <a class="float-dock-item" href="{$tool.url|htmlspecialchars|raw}"{if $tool.external } target="_blank" rel="noopener noreferrer"{/if}>
+                {/if}
+                    <span class="float-dock-icon"{:cra1_icon_style_attrs($tool['icon_style'])}>{:cra1_icon_art($tool['icon']) ?: cra1_icon_art('link')}</span>
+                    <span class="float-dock-label">{$tool.name|htmlspecialchars|raw}</span>
+                {if !empty($tool.children) }</button>
+                <div class="float-flyout" id="float-panel-{$fi}" role="group" aria-labelledby="float-tool-{$fi}" hidden>
+                    <ul class="float-flyout-list" tabindex="-1">
+                        {foreach $tool.children as $sub}
+                        <li>
+                            {if $sub.url !== '' }<a class="float-option" href="{$sub.url|htmlspecialchars|raw}"{if $sub.external } target="_blank" rel="noopener noreferrer"{/if}>{elseif !empty($sub.copy) /}<button type="button" class="float-option" data-copy-contact="{$sub.copy|htmlspecialchars|raw}" @click="copyContact($el)">{else /}<div class="float-option">{/if}
+                                <span class="float-avatar">
+                                    <span class="float-avatar-face"{:cra1_icon_style_attrs($sub['icon_style'])}>
+                                        {php}$subIcon = $sub['icon'] !== '' ? cra1_icon_art($sub['icon']) : '';{/php}
+                                        {if $subIcon !== '' }{$subIcon|raw}{else /}<span aria-hidden="true">{:htmlspecialchars(mb_substr($sub['name'], 0, 1), ENT_QUOTES, 'UTF-8')}</span>{/if}
+                                        {if $sub.avatar !== '' }<img src="{$sub.avatar|htmlspecialchars|raw}" alt="" loading="lazy" decoding="async" @error="$el.hidden = true">{/if}
+                                    </span>
+                                    {if $sub.online }<span class="float-online" role="img" aria-label="在线"></span>{/if}
+                                </span>
+                                <span class="float-option-copy"><strong>{$sub.name|htmlspecialchars|raw}</strong>{if $sub.description !== '' }<small>{$sub.description|htmlspecialchars|raw}</small>{/if}</span>
+                            {if $sub.url !== '' }</a>{elseif !empty($sub.copy) /}</button>{else /}</div>{/if}
+                        </li>
+                        {/foreach}
+                    </ul>
+                </div>
+                {else /}</a>{/if}
+            </div>
+            {/foreach}
         </div>
-        <!-- 返回顶部：独立圆形按钮（滚动后出现）。
-             不放悬停文字（.float-tip）——圆形按钮自身已表意明确，多余标签反显啰嗦；
-             读屏仍可识别，因为有 aria-label。 -->
+        {/if}
         <button type="button" x-cloak x-show="showTop" @click="window.scrollTo({ top: 0 })" class="float-top" aria-label="返回顶部" title="返回顶部">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"></path></svg>
         </button>
-    </div>
+    </nav>
     {/if}
     <div class="reading-mobile-tools" data-reading-mobile-tools>
         <button type="button" class="reading-tool" data-reading-open aria-label="文章目录" aria-haspopup="dialog" aria-expanded="false" hidden>

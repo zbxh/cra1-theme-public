@@ -1,3 +1,80 @@
+/* Start the installed cart's first configuration read while its UI dependencies load. */
+(function (window) {
+  'use strict';
+  function identity() {
+    try { return [localStorage.getItem('jwt'), localStorage.getItem('lang')]; }
+    catch (_) { return null; }
+  }
+  function unchanged(before) {
+    const now = identity();
+    return before && now && before[0] === now[0] && before[1] === now[1];
+  }
+  function warmConfiguration(id, observe) {
+    const read = window.getOrederConfig, user = identity();
+    if (!user || typeof read !== 'function' || typeof window.Axios?.get !== 'function' || !/^[1-9][0-9]*$/.test(id) || window.__THEME_PREVIEW__) return;
+    const pending = read({id, flag:false});
+    pending.catch(() => {}); // The existing loader handles the failure when it consumes this read.
+    function restore() { if (window.getOrederConfig === consume) window.getOrederConfig = read; }
+    function consume(params) {
+      restore();
+      if (!params || String(params.id) !== id || params.flag !== false || Object.keys(params).length !== 2 || !unchanged(user)) {
+        return read.apply(this, arguments);
+      }
+      if (observe) pending.then(observe, observe);
+      return pending;
+    }
+    window.getOrederConfig = consume;
+    window.setTimeout(restore, 15000);
+  }
+  // Only plain product detail reads from this one Cloud form are interchangeable.
+  function shareProductDetail(axios, id) {
+    const get = axios.get, user = identity();
+    if (!user || typeof get !== 'function') return;
+    let pending;
+    const restore = () => {
+      if (axios.get === read) axios.get = get;
+      pending = null;
+      clearTimeout(timer);
+    };
+    function read(url, options) {
+      if (!unchanged(user)) { restore(); return get.apply(this, arguments); }
+      if (url !== '/product/' + id || (options && (Object.keys(options).some(key => key !== 'params')
+          || !options.params || Object.keys(options.params).length !== 1 || String(options.params.id) !== id))) {
+        return get.apply(this, arguments);
+      }
+      if (!pending) {
+        const first = get.apply(this, arguments);
+        pending = first;
+        const clear = () => { if (pending === first) pending = null; };
+        first.then(result => { if (Number(result.data?.status) !== 200) clear(); }, clear);
+      }
+      return pending.then(result => ({...result, data:JSON.parse(JSON.stringify(result.data))}));
+    }
+    const timer = setTimeout(restore, 15000);
+    axios.get = read;
+    return restore;
+  }
+  function shareInitialCommon() {
+    const read = window.getCommon;
+    if (typeof read !== 'function') return;
+    let pending, user;
+    const restore = () => { if (window.getCommon === common) window.getCommon = read; };
+    function common() {
+      if (arguments.length || (pending && !unchanged(user))) return read.apply(this, arguments);
+      if (!pending) {
+        user = identity();
+        if (!user) return read.apply(this, arguments);
+        pending = read.apply(this, arguments);
+        pending.then(restore, restore);
+      }
+      return pending.then(result => ({...result, data:JSON.parse(JSON.stringify(result.data))}));
+    }
+    window.getCommon = common;
+    setTimeout(restore, 15000);
+  }
+  window.CRA1CartInitialRead = {warmConfiguration, shareProductDetail, shareInitialCommon};
+})(window);
+
 /**
  * goods_embed 桥接与加载器（融合页配置薄壳）
  *
@@ -26,6 +103,8 @@
       window.location.pathname + '?' + params.toString() + window.location.hash);
   }
 
+  if (EMBED_FLAG) window.CRA1CartInitialRead?.warmConfiguration(productId);
+  let finishDetailReads;
   function post(type, extra) {
     if (!window.parent || window.parent === window) return;
     try {
@@ -39,10 +118,12 @@
   }
 
   function postHeight() {
-    var h = Math.max(
-      document.documentElement.scrollHeight,
-      document.body ? document.body.scrollHeight : 0
-    );
+    // The document element is always at least as tall as its iframe. Measuring
+    // the body lets the host shrink again after a tab or optional field closes.
+    var body = document.body;
+    var h = body && EMBED_FLAG && !window.__CART_EMBED__.nativeModule
+      ? body.scrollHeight
+      : Math.max(document.documentElement.scrollHeight, body ? body.scrollHeight : 0);
     post('config-resize', { height: h });
   }
 
@@ -84,6 +165,7 @@
      * 配置内容装载完成后由 loader 调用：通知父页就绪并启动高度观察。
      */
     markReady: function () {
+      finishDetailReads?.();
       if (this.ready) return;
       this.ready = true;
       var loading = document.getElementById('mainLoading');
@@ -112,6 +194,7 @@
      * 配置加载失败：父页展示重试与独立页出口。
      */
     fail: function (msg) {
+      finishDetailReads?.();
       var message = window.CRA1Shared?.Errors?.message(msg, { fallback:'商品配置暂时无法加载，请稍后重试' }) || '商品配置暂时无法加载，请稍后重试';
       post('config-error', { message: message });
       var box = document.querySelector('.config-box .content');
@@ -148,6 +231,7 @@
   var railVM = null;
   var railKind = ''; // 'f-order' | 'order-right'
   var railLastSnap = '';
+  var railEditSequence = 0;
   var railWatchTimer = null;
   var railAwaitSince = null;
   var railSubmission = null;
@@ -162,7 +246,11 @@
   ]);
 
   function quoteSelection(vm) {
-    if (!vm.params) return JSON.stringify([vm.configForm, vm.cycle, vm.orderData && vm.orderData.qty, vm.customfield]);
+    if (!vm.params) {
+      // V10 debounces cascade quantity changes separately from its ordinary fields.
+      var cascade = typeof vm.getAllCascadeResults === 'function' ? vm.getAllCascadeResults() : null;
+      return JSON.stringify([vm.configForm, cascade, vm.cycle, vm.orderData && vm.orderData.qty, vm.customfield]);
+    }
     // These fields configure provisioning after purchase. Keep them in native
     // requests, but do not invalidate the price or retain passwords in the signature.
     return JSON.stringify([vm.params, vm.qty, vm.activeName, vm.packageId, vm.promo?.promo_code, vm.promo?.event_promotion],
@@ -171,7 +259,7 @@
         if (provisioningFields.has(field)) return undefined;
         // Cloud's native quote checks whether an SSH key can be used with
         // the selected image. The identity of the key does not affect it.
-        if (field === 'ssh_key_id') return vm.__cra1Quote?.module === 'mf_cloud' && value ? true : undefined;
+        if (field === 'ssh_key_id') return vm.__cra1Quote?.family === 'cloud' && value ? true : undefined;
         return value;
       });
   }
@@ -181,16 +269,20 @@
   // In particular, an old response may update its native VM, but can never
   // unlock the parent calculator before the current configuration is priced.
   window.__CART_EMBED__.prepare = function (module) {
-    if (quotePrepared || !['mf_cloud', 'mf_dcim', 'idcsmart_common'].includes(module)) return;
+    var family = window.CRA1CartModules?.profile(module);
+    if (quotePrepared || !family) return;
     if (!window.Vue || !window.Axios) return;
     quotePrepared = true;
+    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId);
     var axios = window.Axios, nativePost = axios.post, nativePut = axios.put;
     axios.post = function (url, data) {
       var path = String(url).split('?')[0].replace(/^\/console\/v1/, '');
       var quote = path === '/product/' + productId + '/config_option';
-      var cycles = path === '/product/' + productId + '/configoption/calculate';
+      var cyclePath = '/product/' + productId + '/configoption/calculate';
+      var cycles = family === 'common' && (path === '/' + module + cyclePath || path === cyclePath)
+        && quoteExecution && !['free','onetime'].includes(quoteExecution.owner.pay_type);
       var operation = (quote || cycles) ? quoteExecution : null;
-      var period = path === '/product/' + productId + '/mf_dcim/duration' ? periodExecution : null;
+      var period = family === 'dcim' && path === '/product/' + productId + '/' + module + '/duration' ? periodExecution : null;
       if (operation && quote) operation.selection = quoteSelection(operation.owner);
       var response = nativePost.apply(this, arguments);
       if (path === '/cart' && railSubmission?.type === 'rail-add') {
@@ -200,20 +292,32 @@
       return response.then(function (result) {
         if (period) {
           var values = result?.data?.data;
-          if (Number(result?.data?.status) !== 200 || !Array.isArray(values) || !values.length) {
+          if (period.owner.__cra1Quote.period !== period) throw new Error('计费配置已切换');
+          if (Number(result?.data?.status) !== 200 || !Array.isArray(values)) {
             period.failed = true;
             throw new Error('计费周期暂时无法读取');
           }
+          period.empty = values.length === 0;
+        }
+        if (cycles) {
+          var list = result?.data?.data?.custom_cycles;
+          if (Number(result?.data?.status) !== 200 || !Array.isArray(list)) {
+            operation.failed = true;
+            operation.periodsFailed = true;
+            throw new Error('计费周期暂时无法读取');
+          }
+          operation.emptyPeriods = list.length === 0;
         }
         if (operation && quote) {
           var value = result && result.data && result.data.data;
           operation.success = !!value && Number(result.data.status) === 200
-            && railIsFiniteNum(value.price_total) && Number(value.price_total) >= 0;
+            && railIsAmount(value.price_total);
           if (!operation.success) operation.failed = true;
         }
         return result;
       }, function (error) {
         if (operation) operation.failed = true;
+        if (cycles) operation.periodsFailed = true;
         if (period) period.failed = true;
         if (path === '/promo_code/apply') couponFailure = window.CRA1Shared?.Errors?.message(error,
           { fallback: '优惠码暂时无法使用，请检查后重试' }) || '优惠码暂时无法使用，请检查后重试';
@@ -235,13 +339,15 @@
         if (!methods || typeof methods.changeConfig !== 'function'
             || !(methods.handlerCart && methods.submitOrder || methods.addCart && methods.buyNow)) return;
         var nativeChange = methods.changeConfig;
-        this.__cra1Quote = { module: module, state: 'loading', pending: false, running: null, args: [] };
+        this.__cra1Quote = { family: family, state: 'loading', pending: false, running: null, args: [] };
         this.$options.methods = Object.assign({}, methods, { changeConfig: function () {
           var vm = this, state = vm.__cra1Quote;
+          if (state.period?.empty || state.periodAvailability) return Promise.resolve();
+          if (state.configStatus === 'loading') state.configStartedQuote = true;
           state.args = Array.from(arguments);
           state.pending = true;
           state.state = 'loading';
-          if (railVM === vm) railPush(true);
+          if (railVM === vm) railPush(false);
           if (state.running) return state.running;
           // Defer one microtask so running is assigned even if the native
           // method returns before an image or billing period is available.
@@ -254,45 +360,74 @@
               catch (error) { operation.failed = true; }
               finally { if (quoteExecution === operation) quoteExecution = null; }
               if (!state.pending) {
-                state.state = operation.success && !operation.failed ? 'ready' : 'error';
+                state.state = !operation.success || operation.failed ? 'error' : operation.emptyPeriods ? 'unavailable' : 'ready';
+                state.periodsFailed = !!operation.periodsFailed;
                 state.selection = operation.selection;
               }
             }
           }).finally(function () {
             state.running = null;
-            if (railVM === vm) railPush(true);
+            if (railVM === vm) railPush(false);
           });
           return state.running;
         } });
-        if (module === 'mf_dcim' && typeof methods.getCycleList === 'function') {
+        if (family === 'common' && typeof methods.getConfig === 'function') {
+          this.$options.methods.getConfig = function (...args) {
+            var vm = this, state = vm.__cra1Quote;
+            if (state.configRequest) return state.configRequest;
+            var previousInfo = vm.basicInfo, previousForm = vm.configForm, previousCycles = vm.custom_cycles;
+            state.configStatus = 'loading';
+            state.configStartedQuote = false;
+            if (railVM === vm) railPush(false);
+            // V10 absorbs initialization errors. A successful handoff starts its
+            // native quote. Only a freshly loaded, empty recurring list means
+            // there are no periods to sell.
+            state.configRequest = Promise.resolve().then(() => methods.getConfig.apply(vm, args)).then(result => {
+              var initialized = vm.basicInfo !== previousInfo || vm.configForm !== previousForm;
+              var empty = vm.pay_type && !['free','onetime'].includes(vm.pay_type)
+                && vm.custom_cycles !== previousCycles && Array.isArray(vm.custom_cycles) && !vm.custom_cycles.length;
+              state.configStatus = 'error';
+              if (initialized && empty) state.configStatus = 'unavailable';
+              else if (initialized && state.configStartedQuote) state.configStatus = '';
+              return result;
+            }, () => { state.configStatus = 'error'; }).finally(() => {
+              state.configRequest = null;
+              if (railVM === vm) railPush(false);
+            });
+            return state.configRequest;
+          };
+        }
+        if (family === 'dcim' && typeof methods.getCycleList === 'function') {
           this.$options.methods.getCycleList = async function () {
             var state = this.__cra1Quote;
-            var period = { failed: false };
+            var period = { owner: this, failed: false, empty: false };
             state.period = period;
-            state.periodFailed = false;
+            state.periodAvailability = '';
             state.state = 'loading';
-            if (railVM === this) railPush(true);
-            var request;
-            periodExecution = period;
-            try { request = methods.getCycleList.apply(this, arguments); }
-            finally { periodExecution = null; }
-            try { await request; }
+            if (railVM === this) railPush(false);
+            try {
+              var request;
+              periodExecution = period;
+              try { request = methods.getCycleList.apply(this, arguments); }
+              finally { periodExecution = null; }
+              await request;
+            }
             catch (error) { period.failed = true; }
             if (state.period !== period) return;
             state.period = null;
-            if (period.failed) {
+            if (period.failed || period.empty) {
               this.loadingPrice = false;
               this.isInit = false;
-              state.periodFailed = true;
-              state.state = 'error';
+              state.periodAvailability = period.failed ? 'error' : 'unavailable';
+              state.state = state.periodAvailability;
             }
-            if (railVM === this) railPush(true);
+            if (railVM === this) railPush(false);
           };
         }
-        if (module !== 'idcsmart_common' && typeof methods.formatData === 'function') {
+        if (family !== 'common' && typeof methods.formatData === 'function') {
           this.$options.methods.formatData = function () {
             // The native mode switch can clear the password while keeping its previous validation flags.
-            if (module === 'mf_cloud' && typeof this.changeInput === 'function'
+            if (family === 'cloud' && typeof this.changeInput === 'function'
                 && window.lang?.set_pas && this.login_way === window.lang.set_pas) {
               this.changeInput(String(this.params?.password ?? ''));
             }
@@ -305,7 +440,7 @@
         }
       },
       created: function () {
-        if (module !== 'mf_cloud' || !this.__cra1Quote) return;
+        if (family !== 'cloud' || !this.__cra1Quote) return;
         this.$watch(function () { return !!this.params?.ssh_key_id; }, function () {
           if (railVM === this && (this.__cra1Quote.selection || this.__cra1Quote.running)) this.changeConfig();
         });
@@ -387,38 +522,60 @@
     return v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  function railIsFiniteNum(v) { return v !== undefined && v !== null && v !== '' && isFinite(Number(v)); }
+  function railIsAmount(value) {
+    if (typeof value === 'string') {
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())) return false;
+      value = Number(value);
+    }
+    return Number.isFinite(value) && value >= 0;
+  }
+
+  // The period catalogue describes one item. Discounts and quantity belong
+  // to the selected configuration's separate, final quote.
+  function cyclePricing(unit, length, unitPrice) {
+    var count = Number(length);
+    var months = unit === 'month' ? count : unit === 'year' ? count * 12 : 0;
+    var info = {};
+    if (Number.isSafeInteger(months) && months > 0) {
+      info.months = months;
+      if (railIsAmount(unitPrice)) info.monthlyReference = railFmt(Number(unitPrice) / months);
+    }
+    return info;
+  }
+
+  function railDetailRows(vm) {
+    if (railKind === 'f-order') {
+      var preview = vm.preview || {};
+      var array = Array.isArray(preview);
+      return Object.keys(preview).map(function (key) {
+        var item = preview[key];
+        return { name: String(array ? (item?.name ?? '') : (item?.name || key)),
+          value: String(item?.value ?? ''), price: String(item?.price ?? '') };
+      }).filter(function (row) { return row.name || row.value; });
+    }
+    // Common modules render these rows themselves, including any extension rows.
+    return Array.from(document.querySelectorAll('.order-right .info .des'), function (element) {
+      var label = element.querySelector('.name') || element;
+      return { name: label.textContent.trim(), value: '', price: element.querySelector('.price')?.textContent.trim() || '' };
+    }).filter(function (row) { return row.name; });
+  }
 
   /** 采集当前模块的侧栏数据快照（cloud/dcim 与 common 两套结构） */
-  function railCollect() {
+  function railCollect(withDetails = true) {
     var vm = railVM;
     if (!vm) return null;
     var snap = null;
     if (railKind === 'f-order') {
       // cloud / dcim：周期 cycleList + params.duration_id，数量 qty，服务端计价 calcTotalPrice/totalPrice
-      var periodFailed = vm.__cra1Quote?.periodFailed;
-      var durations = (periodFailed ? [] : vm.cycleList || []).map(function (d, i) {
+      var periodAvailability = vm.__cra1Quote?.periodAvailability;
+      var durations = (periodAvailability ? [] : vm.cycleList || []).map(function (d, i) {
         var name = d && (d.name || ((d.num || '') + (d.unit || '')));
-        return { id: d && d.id !== undefined ? d.id : i, name: String(name || ('周期' + (i + 1))) };
+        return { id: d && d.id !== undefined ? d.id : i, name: String(name || ('周期' + (i + 1))),
+          ...cyclePricing(d?.unit, d?.num, d?.price) };
       }).filter(function (d) { return d.name; });
-      if (!durations.length && !periodFailed) return null;
-      var calc = railIsFiniteNum(vm.calcTotalPrice) ? Number(vm.calcTotalPrice) : null;
-      var total = railIsFiniteNum(vm.totalPrice) ? Number(vm.totalPrice) : null;
-      // 当前配置明细（f-order「配置费用」popover 的数据源）
-      var items = [];
-      var pv = vm.preview;
-      if (pv) {
-        if (Array.isArray(pv)) {
-          items = pv.map(function (it) {
-            return { name: String(it && it.name || ''), value: String(it && it.value || ''), price: it && it.price ? String(it.price) : '' };
-          }).filter(function (it) { return it.name || it.value; });
-        } else if (typeof pv === 'object') {
-          Object.keys(pv).forEach(function (k) {
-            var it = pv[k];
-            items.push({ name: String(it && it.name || k), value: String(it && it.value || ''), price: it && it.price ? String(it.price) : '' });
-          });
-        }
-      }
+      if (!durations.length && !periodAvailability) return null;
+      var calc = railIsAmount(vm.calcTotalPrice) ? Number(vm.calcTotalPrice) : null;
+      var total = railIsAmount(vm.totalPrice) ? Number(vm.totalPrice) : null;
       snap = {
         kind: railKind,
         durations: durations,
@@ -436,32 +593,29 @@
           originText: total !== null && calc !== null && total > calc ? railFmt(total) : '',
           hasDiscount: !!vm.hasDiscount,
         },
-        preview: items,
+        preview: [],
       };
     } else if (railKind === 'order-right') {
       // common：周期卡 custom_cycles + curCycle 索引；数量受 allow_qty 控制；totalPrice 应付
-      var cycles = (vm.custom_cycles || []).map(function (c, i) {
-        return { id: i, name: String((c && (c.name || c.cycle_name)) || '周期' + (i + 1)) };
+      var cycles = (Array.isArray(vm.custom_cycles) ? vm.custom_cycles : []).map(function (c, i) {
+        return { id: i, cycleId: c?.id == null ? null : String(c.id), name: String((c && (c.name || c.cycle_name)) || '周期' + (i + 1)),
+          ...cyclePricing(c?.cycle_unit, c?.cycle_time, c?.cycle_amount) };
       });
       var durationRequired = vm.pay_type !== 'free' && vm.pay_type !== 'onetime';
-      if (!cycles.length && durationRequired) return null;
-      var pay = railIsFiniteNum(vm.totalPrice) ? Number(vm.totalPrice) : null;
-      var orig = railIsFiniteNum(vm.original_price) ? Number(vm.original_price) : null;
-      // 配置预览行在 .order-right .info .des（name/price 同行文本），从 DOM 提取
-      var cItems = [];
-      try {
-        document.querySelectorAll('.order-right .info .des').forEach(function (r) {
-          var name = r.querySelector('.name');
-          var price = r.querySelector('.price');
-          var text = (name ? name.textContent : r.textContent).trim();
-          if (text) cItems.push({ name: text, value: '', price: price ? price.textContent.trim() : '' });
-        });
-      } catch (e) { }
+      if (!cycles.length && durationRequired && !vm.__cra1Quote?.configStatus && !['error','unavailable'].includes(vm.__cra1Quote?.state)) return null;
+      // V10 bills by cycle ID. Its refreshed list can move that ID away from curCycle.
+      var current = vm.curCycle ?? 0;
+      if (durationRequired && vm.cycle != null && cycles.some(c => c.cycleId !== null)) {
+        current = cycles.find(c => c.cycleId === String(vm.cycle))?.id ?? null;
+      }
+      var pay = railIsAmount(vm.totalPrice) ? Number(vm.totalPrice) : null;
+      var orig = railIsAmount(vm.original_price) ? Number(vm.original_price) : null;
       snap = {
         kind: railKind,
         durationRequired: durationRequired,
+        billingType: vm.pay_type,
         durations: cycles,
-        current: Number(vm.curCycle) || 0,
+        current: current,
         qty: {
           allow: !!(vm.basicInfo && vm.basicInfo.allow_qty && vm.orderData),
           min: 1,
@@ -475,7 +629,7 @@
           originText: orig !== null && pay !== null && orig > pay ? railFmt(orig) : '',
           hasDiscount: !!vm.isShowPromo,
         },
-        preview: cItems,
+        preview: [],
       };
     }
     if (snap) {
@@ -486,14 +640,26 @@
       snap.availability = selected && priced && !vm.loadingPrice && !vm.dataLoading ? 'ready' : 'loading';
       if (vm.__cra1Quote && vm.__cra1Quote.state !== 'ready') snap.availability = vm.__cra1Quote.state;
       if (vm.__cra1Quote?.state === 'ready' && vm.__cra1Quote.selection !== quoteSelection(vm)) snap.availability = 'error';
-      if (vm.__cra1Quote?.periodFailed) snap.availability = 'error';
-      if (vm.__cra1Quote?.period || vm.__cra1Quote?.running || vm.__cra1Quote?.pending || couponPending) snap.availability = 'loading';
+      if (railKind === 'order-right' && !selected && vm.__cra1Quote?.state === 'ready') snap.availability = 'select-period';
+      // Cloud recalculates periods for the new disks before starting its final quote.
+      var readingCloudPeriods = vm.__cra1Quote?.family === 'cloud' && vm.cycleLoading;
+      if (readingCloudPeriods || vm.__cra1Quote?.period || vm.__cra1Quote?.running || vm.__cra1Quote?.pending || couponPending) snap.availability = 'loading';
+      if (vm.__cra1Quote?.periodAvailability) snap.availability = vm.__cra1Quote.periodAvailability;
+      if (vm.__cra1Quote?.configStatus) {
+        snap.configStatus = vm.__cra1Quote.configStatus;
+        snap.availability = snap.configStatus;
+      }
+      if (snap.configStatus || snap.availability === 'error' && vm.__cra1Quote?.periodsFailed) {
+        snap.durations = [];
+        snap.current = null;
+      }
       var coupon = couponComponent();
       snap.couponApplied = String(coupon && coupon.appliedPromoCode || '');
       if (snap.availability !== 'ready') {
         snap.price.calcText = '';
         snap.price.originText = '';
-        snap.preview = [];
+      } else if (withDetails) {
+        snap.preview = railDetailRows(vm);
       }
     }
     return snap;
@@ -504,7 +670,7 @@
     if (!snap) {
       // A supported VM can exist before its periods. Keep the parent rail in
       // place, but never project the module's initial zero as a valid quote.
-      if (railAwaitSince === null) railAwaitSince = Date.now();
+      if (railAwaitSince === null || railVM.__cra1Quote?.period || railVM.__cra1Quote?.running) railAwaitSince = Date.now();
       var common = window.CRA1Shared.Runtime.common();
       snap = {
         kind: railKind,
@@ -521,6 +687,7 @@
     } else {
       railAwaitSince = null;
     }
+    snap.editSequence = railEditSequence;
     document.body.classList.remove('rail-fallback');
     document.body.classList.add('rail-bridged');
     var sig = JSON.stringify(snap);
@@ -547,8 +714,9 @@
           if (vm.params) vm.params.duration_id = value;
           if (typeof vm.changeDuration === 'function') vm.changeDuration();
         } else {
-          var idx = Number(value) || 0;
-          var item = (vm.custom_cycles || [])[idx];
+          var cycles = vm.custom_cycles || [];
+          var idx = action.cycleId == null ? Number(value) : cycles.findIndex(c => c?.id != null && String(c.id) === String(action.cycleId));
+          var item = cycles[idx];
           if (item && typeof vm.changeCycle === 'function') vm.changeCycle(item, idx);
         }
       } else if (field === 'qty') {
@@ -569,7 +737,7 @@
   }
 
   function railCanSubmit() {
-    var snap = railCollect();
+    var snap = railCollect(false);
     return !!snap && snap.availability === 'ready';
   }
 
@@ -679,10 +847,18 @@
     if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
     if (!data || data.v !== 1 || data.source !== 'cart-parent') return;
     if (String(data.productId) !== String(productId) || data.nonce !== nonce) return;
+    if (Number.isSafeInteger(data.editSequence) && ['rail-set','rail-requote','rail-init'].includes(data.type)) {
+      if (data.editSequence < railEditSequence) return;
+      railEditSequence = data.editSequence;
+    }
     if (data.type === 'rail-init') railBoot(true);
     else if (data.type === 'rail-requote') {
-      if (railVM?.__cra1Quote?.periodFailed) railVM.getCycleList();
+      if (railVM?.__cra1Quote?.configStatus === 'error' || railVM?.__cra1Quote?.configRequest) railVM.getConfig();
+      else if (railVM?.__cra1Quote?.periodAvailability === 'error') railVM.getCycleList();
       else if (railVM && typeof railVM.changeConfig === 'function') railVM.changeConfig();
+    }
+    else if (data.type === 'rail-period-location') {
+      document.body.classList.toggle('cq-period-in-sidebar', data.inSidebar === true);
     }
     else if (data.type === 'shell-config') {
       // 父页下发壳层配置（v6.5：选配方式标题文本，后台可自定义）

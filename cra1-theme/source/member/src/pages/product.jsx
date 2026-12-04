@@ -70,14 +70,14 @@ function CustomNavPage({ menuId }) {
   if (!menuId) {
     return (
       <>
-        <PageHeader title="自定义导航产品" description="按菜单分类查看产品" />
+        <PageHeader title="我的产品" />
         <Card>
           <CardContent className="p-5">
             <EmptyState
               icon={LayoutGrid}
-              title="缺少导航参数"
-              description="本页需要通过侧边栏菜单进入，请从左侧自定义导航中打开对应分类。"
-              action={<Button size="sm" onClick={() => { window.location.href = '/productList.htm' }}>前往我的产品</Button>}
+              title="请选择产品分类"
+              description="打开菜单，选择要查看的产品分类。"
+              action={<Button size="sm" permission="Host::list" onClick={() => { window.location.href = '/productList.htm' }}>前往我的产品</Button>}
             />
           </CardContent>
         </Card>
@@ -89,8 +89,8 @@ function CustomNavPage({ menuId }) {
     <div className="space-y-4">
       <PageHeader
         title={menuName || '产品列表'}
-        description="该分类下的产品由对应模块提供，支持筛选、批量续费与状态管理"
-        actions={<Button variant="outline" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>全部产品</Button>}
+        description="查看这个分类下已购买的产品"
+        actions={<Button variant="outline" size="sm" permission="Host::list" onClick={() => { window.location.href = '/productList.htm' }}>全部产品</Button>}
       />
       <ModuleView
         url={`/menu/${menuId}/host`}
@@ -169,9 +169,9 @@ function HostDetailPage({ hostId }) {
           <CardContent className="p-5">
             <EmptyState
               icon={Server}
-              title="缺少产品 ID"
-              description="请从「我的产品」列表中点击产品进入详情。"
-              action={<Button size="sm" onClick={() => { window.location.href = '/productList.htm' }}>前往我的产品</Button>}
+              title="请选择要查看的产品"
+              description="在「我的产品」中选择一个实例，即可查看状态和管理选项。"
+              action={<Button size="sm" permission="Host::list" onClick={() => { window.location.href = '/productList.htm' }}>前往我的产品</Button>}
             />
           </CardContent>
         </Card>
@@ -212,7 +212,7 @@ function HostDetailPage({ hostId }) {
               description={readError ? '' : '该产品可能已被删除，或不属于当前账户。'}
               action={<div className="flex flex-wrap justify-center gap-2">
                 {readError === 'failed' && <Button type="button" size="sm" onClick={() => setAttempt(n => n + 1)}>重新加载</Button>}
-                <Button size="sm" variant="outline" onClick={() => { window.location.href = '/productList.htm' }}>返回我的产品</Button>
+                <Button size="sm" variant="outline" permission="Host::list" onClick={() => { window.location.href = '/productList.htm' }}>返回我的产品</Button>
               </div>}
             />
           </CardContent>
@@ -237,7 +237,7 @@ function HostDetailPage({ hostId }) {
               {(HOST_STATUS[host.status] || {}).label || host.status}
             </Badge>
             <ProductTicket hostId={host.id} />
-            <Button variant="outline" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
+            <Button variant="outline" size="sm" permission="Host::list" onClick={() => { window.location.href = '/productList.htm' }}>
               返回列表
             </Button>
           </div>

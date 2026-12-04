@@ -91,7 +91,7 @@ export const createServerApi = (module, hostId, signal, transport) => {
     // 订购页镜像列表（分页）
     image: (productId, params) => get(`${pp}${productId}/${M}/image`, params),
     imageCheck: (params) => get(`${p}/image/check`, params),
-    imageOrder: (body) => post(`${p}/image/order`, body),
+    imageOrder: (body) => send(`${p}/image/order`, { method: 'POST', body, orderCreation: true }),
     sshKeyList: (params) => get(`/ssh_key`, params),
     reinstall: (body) => post(`${p}/reinstall`, body),
     manualResourceOs: (manualResourceId) => get(`/manual_resource/${manualResourceId}/os`),
@@ -191,6 +191,6 @@ export async function detectServerModule(hostId, host, read = baseGet) {
   if (!['mf_cloud', 'mf_dcim'].includes(module)) return null
   const response = await read(`/${module}/${hostId}`)
   const detail = response.data
-  if (!detail || !(detail.id || detail.ip !== undefined || detail.data_center)) throw new Error('页面错误，请刷新重试')
+  if (!detail || !(detail.id || detail.ip !== undefined || detail.data_center)) throw new Error('服务器详情暂时无法加载，请刷新后再试')
   return { module, detail }
 }

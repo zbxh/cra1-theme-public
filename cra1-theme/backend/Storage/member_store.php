@@ -150,6 +150,7 @@ final class MemberCenterStore
                  * icon 是前台图标映射表里的预设键（见 clientarea-cra1 home.jsx QUICK_ICONS），
                  * 不是任意 class，避免把不可控的字符串下发到前台。
                  */
+                'home_layout' => MemberWorkspace::policy(),
                 'home_quick_links' => [
                     'enabled' => 1,
                     'items'   => [
@@ -404,6 +405,8 @@ final class MemberCenterStore
     public function snapshotProjection(array $config, ?int $contentTime = null): array
     {
         $content=CRA1ThemePublicProjection::content($config['content']);
+        // The site layout still applies when members cannot personalize it.
+        $content['home_layout'] = MemberWorkspace::policy($config['content']['home_layout'] ?? []);
         $productList = $config['content']['product_list'];
         $needsCartLinks = false;
         $nextContentChange = null;
@@ -643,6 +646,8 @@ final class MemberCenterStore
         $def = self::defaults()['content'];
         $data = [];
         foreach (['login','regist'] as $page) $data['auth_'.$page] = AuthAppearance::normalize(is_array($c['auth_'.$page] ?? null) ? $c['auth_'.$page] : [], $page);
+
+        $data['home_layout'] = MemberWorkspace::policy(is_array($c['home_layout'] ?? null) ? $c['home_layout'] : []);
 
         /* ---- product_list ---- */
         $pl = is_array($c['product_list'] ?? null) ? $c['product_list'] : [];
@@ -1235,12 +1240,14 @@ final class MemberCenterStore
     public function installedModules(): array
     {
         $titles = [];
+        $versions = [];
         if ($pdo = $this->pdo()) {
             try {
                 $records = \CRA1\Theme\Compatibility\Database::query($pdo,
-                    "SELECT module,name,title FROM idcsmart_plugin WHERE module IN ('server','reserver')");
+                    "SELECT module,name,title,version FROM idcsmart_plugin WHERE module IN ('server','reserver')");
                 foreach ($records as $record) {
                     $titles[$record['module']][strtolower($record['name'])] = trim((string)$record['title']);
+                    $versions[$record['module']][strtolower($record['name'])] = trim((string)($record['version'] ?? ''));
                 }
             } catch (\RuntimeException $error) {
                 // File-only modules can still supply their own display name.
@@ -1256,12 +1263,15 @@ final class MemberCenterStore
                 $file = $dir.'/'.$class.'.php';
                 if (!is_file($file)) continue;
                 $title = $titles[$folder][strtolower($class)] ?? $titles[$folder][$name] ?? '';
-                if ($title === '' || strcasecmp($title, $name) === 0 || strcasecmp($title, $class) === 0) {
-                    $source = is_readable($file) ? file_get_contents($file) : false;
+                $version = $versions[$folder][strtolower($class)] ?? $versions[$folder][$name] ?? '';
+                $needsTitle = $title === '' || strcasecmp($title, $name) === 0 || strcasecmp($title, $class) === 0;
+                $source = ($needsTitle || $version === '') && is_readable($file) ? file_get_contents($file) : false;
+                if ($needsTitle) {
                     $title = $source !== false && preg_match('/[\'"]display_name[\'"]\s*=>\s*[\'"]([^\'"]+)[\'"]/u', $source, $match)
                         ? trim($match[1]) : '';
                 }
-                $out[$kind][] = ['name'=>$name, 'label'=>$title !== '' ? $title : $name];
+                if ($version === '' && $source !== false && preg_match('/[\'"]version[\'"]\s*=>\s*[\'"]([0-9a-z.+_-]{1,32})[\'"]/i', $source, $match)) $version = $match[1];
+                $out[$kind][] = ['name'=>$name, 'label'=>$title !== '' ? $title : $name,'version'=>$version];
             }
         }
         return $out;
@@ -1273,7 +1283,7 @@ final class MemberCenterStore
         $pdo=$this->pdo();if(!$pdo){$out['error']='商品目录暂时不可用';return $out;}
         try{
             $out['groups']=\CRA1\Theme\Compatibility\Database::query($pdo,'SELECT id,name FROM idcsmart_product_group WHERE parent_id=0 ORDER BY `order`,id')->fetchAll(PDO::FETCH_ASSOC);
-            $sql="SELECT DISTINCT p.id,p.name,p.price,p.cycle,pg.name sub,pg.id group_id,pgf.name `group`,
+            $sql="SELECT DISTINCT p.id,p.name,p.price,p.cycle,pg.name sub,pg.id group_id,pg.type group_type,pg.parent_id first_id,pgf.name `group`,
                 COALESCE(NULLIF(s.module,''),NULLIF(ss.module,''),'') module,COALESCE(up.res_module,'') res_module
                 FROM idcsmart_product p LEFT JOIN idcsmart_product_group pg ON pg.id=p.product_group_id
                 LEFT JOIN idcsmart_product_group pgf ON pgf.id=pg.parent_id
@@ -1282,7 +1292,11 @@ final class MemberCenterStore
                 LEFT JOIN idcsmart_server ss ON ss.server_group_id=sg.id
                 LEFT JOIN idcsmart_upstream_product up ON up.product_id=p.id
                 WHERE p.product_id=0 ORDER BY p.id";
-            foreach(\CRA1\Theme\Compatibility\Database::query($pdo,$sql)->fetchAll(PDO::FETCH_ASSOC)as$p){$p['id']=(int)$p['id'];$p['url']=cra1_cart_product_url($p['id']);$out['products'][]=$p;}
+            foreach (\CRA1\Theme\Compatibility\Database::query($pdo, $sql)->fetchAll(PDO::FETCH_ASSOC) as $p) {
+                $p['id'] = (int)$p['id'];
+                $p['url'] = cra1_cart_product_url($p['id'], [], ['type'=>$p['group_type'], 'id'=>$p['group_id'], 'parent_id'=>$p['first_id']]);
+                $out['products'][] = $p;
+            }
         }catch(Throwable$e){$out['error']='商品目录读取失败';}
         return $out;
     }

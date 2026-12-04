@@ -27,7 +27,6 @@
             // 推荐位：rows 商品（真实 product_id；名称/描述用覆盖或接口回填，接口取不到跳过不虚构）
             const rec = sc.recommendations || {};
             if (rec.enabled && Array.isArray(rec.items) && rec.items.length) {
-              this.hotEnabled = true;
               this.hotTitle = rec.title || "";
               const sequence = ++this.hotRequestId;
               Promise.all(rec.items.map(async (item) => {
@@ -35,9 +34,9 @@
                 try {
                   const res = await apiProductDetail({ id: item.product_id });
                   const pd = res.data?.data?.product;
-                  if (!pd || !pd.id || pd.hidden == 1) return null;
+                  if (!pd || !pd.id || String(pd.id) !== String(item.product_id) || pd.hidden == 1) return null;
                   return {
-                    pid: item.product_id,
+                    pid: pd.id,
                     title: item.title_override || pd.name || "",
                     desc: item.desc_override || (pd.price ? `¥${pd.price}${pd.cycle ? '/' + pd.cycle : ''}` : ""),
                   };
@@ -84,7 +83,6 @@
           emptyTarget: "",
           emptyReady: false,
           hotRequestId: 0,
-          hotEnabled: false,
           hotTitle: "",
           hotVisible: [],
           listLoding: false,
@@ -350,9 +348,15 @@
               self_defined_field: item.self_defined_field,
             };
             sessionStorage.setItem("product_information", JSON.stringify(obj));
+          } else {
+            sessionStorage.removeItem("product_information");
           }
-          const query = new URLSearchParams({ product_id: item.product_id, change: "true", name: item.name || "" });
-          location.href = `/cart/goodsList.htm?${query}`;
+          const query = new URLSearchParams({ id: item.product_id });
+          if (item.info) {
+            query.set("change", "true");
+            query.set("name", item.name || "");
+          }
+          location.href = `/cart/goods.htm?${query.toString().replace(/\+/g, "%20")}`;
         },
         // 监听购物车选择数量变化
         handleCheckedCitiesChange(value) {

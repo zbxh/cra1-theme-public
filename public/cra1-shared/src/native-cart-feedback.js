@@ -29,6 +29,18 @@
     return panel;
   }
 
+  let moduleName = '';
+  let unavailable = false;
+  window.CRA1WarmNativeCart = () => {
+    if (window !== window.top || location.pathname !== '/cart/goods.htm') return;
+    const id = new URLSearchParams(location.search).get('id') || '';
+    window.CRA1CartInitialRead?.shareInitialCommon();
+    window.CRA1CartInitialRead?.warmConfiguration(id, result => {
+      const envelope = result.response?.data || result.data;
+      moduleName = Number(envelope?.status) === 200 ? envelope.data?.module : '';
+      unavailable = [403, 404].includes(Number(envelope?.status || result.response?.status));
+    });
+  };
   document.addEventListener('DOMContentLoaded', () => {
     const id = new URLSearchParams(location.search).get('id') || '';
     const validId = /^[1-9]\d*$/.test(id);
@@ -38,7 +50,6 @@
     let quoteFailure = '';
     let quoteLoading = false;
     let quotePanel;
-    let unavailable = false;
 
     const quoteTitles = {
       setup: '商品选配暂时无法读取',
@@ -87,17 +98,34 @@
         const httpMethod = String(config.method || '').toLowerCase();
         const option = url === '/product/' + id + '/config_option';
         const kind = httpMethod === 'get' && option ? 'config'
-          : httpMethod === 'get' && dcim && url === '/product/' + id + '/mf_dcim/order_page' ? 'setup'
+          : httpMethod === 'get' && dcim && url === '/product/' + id + '/' + moduleName + '/order_page' ? 'setup'
           : httpMethod === 'post' && dcim && option ? 'price'
-          : httpMethod === 'post' && dcim && url === '/product/' + id + '/mf_dcim/duration' ? 'period' : '';
+          : httpMethod === 'post' && dcim && url === '/product/' + id + '/' + moduleName + '/duration' ? 'period' : '';
         if (!kind) return config;
         const adapter = typeof config.adapter === 'function' ? config.adapter : window.axios?.getAdapter?.(config.adapter);
         if (!adapter) return config;
-        let revision;
-        if (kind !== 'config') {
-          revision = ++quoteRevision;
-          quoteState(kind, 'loading');
+        if (kind === 'config') {
+          // The official loader owns response decoding, timeouts and errors.
+          // Observe only the module identifier before it mounts its own Vue instance.
+          config.adapter = async nativeConfig => {
+            try {
+              const response = await adapter(nativeConfig);
+              let envelope = response.data;
+              if (typeof envelope === 'string') {
+                try { envelope = JSON.parse(envelope); } catch (_) { envelope = null; }
+              }
+              moduleName = Number(envelope?.status) === 200 ? envelope.data?.module : '';
+              unavailable = [403, 404].includes(Number(envelope?.status));
+              return response;
+            } catch (error) {
+              unavailable = [403, 404].includes(Number(error.response?.status));
+              throw error;
+            }
+          };
+          return config;
         }
+        const revision = ++quoteRevision;
+        quoteState(kind, 'loading');
         config.timeout = Math.min(Number(config.timeout) || 30000, 30000);
         config.adapter = async nativeConfig => {
           let status;
@@ -111,19 +139,16 @@
                 [data?.model_config, data?.data_center].some(values => Array.isArray(values) && !values.length)) {
               showAs = 'empty-setup';
             }
-            const usable = kind === 'config' ? typeof data?.content === 'string' && data.content.trim()
-              : kind === 'setup' ? showAs !== 'empty-setup' && Array.isArray(data?.model_config) && Array.isArray(data?.data_center)
+            const usable = kind === 'setup' ? showAs !== 'empty-setup' && Array.isArray(data?.model_config) && Array.isArray(data?.data_center)
               : kind === 'period' ? Array.isArray(data) && data.length > 0
-              : data?.price_total != null && data.price_total !== '' && Number.isFinite(Number(data.price_total))
-                && Number(data.price_total) >= 0 && Array.isArray(data.sub_host);
+              : (typeof data?.price_total === 'number' || (typeof data?.price_total === 'string' &&
+                /^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(data.price_total.trim()))) &&
+                Number.isFinite(Number(data.price_total)) && Number(data.price_total) >= 0 && Array.isArray(data.sub_host);
             if (status !== 200 || !usable) throw new Error('Cart read unavailable');
             if (revision === quoteRevision) quoteState(kind, 'ready');
             return response;
           } catch (error) {
-            if (kind === 'config') {
-              const code = Number(error.response?.data?.status || error.response?.status || status);
-              unavailable = [403, 404].includes(code);
-            } else if (revision === quoteRevision) {
+            if (revision === quoteRevision) {
               quoteState(showAs, 'error');
             }
             const message = quoteTitles[showAs] || '商品配置暂时无法读取';
@@ -184,6 +209,7 @@
             },
           };
         }
+        if (moduleName !== 'mf_dcim' && moduleName !== 'remf_dcim') return;
         if (typeof methods.getConfig !== 'function' || typeof methods.getCycleList !== 'function' || typeof methods.formatConfig !== 'function'
             || typeof methods.changeConfig !== 'function' || !document.querySelector('.config-box .content .mf-dcim')) return;
         dcim = this;

@@ -19,16 +19,16 @@ try{
    computed:{viewportW:o.computed.viewportW,isMobileCart:o.computed.isMobileCart,currentColumns:o.computed.currentColumns,gridStyle:o.computed.gridStyle,limitFromGrid:o.computed.limitFromGrid},
    methods:{handleViewportChange:o.methods.handleViewportChange,needScroll(){}},
   });
-  window.cartVm.gridConf={desktop_columns:2,tablet_columns:3,mobile_columns:1,rows_per_load:2};
+  window.cartVm.gridConf={desktop_columns:2,tablet_columns:3,mobile_columns:1,desktop_page_size:11,mobile_page_size:7};
   window.addEventListener('resize',()=>window.cartVm.handleViewportChange());
  });
  page.on('pageerror',error=>{throw error;});
  const checks=[];
- for(const [width,columns]of [[1440,2],[1025,3],[1024,3],[390,1],[1440,2]]){
+ for(const [width,columns]of [[1440,2],[1025,2],[1024,3],[390,1],[1440,2]]){
   await page.setViewportSize({width,height:900});await page.waitForFunction(w=>innerWidth===w,width);
   await page.evaluate(()=>{window.cartVm.handleViewportChange();return Vue.nextTick();});
   const state=await page.evaluate(()=>({mobile:cartVm.isMobileCart,columns:cartVm.currentColumns,style:cartVm.gridStyle['--cart-cols'],limit:cartVm.limitFromGrid}));
-  assert.equal(state.mobile,width<=1024,'cart layout breakpoint at '+width);assert.equal(state.columns,columns,'responsive columns at '+width);assert.equal(state.style,String(columns));assert.equal(state.limit,columns*2);checks.push({width,columns,limit:state.limit});
+  assert.equal(state.mobile,width<=1024,'cart layout breakpoint at '+width);assert.equal(state.columns,columns,'responsive columns at '+width);assert.equal(state.style,String(columns));assert.equal(state.limit,width<=1024?7:11);checks.push({width,columns,limit:state.limit});
  }
  console.log(JSON.stringify({status:'passed',checks}));
 }finally{await browser.close();}

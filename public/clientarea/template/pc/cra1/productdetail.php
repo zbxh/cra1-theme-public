@@ -6,7 +6,7 @@ if (class_exists(\CRA1\Theme\Compatibility\ModulePresentation::class)) {
         $__cra1PanelModule = \CRA1\Theme\Compatibility\ModulePresentation::panel(request()->param('id'));
         if ($__cra1PanelModule !== null) {
             $__cra1PanelMode = (new \CRA1\Theme\Compatibility\ModulePresentation(CRA1_THEME_ROOT))->mode($__cra1PanelModule, 'panel');
-            $__cra1NativePanel = \CRA1\Theme\Presentation\OfficialCart::panelDocument(get_defined_vars(), use_mobile(), $__cra1PanelMode === 'cra1');
+            $__cra1NativePanel = \CRA1\Theme\Presentation\OfficialCart::panelDocument(get_defined_vars(), use_mobile(), $__cra1PanelMode);
         }
     } catch (\Throwable $error) {
         error_log('CRA1: using the standard panel for module details');

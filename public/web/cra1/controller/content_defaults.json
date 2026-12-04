@@ -548,7 +548,9 @@
     "cloud": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "选购云服务器",
+        "btn2": "咨询上云方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -563,7 +565,9 @@
     "dedicated": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看裸机产品",
+        "btn2": "咨询配置方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -578,7 +582,9 @@
     "domain": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "选购域名",
+        "btn2": "咨询注册方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -593,7 +599,9 @@
     "domain_buy": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "开始购买",
+        "btn2": "咨询办理流程"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -607,7 +615,8 @@
     },
     "domain_register": {
       "defaults": {
-        "url1": "/cart/goodsList.htm"
+        "url1": "/cart/goodsList.htm",
+        "btn1": "查询可选域名"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -620,7 +629,9 @@
     "domain_shop": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "浏览域名产品",
+        "btn2": "咨询后缀选择"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -635,7 +646,9 @@
     "ssl": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "选购 SSL 证书",
+        "btn2": "咨询证书方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -650,7 +663,9 @@
     "sms": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "选购短信产品",
+        "btn2": "咨询接入方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -665,7 +680,9 @@
     "rent": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看机柜产品",
+        "btn2": "咨询机柜方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -680,7 +697,9 @@
     "trusteeship": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看托管产品",
+        "btn2": "咨询托管方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -695,7 +714,9 @@
     "trademark": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看办理服务",
+        "btn2": "咨询注册方案"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -710,7 +731,9 @@
     "icp": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看备案服务",
+        "btn2": "咨询备案流程"
       },
       "legacyKeys": {},
       "visibleColumns": [
@@ -725,7 +748,9 @@
     "model": {
       "defaults": {
         "url1": "/cart/goodsList.htm",
-        "url2": "/contact.html"
+        "url2": "/contact.html",
+        "btn1": "查看云产品",
+        "btn2": "咨询能力组合"
       },
       "legacyKeys": {},
       "visibleColumns": [

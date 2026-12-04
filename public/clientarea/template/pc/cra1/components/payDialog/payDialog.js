@@ -1,4 +1,7 @@
-function cra1CashierError(error) { return window.CRA1Shared?.Runtime?.error({message:error?.data?.msg || error?.response?.data?.msg || error?.message || '支付暂时不可用，请重试'}) || '支付暂时不可用，请重试'; }
+function cra1CashierError(error, options) {
+  const fallback = '付款暂时无法完成，请先查看订单状态';
+  return window.CRA1Shared?.Runtime?.error(error, { fallback, ...options }) || fallback;
+}
 // 线下支付弹窗
 const proofDialog = {
   props: { pageMode: { type: Boolean, default: false } },
@@ -59,8 +62,11 @@ const proofDialog = {
                             ({{lang.finance_custom12}}：{{commonData.currency_prefix}}{{orderInfo.credit}}{{commonData.currency_suffix}})
                         </p>
                         <div class="custom-text">
-                            <div class="qr-content" ref="payBox" v-loading="payLoading"></div>
-                            <i class="el-icon-document-copy" v-if="payHtml" @click="copyText(payHtml)"></i>
+                            <div class="qr-content" ref="payBox" v-if="payHtml" v-html="payHtml" style="white-space:pre-line"></div>
+                            <div v-else class="qr-content" role="status">{{transferUnavailable ? '暂时无法读取转账说明。' : '商家暂未填写转账说明，如需收款信息，请联系客服。'}}
+                              <el-button v-if="transferUnavailable" type="text" :disabled="payLoading" @click="retryTransfer">重新读取说明</el-button>
+                            </div>
+                            <i class="el-icon-document-copy" v-if="payHtml" @click="copyText($refs.payBox.innerText)"></i>
                         </div>
                         <el-steps :space="200" :active="stepNum" finish-status="success" :align-center="true"
                             class="custom-step">
@@ -81,7 +87,7 @@ const proofDialog = {
                     <div class="item" v-if="orderStatus === 'WaitUpload' || orderStatus === 'ReviewFail'">
                         <p>{{lang.finance_custom4}}</p>
                         <el-upload class="upload-demo" ref="fileupload" drag action="/console/v1/upload"
-                            :headers="{Authorization: jwt}" :before-remove="beforeRemove" multiple :file-list="fileList"
+                            :headers="{Authorization: jwt}" :on-change="syncProofFiles" :on-remove="syncProofFiles" :on-error="uploadFailed" :disabled="submitLoading || changeLoading" multiple :file-list="fileList"
                             :on-success="handleSuccess" :on-preview="clickFile" :limit="10"
                             accept="image/*, .pdf, .PDF">
                             <div class="el-upload__text">
@@ -92,11 +98,15 @@ const proofDialog = {
 
                         <div class="dia-fotter">
                             <el-button class="cancel-btn" @click="changeWay">{{lang.finance_custom14}}</el-button>
-                            <el-button @click="submitProof" :disabled="formData.voucher.length === 0" class="submit-btn"
+                            <el-button @click="submitProof" :disabled="!formData.voucher.length || uploading || changeLoading" class="submit-btn"
                                 :loading="submitLoading">
                                 {{orderStatus === 'WaitUpload' ? lang.finance_custom4 : lang.finance_custom5}}
                             </el-button>
                         </div>
+                    </div>
+                    <div v-if="orderStatus === 'WaitReview' && fileList.length">
+                      <p>已提交的凭证</p>
+                      <el-button type="text" v-for="file in fileList" :key="file.save_name" @click="clickFile(file)">{{file.name}}</el-button>
                     </div>
                     <div v-if="orderStatus === 'WaitReview'" class="dia-fotter"><el-button class="cancel-btn" @click="proofClose">{{lang.finance_text58}}</el-button></div>
                 </div>
@@ -148,6 +158,8 @@ const proofDialog = {
       payLoading: false,
       payHtml: "",
       fileList: [],
+      uploading: false,
+      transferUnavailable: false,
       jwt: `Bearer ${localStorage.jwt}`,
       formData: {
         id: "",
@@ -245,6 +257,7 @@ const proofDialog = {
         // 创建text area
         const textArea = document.createElement("textarea");
         textArea.value = text;
+        textArea.value = text;
         // 使text area不在viewport，同时设置不可见
         document.body.appendChild(textArea);
         textArea.focus();
@@ -260,7 +273,7 @@ const proofDialog = {
     async handelChangeWay() {
       const generation=this._cra1ProofGeneration;
       const current=()=>!this._cra1Destroyed && generation===this._cra1ProofGeneration;
-      if(this.changeLoading)return;
+      if(this.changeLoading || this.submitLoading || this.uploading)return;
       try {
         this.changeLoading = true;
         const res = await changePayType(this.orderInfo.id);
@@ -282,7 +295,7 @@ const proofDialog = {
     async submitProof() {
       const generation=this._cra1ProofGeneration;
       const current=()=>!this._cra1Destroyed && generation===this._cra1ProofGeneration;
-      if(this.submitLoading)return;
+      if(this.submitLoading || this.changeLoading || this.uploading)return;
       try {
         if (this.formData.voucher.length === 0 || !["WaitUpload","ReviewFail"].includes(this.orderStatus)) {
           return this.$message.warning(lang.finance_custom13);
@@ -304,39 +317,47 @@ const proofDialog = {
         this.$message.error(cra1CashierError(error));
       }
     },
-    beforeRemove(file, fileList) {
-      // 获取到删除的 save_name
-      let save_name = file.save_name || file.response?.data?.save_name;
-      this.formData.voucher = this.formData.voucher.filter((item) => {
-        return item != save_name;
-      });
+    syncProofFiles(file, files) {
+      if (!this.proofDialog || this._cra1Destroyed) return;
+      this.uploading=files.some(item=>item.status==='ready' || item.status==='uploading');
+      this.formData.voucher=Array.from(new Set(files.filter(item=>item.status==='success')
+        .map(item=>item.save_name || item.response?.data?.save_name).filter(Boolean)));
     },
-    // 上传文件相关
-    handleSuccess(response, file, fileList) {
-      if(this._cra1Destroyed || !this.proofDialog)return;
-      if (response.status != 200) {
-        this.$message.error(cra1CashierError({message:response.msg}));
-        // 清空上传框
-        let uploadFiles = this.$refs["fileupload"].uploadFiles;
-        let length = uploadFiles.length;
-        uploadFiles.splice(length - 1, length);
-      } else {
-        this.formData.voucher = [];
-        this.formData.voucher = fileList.map(
-          (item) => item.response?.data?.save_name || item.save_name,
-        );
+    uploadFailed() { if (this.proofDialog) this.$message.error('凭证上传失败，请重新选择这个文件。'); },
+    handleSuccess(response, file, files) {
+      if (!this.proofDialog || this._cra1Destroyed) return;
+      if (Number(response?.status)!==200 || !response.data?.save_name) {
+        const index=files.findIndex(item=>item.uid===file.uid);
+        if (index>=0) files.splice(index,1);
+        this.uploadFailed();
       }
+      this.syncProofFiles(file,files);
     },
-    async getOrderDetails(orderId) {
+    async retryTransfer() {
+      if (this.payLoading) return;
+      const generation=this._cra1ProofGeneration, id=this.zfData.orderId;
+      this.payLoading=true;
+      try {
+        const res=await orderDetails(id+'?cra1_transfer=1');
+        if (generation!==this._cra1ProofGeneration || this._cra1Destroyed) return;
+        const data=res.data?.data;
+        if (Number(res.data?.status)!==200 || String(data?.order?.id)!==String(id)) throw Error();
+        this.transferUnavailable=data.cra1_transfer_instructions==null;
+        this.payHtml=data.cra1_transfer_instructions || '';
+      } catch (_) {
+        if (generation===this._cra1ProofGeneration) this.transferUnavailable=true;
+      } finally { if (generation===this._cra1ProofGeneration) this.payLoading=false; }
+    },
+    async getOrderDetails(orderId, loaded) {
       const generation=this._cra1ProofGeneration=(this._cra1ProofGeneration||0)+1;
       const current=()=>!this._cra1Destroyed && generation===this._cra1ProofGeneration;
       this.$refs.fileupload?.abort();
       this.submitLoading=false;this.changeLoading=false;this.showChangeWay=false;
-      this.fileList=[];this.formData.voucher=[];
+      this.fileList=[];this.formData.voucher=[];this.uploading=false;this.payHtml='';this.payLoading=false;this.transferUnavailable=false;
       try {
-        const res = await orderDetails(orderId);
+        const res = loaded || await orderDetails(orderId+'?cra1_transfer=1');
         if(!current())return;
-        if(res.data?.status!==200||!res.data?.data?.order?.id)throw new Error("支付信息暂不可用，请重试");
+        if(res.data?.status!==200||String(res.data?.data?.order?.id)!==String(orderId))throw new Error("支付信息暂不可用，请重试");
         this.orderInfo = res.data.data.order;
         this.$emit('state', this.orderInfo);
 
@@ -352,28 +373,10 @@ const proofDialog = {
         } else {
           this.stepNum = 3;
         }
-        // 获取转账信息
-        this.payLoading = true;
-        let result = "";
-        if (!this.isLook) {
-          result = await pay({
-            id,
-            gateway: "UserCustom",
-          });
-          if(!current())return;
-          this.payLoading = false;
-          this.payHtml = result.data.data.html;
-          this.$nextTick(() => {
-            if (current() && this.$refs.payBox) {
-              $(this.$refs.payBox).html(this.payHtml);
-            }
-          });
-        }
-
-        this.fileList = this.orderInfo.voucher || [];
-        this.formData.voucher = (this.orderInfo.voucher || []).map(
-          (item) => item.save_name,
-        );
+        this.fileList = Array.isArray(this.orderInfo.voucher) ? this.orderInfo.voucher : [];
+        this.formData.voucher = this.fileList.map(item=>item.save_name).filter(Boolean);
+        this.payHtml = res.data.data.cra1_transfer_instructions || '';
+        this.transferUnavailable = !this.isLook && res.data.data.cra1_transfer_instructions==null;
       } catch (error) {
         if(!current())return;
         this.$message.error(cra1CashierError(error));
@@ -609,7 +612,7 @@ const payDialog = {
           <div class="pay-order-check" v-if="!isCz">
               <div style="display: flex;align-items: center;">
                   <span v-if="!pageMode" style="margin-right: 0.16rem;">{{lang.coin_text23}}</span>
-                  <el-checkbox v-if="zfData.gateway !== 'credit' && zfData.gateway !== 'CreditLimit' && balance * 1 > 0 && order_customfields?.is_pre_invoice !== 1" :disabled="priceLoading || diaInitIng || doPayLoading" v-model="zfData.checked" @change="zfSelectChange">
+                  <el-checkbox v-if="zfData.gateway !== 'credit' && zfData.gateway !== 'CreditLimit' && balance * 1 > 0 && order_customfields?.is_pre_invoice !== 1" :disabled="!!gatewayRecovery || checkingPayment || priceLoading || diaInitIng || doPayLoading" v-model="zfData.checked" @change="zfSelectChange">
                       {{lang.pay_text21}}
                       ({{lang.pay_text6}}{{ commonData.currency_prefix}}
                       <span class="pay-order-balance">{{(balance * 1).toFixed(2)}}</span>
@@ -622,7 +625,7 @@ const payDialog = {
                   </el-checkbox>
               </div>
               <div v-plugin="'Coin'" v-if="showCoin" style="display: flex;align-items: baseline;">
-                  <el-checkbox :disabled="priceLoading || diaInitIng || doPayLoading" v-model="useCoin" @change="checkUseCoin"
+                  <el-checkbox :disabled="!!gatewayRecovery || checkingPayment || priceLoading || diaInitIng || doPayLoading" v-model="useCoin" @change="checkUseCoin"
                       style="margin-right: 5px;line-height: 1;"></el-checkbox>
                   {{lang.coin_text44}}{{coin_name}}
                   <template v-if="useCoin">
@@ -637,7 +640,7 @@ const payDialog = {
           <div class="pay-order-method" v-loading="getWayLoading">
               <div class="pay-method-list">
                   <button type="button" class="pay-method-item" :class="{active:zfData.gateway === item.name, 'is-mobile-hidden':pageMode && !moreGateways && index > 1 && zfData.gateway !== item.name}"
-                      :aria-pressed="zfData.gateway === item.name" :disabled="priceLoading || diaInitIng || doPayLoading"
+                      :aria-pressed="zfData.gateway === item.name" :disabled="!!gatewayRecovery || checkingPayment || priceLoading || diaInitIng || doPayLoading"
                       v-for="(item,index) in gatewayList" :key="item.name" @click="handelSelect(item)">
                       <img class="pay-method-item-img" :src="item.url" v-if="item.url && !brokenLogos[item.name]" alt="" @error="$set(brokenLogos,item.name,true)">
                       <i class="el-icon-bank-card pay-method-fallback" v-else aria-hidden="true"></i>
@@ -686,14 +689,16 @@ const payDialog = {
               </div>
           </div>
           <div v-if="gatewayError" role="alert" style="padding:16px;text-align:center">
-              <p>页面错误，请刷新重试</p>
+              <p>{{ gatewayError }}</p>
+              <el-button v-if="gatewayRecovery" size="small" :disabled="checkingPayment || priceLoading || diaInitIng" @click="verifyGatewayOrder">核对订单状态</el-button>
+              <el-button v-if="gatewayRecovery !== 'check'" size="small" :disabled="checkingPayment || priceLoading || diaInitIng" @click="retryGateway">{{gatewayRecovery === 'resume' ? '继续付款' : '重新加载支付方式'}}</el-button>
           </div>
       </div>
       <div class="pay-footer">
           <div class="pay-footer-left">
            <template v-if="showCoupon">
             <span style="flex-shrink: 0;">{{lang.shoppingCar_tip_text10}}：</span>
-             <el-select :disabled="priceLoading || diaInitIng || doPayLoading" v-model="selectedCouponId" style="width:250px;" clearable  :placeholder="lang.shoppingCar_tip_text11" :loading="couponListLoading" 
+             <el-select :disabled="!!gatewayRecovery || checkingPayment || priceLoading || diaInitIng || doPayLoading" v-model="selectedCouponId" style="width:250px;" clearable  :placeholder="lang.shoppingCar_tip_text11" :loading="couponListLoading" 
               @change="handleVoucherChange"
              >
               <el-option v-for="item in couponList" :key="item.id"  :label="formatLabel(item)"  :value="item.id">
@@ -704,7 +709,7 @@ const payDialog = {
           </div>
           <div class="pay-footer-right">
             <el-button type="primary" data-cui-button-glow="primary" @click="handleOk" v-loading="doPayLoading"
-              :disabled="doPayLoading || diaInitIng || !zfData.gateway || getWayLoading || priceLoading || (balance * 1 < zfData.amount *1) && zfData.gateway !== 'CreditLimit'"
+              :disabled="!!gatewayError || !!gatewayRecovery || checkingPayment || doPayLoading || diaInitIng || !zfData.gateway || getWayLoading || priceLoading || (balance * 1 < zfData.amount *1) && zfData.gateway !== 'CreditLimit'"
               v-if="!isShowPay || zfData.gateway === 'CreditLimit'">{{lang.pay_text9}}
             </el-button>
             <el-button v-if="!pageMode" type="info" class="cancel-btn" @click="zfClose">{{lang.pay_text12}}</el-button>
@@ -780,6 +785,7 @@ const payDialog = {
       balance: 0,
       payHtml: "",
       gatewayError: "",
+      gatewayRecovery: "",
       balanceTimer: null,
       commonData: {
         currency_prefix: "￥",
@@ -873,8 +879,56 @@ const payDialog = {
       this.serverPayable=order.amount_unpaid==null?null:Number(order.amount_unpaid);this.publishState();
     },
     paid(id) {
+      this.rememberPayment(id,false);
       this.clearPolling();clearInterval(this.countdownTimer);this.isPaySuccess=true;this.isShowZf=false;this.diaInitIng=false;
       this.$emit('payok',id);
+    },
+    paymentMarker(id) {
+      const owner=window.CRA1Shared?.Checkout?.owner?.();
+      return owner && 'cra1:payment-check:'+owner+':'+id;
+    },
+    rememberPayment(id, value) {
+      const key=this.paymentMarker(id);
+      try { if (key) { if (value) window.sessionStorage.setItem(key,'1'); else window.sessionStorage.removeItem(key); } } catch (_) {}
+    },
+    needsPaymentCheck(id) {
+      const key=this.paymentMarker(id);
+      try { return !!key && window.sessionStorage.getItem(key)==='1'; } catch (_) { return false; }
+    },
+    unknownPayment(id) {
+      this.rememberPayment(id,true);
+      this.gatewayRecovery='check'; this.isShowPay=true;
+      this.gatewayError='暂时无法确认付款结果，请先核对这笔订单的状态。';
+    },
+    async verifyGatewayOrder() {
+      if (this.checkingPayment || this.priceLoading || this.diaInitIng) return;
+      const id=this.zfData.orderId, generation=this._cra1PayGeneration;
+      const current=()=>!this._cra1Destroyed && generation===this._cra1PayGeneration && id===this.zfData.orderId;
+      this.checkingPayment=true;
+      try {
+        const res=await orderDetails(id+'?cra1_transfer=1');
+        if (!current()) return;
+        const order=res.data?.data?.order;
+        if (res.data?.status!==200 || String(order?.id)!==String(id)) throw Error();
+        if (order.status==='Paid') {this.paid(id);return;}
+        if (['WaitUpload','WaitReview','ReviewFail'].includes(order.status)) {
+          this.rememberPayment(id,false);this.isTransfer=true;this.isShowZf=false;
+          await this.$refs.proof.getOrderDetails(id,res); return;
+        }
+        if (order.status!=='Unpaid') {
+          this.orderData=order;this.publishState();this.isShowZf=false;this.$emit('paypending',id);return;
+        }
+        this.gatewayRecovery='resume';
+        this.gatewayError='订单仍待付款。如果已经扣款，请稍后再核对。';
+      } catch (_) {
+        if (current()) {this.gatewayRecovery='check';this.gatewayError='暂时查不到付款结果，请稍后再核对。';}
+      } finally {if (current()) this.checkingPayment=false;}
+    },
+    retryGateway() {
+      if (this.priceLoading || this.diaInitIng || this.checkingPayment || this.doPayLoading || this.gatewayRecovery==='check') return;
+      this.rememberPayment(this.zfData.orderId,false);
+      this.gatewayRecovery='';
+      return this.zfData.gateway ? this.zfSelectChange() : this.showPayDialog(this.zfData.orderId);
     },
     async checkPayment() {
       if(this.checkingPayment)return;
@@ -884,7 +938,7 @@ const payDialog = {
         const res=await this.readPaymentStatus(id);
         if(this._cra1Destroyed || generation!==this._cra1PayGeneration || selection!==this._cra1SelectGeneration)return;
         if(res.data.status===200 && (res.data.code==='Paid'||res.data.data?.code==='Paid'))this.paid(id);
-        else if(Number(res.data.status)===400) {this.gatewayError='当前支付已失效，请重新读取订单后再试';}
+        else if(Number(res.data.status)===400) {this.gatewayRecovery='check';this.gatewayError='当前支付已失效，请重新读取订单后再试';}
         else {this.$message.info('暂未收到付款结果，请稍后再查询');this.pollingStatus(id);}
       } catch(error) {
         if(!this._cra1Destroyed && generation===this._cra1PayGeneration && selection===this._cra1SelectGeneration){this.$message.error(cra1CashierError(error));if(![400,401].includes(Number(error?.data?.status||error?.status)))this.pollingStatus(id);}
@@ -900,6 +954,7 @@ const payDialog = {
       this._cra1StatusRequest=pending;return pending;
     },
     openSelectDialog() {
+      if (this.gatewayRecovery || this.checkingPayment) return;
       this.$refs.selectCoinRef.openSelectDia(
         this.coin_name,
         this.zfData.orderId,
@@ -941,7 +996,7 @@ const payDialog = {
         this.coin_coupons_count = coin_coupons_count;
         const detailRes = await orderDetails(this.zfData.orderId);
         if(!cra1Current())return;
-        const orderData = detailRes.data.data.order;
+        const orderData = detailRes.data.data?.order;
         if(!orderData?.id || !Number.isFinite(Number(orderData.amount)))throw new Error('订单信息暂时无法读取，请从订单详情重新打开');
         this.zfData.amount = orderData.amount;
         this.priceLoading = false;
@@ -1009,6 +1064,7 @@ const payDialog = {
       this.isTransfer = false;
       this.isShowPay = false;
       this.gatewayError = "";
+      this.gatewayRecovery = "";this.checkingPayment=false;
       this.payHtml = "";
       this.useCoin = false;
       this.auto = false;
@@ -1062,7 +1118,7 @@ const payDialog = {
       }, 1000);
     },
     handelSelect(item) {
-      if(this.priceLoading || this.diaInitIng || this.doPayLoading)return;
+      if(this.priceLoading || this.diaInitIng || this.doPayLoading || this.gatewayRecovery || this.checkingPayment)return;
       // 如果支付方式相同，则不进行任何操作
       if (this.zfData.gateway === item.name && !this.gatewayError) return;
       // 如果信用额不足，则提示
@@ -1146,7 +1202,7 @@ const payDialog = {
           id: this.zfData.orderId,
           use: 0,
         };
-        if (!wasRecharge) {
+        if (!wasRecharge && !this.gatewayRecovery && !this.needsPaymentCheck(this.zfData.orderId)) {
           Promise.resolve(creditPay(params)).catch(()=>{});
         }
       }
@@ -1187,11 +1243,11 @@ const payDialog = {
         this.getWayLoading = true;
         const res = await gatewayList();
         if(!cra1Current())return;
-        if (res.data.status === 200) {
-          this.gatewayList = res.data.data.list;
-          this.zfData.gateway = this.gatewayList[0]?.name;
-          this.getWayLoading = false;
-        } else throw new Error('支付方式暂时无法读取，请重试');
+        if (Number(res.data?.status) !== 200) throw new Error(cra1CashierError({data:res.data}, {path:'/gateway', fallback:'支付方式暂时无法加载，请稍后再试'}));
+        if (!Array.isArray(res.data.data?.list)) throw new Error('支付方式暂时无法加载，请稍后再试');
+        this.gatewayList = res.data.data.list;
+        this.zfData.gateway = this.gatewayList[0]?.name;
+        this.getWayLoading = false;
       } catch (error) {
         if(!cra1Current())return;
         this.gatewayList = [];
@@ -1201,6 +1257,7 @@ const payDialog = {
     },
     // 支付方式切换
     async zfSelectChange() {
+      if (this.gatewayRecovery || this.checkingPayment) return;
       this.clearPolling();
       this.serverPayable=null;
       const generation=this._cra1SelectGeneration=(this._cra1SelectGeneration || 0)+1;
@@ -1209,9 +1266,10 @@ const payDialog = {
       this.priceLoading=true; this.payLoading=true; this.gatewayError="";
       const previous=this._cra1PaymentWrite || Promise.resolve();
       let release;this._cra1PaymentWrite=new Promise(resolve=>{release=resolve});
+      let paymentSent=false;
       try {
         await previous.catch(()=>{});if(!current())return;
-        if(!orderId || !this.zfData.gateway)throw new Error('暂无可用支付方式，请重试或联系客服');
+        if(!orderId || !this.zfData.gateway)throw new Error('这笔订单暂时没有可用的付款方式，请稍后再试或联系客服');
         const balance=Number(this.balance), money=Number(this.zfData.amount), gateway=this.zfData.gateway;
         if(gateway==='CreditLimit')this.zfData.checked=false;
         if(gateway==='credit' && balance>0)this.zfData.checked=true;
@@ -1223,19 +1281,26 @@ const payDialog = {
         }
         if(!this.isCz && this.order_customfields?.is_pre_invoice !== 1)await creditPay({id:orderId,use:Number(this.zfData.checked&&balance>0)});
         if(!current())return;
-        await this.refreshOrderPrice();if(!current())return;
+        if (!await this.refreshOrderPrice() || !current()) return;
         this.isShowPay=true; this.payHtml=''; this.isShowimg=true;
+        paymentSent=true;this.rememberPayment(orderId,true);
         const res=await pay({gateway,id:orderId});
         if(!current())return;
-        if(res.data.status!==200)throw new Error(cra1CashierError({data:res.data}));
+        if(res.data.status!==200)throw res;
         if(res.data.code==='Paid'||res.data.data?.code==='Paid'){this.paid(orderId);return;}
         this.payHtml=res.data?.data?.html || '';
         if(!this.payHtml)throw new Error('支付信息暂未加载成功，请重试');
         this.$nextTick(()=>{if(current()&&this.$refs.payBox)$(this.$refs.payBox).html(this.payHtml)});
+        this.rememberPayment(orderId,false);
         this.time=300000;
         if(gateway!=='UserCustom')this.pollingStatus(orderId);
       } catch(error) {
-        if(current()){this.isShowimg=false;this.isShowPay=true;this.gatewayError=cra1CashierError(error);this.$message.error(this.gatewayError);}
+        if(current()){
+          this.isShowimg=false;this.isShowPay=true;
+          if (paymentSent && !window.CRA1Shared.Checkout.definite(error)) this.unknownPayment(orderId);
+          else {this.rememberPayment(orderId,false);this.gatewayError=cra1CashierError(error);}
+          this.$message.error(this.gatewayError);
+        }
       } finally {
         release();
         if(current()){this.priceLoading=false;this.payLoading=false;this.diaInitIng=false;this.publishState();}
@@ -1246,15 +1311,21 @@ const payDialog = {
       const res=await orderDetails(this.zfData.orderId);
       if(this._cra1Destroyed||generation!==this._cra1PayGeneration||selection!==this._cra1SelectGeneration)return;
       const order=res.data?.data?.order;
-      if(res.data?.status!==200 || !order?.id || order.amount_unpaid==null || !Number.isFinite(Number(order.amount_unpaid)))throw new Error('待付金额暂时无法核对，请重试');
+      const amount=window.CRA1Shared.Checkout.quoteAmount;
+      if(res.data?.status!==200 || String(order?.id)!==String(this.zfData.orderId))throw new Error('待付金额暂时无法核对，请重试');
+      if (order.status==='Paid') {this.paid(order.id);return false;}
+      if (order.status!=='Unpaid') {this.unknownPayment(this.zfData.orderId);return false;}
+      if (amount(order.amount)===null || amount(order.amount_unpaid)===null)throw new Error('待付金额暂时无法核对，请重试');
       this.orderData=order;this.zfData.amount=order.amount;
       this.serverPayable=Number(order.amount_unpaid);this.publishState();
+      return true;
     },
     // 确认使用余额支付
     async handleOk() {
-      if(this.doPayLoading || this.priceLoading || this.diaInitIng || !this.zfData.orderId || !this.zfData.gateway)return;
+      if(this.doPayLoading || this.priceLoading || this.diaInitIng || this.gatewayError || this.gatewayRecovery || this.isPaySuccess || !this.zfData.orderId || !this.zfData.gateway)return;
       const generation=this._cra1PayGeneration, orderId=this.zfData.orderId;
       this.doPayLoading = true;
+      let submitted=false;
       const params = {
         gateway:
           this.zfData.checked || this.zfData.amount == 0
@@ -1266,18 +1337,46 @@ const payDialog = {
         this.zfData.gateway == "CreditLimit" ? payCreditLimit : pay;
       try {
         this.clearPolling();
-        if(params.gateway==='credit' && !this.isCz && this.order_customfields?.is_pre_invoice !== 1)await creditPay({id:orderId,use:Number(Number(this.balance)>0)});
-        if(this._cra1Destroyed || generation!==this._cra1PayGeneration)return;
+        // The customer confirms the total and deductions shown on this screen.
+        // Selecting the payment method already applied the chosen balance to the order.
+        const amount = window.CRA1Shared.Checkout.quoteAmount;
+        const shownTotal = amount(this.orderData.amount);
+        const shownUnpaid = amount(this.serverPayable);
+        const shownCredit = amount(this.orderData.credit);
+        if (!await this.refreshOrderPrice()) return;
+        if (shownTotal !== amount(this.orderData.amount) || shownUnpaid !== this.serverPayable ||
+            shownCredit !== amount(this.orderData.credit)) {
+          this.zfData.gateway = '';
+          this.zfData.checked = false;
+          this.isShowPay = true;
+          this.gatewayError = '订单金额或抵扣已变化，请核对新金额后重新选择支付方式。';
+          return;
+        }
+        if (this._cra1Destroyed || generation !== this._cra1PayGeneration) return;
+        submitted=true;this.rememberPayment(orderId,true);
         const res=await subApi(params);
         if(this._cra1Destroyed || generation!==this._cra1PayGeneration)return;
-        if(res.data.status!==200)throw new Error(cra1CashierError({data:res.data}));
+        if(res.data.status!==200)throw res;
         // Credit-limit APIs may return success before settlement; verify the real order.
         const detail=await orderDetails(orderId);
         if(this._cra1Destroyed || generation!==this._cra1PayGeneration)return;
-        if(detail.data?.data?.order?.status!=='Paid')throw new Error('订单尚未完成付款，请重新读取订单后再试');
+        const confirmed=detail.data?.data?.order;
+        if(detail.data?.status!==200 || String(confirmed?.id)!==String(orderId)) throw Error();
+        if(confirmed.status!=='Paid'){
+          if (confirmed.status==='Unpaid') {
+            this.isShowPay=true;this.gatewayRecovery='resume';
+            this.gatewayError='订单尚未完成付款。如果已经扣款，请稍后再核对。';
+            this.$message.info(this.gatewayError);return;
+          }
+          throw Error();
+        }
         this.paid(orderId);
       } catch(error) {
-        if(!this._cra1Destroyed && generation===this._cra1PayGeneration)this.$message.error(cra1CashierError(error));
+        if(!this._cra1Destroyed && generation===this._cra1PayGeneration) {
+          if(submitted && !window.CRA1Shared.Checkout.definite(error)) this.unknownPayment(orderId);
+          else {this.rememberPayment(orderId,false);this.gatewayError=cra1CashierError(error);}
+          this.$message.error(this.gatewayError);
+        }
       } finally {if(!this._cra1Destroyed && generation===this._cra1PayGeneration)this.doPayLoading=false;}
     },
     clearPolling(abort=true) {
@@ -1298,12 +1397,12 @@ const payDialog = {
             if (res.data.status===200 && (res.data.code === 'Paid' || res.data.data?.code === 'Paid')) {
               this.paid(id);return;
             }
-            if([400,401].includes(Number(res.data.status))){this.clearPolling();this.gatewayError='当前支付已失效，请重新读取订单后再试';return;}
+            if([400,401].includes(Number(res.data.status))){this.clearPolling();this.gatewayRecovery='check';this.gatewayError='当前支付已失效，请重新读取订单后再试';return;}
             this.time -= 2000;
             if (this.time <= 0) { this.clearPolling(); this.$message.error(lang.pay_text20); this.zfClose(); return; }
           } catch (error) {
             if (!current()) return;
-            if ([400,401].includes(Number(error?.data?.status||error?.status||error?.response?.status))) { this.clearPolling();this.gatewayError='当前支付已失效，请重新读取订单后再试';return; }
+            if ([400,401].includes(Number(error?.data?.status||error?.status||error?.response?.status))) { this.clearPolling();this.gatewayRecovery='check';this.gatewayError='当前支付已失效，请重新读取订单后再试';return; }
           }
         }
         if(current()) this.timer = setTimeout(poll, 2000);
@@ -1351,7 +1450,7 @@ const payDialog = {
         }
         const detailRes = await orderDetails(this.zfData.orderId);
         if(!cra1Current())return;
-        const orderData = detailRes.data.data.order;
+        const orderData = detailRes.data.data?.order;
         this.zfData.amount = orderData.amount;
         this.priceLoading = false;
         if (isInit === false) {
@@ -1463,13 +1562,16 @@ const payDialog = {
         if(!current())return;
         this.zfData.orderId = Number(orderId);
         // 获取订单详情
-        const detailRes = await orderDetails(orderId);
+        const detailRes = await orderDetails(orderId+'?cra1_transfer=1');
         if (detailRes.data.status !== 200) {
-          throw new Error("获取订单详情失败");
+          throw new Error(cra1CashierError({data:detailRes.data}, {path:'/order/'+orderId, fallback:'订单暂时无法加载，请稍后再试'}));
         }
         if(!current())return;
-        const orderData = detailRes.data.data.order;
-        if(!orderData?.id || orderData.amount==null || orderData.amount==='' || !Number.isFinite(Number(orderData.amount)))throw new Error('订单信息暂时无法读取，请从订单详情重新打开');
+        if (this.pageMode && window.CRA1Shared?.Checkout?.isEmptyOrder(detailRes.data)) {
+          throw Object.assign(new Error('找不到这笔订单，或当前账号无权查看'), {code:'ORDER_UNAVAILABLE'});
+        }
+        const orderData = detailRes.data.data?.order;
+        if(String(orderData?.id)!==String(orderId) || window.CRA1Shared.Checkout.quoteAmount(orderData.amount)===null)throw new Error('订单信息暂时无法读取，请从订单详情重新打开');
         this.orderData = orderData;
         this.order_customfields = detailRes.data.data.customfields;
         this.zfData.amount = orderData.amount;
@@ -1493,7 +1595,10 @@ const payDialog = {
           this.isTransfer = true;
           this.isShowZf = false;
           this.diaInitIng = false;
-          return this.$refs.proof.getOrderDetails(this.zfData.orderId);
+          return this.$refs.proof.getOrderDetails(this.zfData.orderId,detailRes);
+        }
+        if (this.needsPaymentCheck(orderId)) {
+          this.unknownPayment(orderId);this.diaInitIng=false;return;
         }
         await this.getGateway();
         if(!current())return;
@@ -1556,6 +1661,7 @@ const payDialog = {
             clearInterval(this.countdownTimer);
           }
           this.isShowZf = false;
+          if (error.code === 'ORDER_UNAVAILABLE') throw error;
           this.$message.error(cra1CashierError(error));
         }
         throw new Error(cra1CashierError(error));

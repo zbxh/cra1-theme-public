@@ -36,6 +36,10 @@ try {
   await page.goto(base + '?r=login'); const auth = await page.evaluate(() => window.__THEME_AUTH__)
   const login = await context.request.post(base + '?r=api.auth.login', { headers: { 'X-CSRF-Token': auth.csrf, Origin: origin }, data: { username: 'fixture-admin', password } })
   check((await login.json()).status === 200, 'packaged admin authenticates through its real security service')
+  async function choose(label, option) {
+    await page.getByRole('combobox', { name: label, exact: true }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
   let setCatalogFailure
   if (!productsOnly) {
     await page.goto(base + '?r=dashboard#/member/edit/home?module=news')
@@ -48,13 +52,13 @@ try {
     let catalogFail = false
     setCatalogFailure = value => { catalogFail = value }
     await context.route('**/index.php?r=api.member.content.catalog', route => route.fulfill({ json: catalogFail ? { status: 503, msg: '分类暂时无法读取，请重试' } : { status: 200, data: { catalog } } }))
-    await page.reload(); await page.getByRole('option', { name: '新闻动态', exact: true }).waitFor({ state: 'attached' })
+    await page.reload(); await page.getByRole('combobox', { name: '显示的分类', exact: true }).waitFor()
     await page.getByLabel('文章时间轴前台标题', { exact: true }).fill('帮助指南')
     await page.getByLabel('文章时间轴补充说明', { exact: true }).fill('服务器使用与入门帮助')
-    await page.getByLabel('显示的分类', { exact: true }).selectOption('4')
-    await page.getByLabel('文章时间轴内容来源', { exact: true }).selectOption('help')
-    check(await page.getByLabel('显示的分类', { exact: true }).inputValue() === '0', 'changing source resets the category instead of reusing another plugin ID')
-    await page.getByLabel('显示的分类', { exact: true }).selectOption('2')
+    await choose('显示的分类', '新闻动态')
+    await choose('文章时间轴内容来源', '帮助文档')
+    check((await page.getByRole('combobox', { name: '显示的分类', exact: true }).innerText()).trim() === '全部分类', 'changing source resets the category instead of reusing another plugin ID')
+    await choose('显示的分类', '入门指南')
     const [homeSave] = await Promise.all([page.waitForResponse(response => response.url().includes('r=api.workspace.editor.save')), page.locator('.workspace-savebar').getByRole('button', { name: /^保存首页/ }).click()])
     const homeResult = await homeSave.json(); check(homeResult.status === 200, 'actual home save succeeds: ' + (homeResult.msg || ''))
     const saved = JSON.parse(fs.readFileSync(path.join(root, 'runtime/cra1_theme/member_center.json')))
@@ -91,15 +95,19 @@ try {
   check(!changed.content.product_list.overrides[cloudId], 'editing the child does not alter its parent')
   check(await page.getByRole('link', { name: '公共设置 → 菜单' }).getAttribute('href') === '#/member/settings?item=sidebar', 'product editor links to the real menu settings')
   await context.route('**/cra1-shared/announcements.php', route => route.fulfill({ json: { status: 200, data: { items: [] } } }))
+  await context.route(url => url.pathname === '/cra1-shared/compat.php' && url.searchParams.get('target') === '/access',
+    route => route.fulfill({ json: { status: 200, data: { all: true, pages: [], security: [] } } }))
   await context.route('**/console/v1/**', route => route.fulfill({ json: { status: 200, data: { list: [], count: 0, all: true } } }))
   await page.goto(origin + `/product-list-test.html?tab=using&cloud_menu=${childId}`)
   await page.getByRole('heading', { name: '正在使用的服务器', exact: true }).waitFor()
   checks.push('saved child heading loads through the packaged member snapshot and React page')
-  const link = await page.evaluate(async () => {
+  const link = await page.evaluate(async ({ rootId, childId }) => {
+    await window.CRA1Shared.Access.read()
     const response = await fetch('/cra1-shared/snapshot.php?domain=member').then(r => r.json())
-    const adapt = node => ({ ...node, child: (node.children || []).map(adapt) })
-    return window.asideMenu.methods.groupsOfNode(adapt(response.data.sidebar[0]))[0].pages[0].url
-  })
+    const adapt = node => ({ ...node, url: window.CRA1Shared.Navigation.href(node), child: (node.children || []).map(adapt) })
+    const root = response.data.sidebar.find(node => node.id === rootId)
+    return window.asideMenu.methods.groupsOfNode(adapt(root)).flatMap(group => group.pages).find(page => page.sourceMenuId === childId).href
+  }, { rootId, childId })
   check(new URL(link, origin).searchParams.get('cloud_menu') === childId, 'packaged sidebar links to the child entry rather than its parent')
   await page.goto(origin + `/product-list-test.html?tab=using&cloud_menu=${cloudId}`)
   await page.getByRole('heading', { name: '正在使用的服务器', exact: true }).waitFor()
@@ -175,7 +183,7 @@ try {
   await purchaseLink.waitFor()
   check(await purchaseLink.innerText() === '购买产品', 'turning off the child leaves the parent button enabled')
   await page.goto(frontProduct('missing-list'))
-  await page.getByText('该导航已不存在，请重新选择产品分类。', { exact: true }).waitFor()
+  await page.getByText('此产品分类已不可用，请选择其他分类。', { exact: true }).waitFor()
   check(await purchaseLink.count() === 0, 'an invalid navigation ID does not display a purchase action')
 
   productDialog = await openProduct('使用中')
@@ -212,7 +220,7 @@ try {
   check(new URL(cart.url()).searchParams.get('product_id') === '7' && page.url() === frontProduct(childId, 'using'), 'new-tab mode keeps the list open')
   await cart.close()
   if (!productsOnly) {
-    await page.goto(base + '?r=dashboard#/notifications'); await page.getByRole('button', { name: '添加通知', exact: true }).click(); await page.getByLabel('分类文字', { exact: true }).waitFor()
+    await page.goto(base + '?r=dashboard#/announcements'); await page.getByRole('button', { name: '添加通知', exact: true }).click(); await page.getByLabel('分类文字', { exact: true }).waitFor()
     for (const width of [1920, 1440, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 }); await page.getByLabel('分类文字', { exact: true }).scrollIntoViewIfNeeded()
       const field = await page.getByLabel('分类文字', { exact: true }).boundingBox(), picker = await page.locator('[data-icon-picker="通知图标"] .ip-field-line').boundingBox()
@@ -226,10 +234,14 @@ try {
     await page.getByRole('button', { name: '选择通知图标', exact: true }).click(); await page.getByLabel('搜索图标', { exact: true }).waitFor(); await page.keyboard.press('Escape')
     check(await page.locator('dialog.ip-dialog[open]').count() === 0, 'aligned icon picker still opens and cancels normally')
     await page.goto(base + '?r=dashboard#/member/edit/home?module=news'); await page.getByLabel('文章时间轴前台标题', { exact: true }).waitFor()
-    setCatalogFailure(true); await page.reload(); await page.getByText('页面错误，请刷新重试', { exact: true }).waitFor(); check(await page.getByRole('button', { name: '重试分类', exact: true }).count() === 0, 'catalogue failure has no retry button')
+    setCatalogFailure(true); await page.reload()
+    const reloadCategories = page.getByRole('button', { name: '重新读取文章分类', exact: true })
+    await reloadCategories.waitFor()
     check(await page.getByLabel('显示的分类', { exact: true }).isDisabled(), 'catalogue failure prevents accidental category changes')
     check(await page.getByLabel('文章时间轴前台标题', { exact: true }).inputValue() === '帮助指南', 'catalogue failure retains saved copy')
-    setCatalogFailure(false); await page.reload(); await page.getByRole('option', { name: '入门指南', exact: true }).waitFor({ state: 'attached' })
+    setCatalogFailure(false); await reloadCategories.click()
+    await page.getByRole('combobox', { name: '显示的分类', exact: true }).filter({ hasText: '入门指南' }).waitFor()
+    check(!await reloadCategories.count(), 'retry restores the saved classification in place')
     await context.close()
     const front = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' }), member = await front.newPage(), requests = []
     member.on('pageerror', error => errors.push(error.message))

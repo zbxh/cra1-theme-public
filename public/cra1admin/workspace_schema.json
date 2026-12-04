@@ -27209,25 +27209,59 @@
           "key": "float_items_text",
           "label": "右侧悬浮导航",
           "type": "rows",
-          "addLabel": "添加条目",
-          "hint": "",
+          "addLabel": "添加悬浮工具",
+          "hint": "编辑工具可开启二级菜单，点击工具行的「添加下级」填写名称、说明、头像和链接。没有可显示的子项时使用工具自身的链接。",
           "cols": [
             {
               "key": "name",
               "label": "名称",
-              "required": true,
-              "hint": "建议 2 字，最多 3 字"
+              "placeholder": "客服",
+              "required": true
             },
             {
               "key": "url",
               "label": "链接",
-              "url": true,
-              "type": "link"
+              "placeholder": "/contact.html",
+              "url": true
             },
             {
               "key": "icon",
               "label": "图标",
-              "type": "icon"
+              "type": "icon",
+              "placeholder": "点「选择」挑图标，或填 kefu / mdi:phone / icons8:headset"
+            },
+            {
+              "key": "legacy",
+              "type": "stored"
+            },
+            {
+              "key": "submenu",
+              "label": "开启二级菜单",
+              "type": "checkbox",
+              "level": 1
+            },
+            {
+              "key": "description",
+              "label": "说明",
+              "level": 2
+            },
+            {
+              "key": "avatar",
+              "label": "头像",
+              "type": "image",
+              "level": 2
+            },
+            {
+              "key": "online",
+              "label": "显示在线标记（手动）",
+              "type": "checkbox",
+              "level": 2
+            },
+            {
+              "key": "contact_ref",
+              "label": "引用已有客服",
+              "type": "contact-ref",
+              "level": 2
             }
           ],
           "keys": [
@@ -27236,7 +27270,9 @@
           "adapter": "value",
           "visual": {
             "widget": "rows"
-          }
+          },
+          "tree": true,
+          "maxLevel": 2
         },
         {
           "key": "float_enable",
@@ -27689,6 +27725,84 @@
           }
         },
         {
+          "key": "show_footer_contact",
+          "label": "显示页脚联系栏",
+          "type": "switch",
+          "hint": "名称、电话、邮箱和二维码默认沿用 V10 企业资料。清空某项并保存即可隐藏该项。",
+          "keys": [
+            "show_footer_contact"
+          ],
+          "adapter": "value",
+          "visual": {
+            "widget": "switch"
+          }
+        },
+        {
+          "key": "footer_contact_title",
+          "label": "联系栏标题",
+          "type": "text",
+          "keys": [
+            "footer_contact_title"
+          ],
+          "adapter": "value",
+          "hint": "",
+          "visual": {
+            "widget": "text"
+          }
+        },
+        {
+          "key": "footer_contact_name",
+          "label": "企业或联系人名称",
+          "type": "text",
+          "keys": [
+            "footer_contact_name"
+          ],
+          "adapter": "value",
+          "hint": "",
+          "visual": {
+            "widget": "text"
+          }
+        },
+        {
+          "key": "footer_contact_phone",
+          "label": "联系电话",
+          "type": "text",
+          "keys": [
+            "footer_contact_phone"
+          ],
+          "adapter": "value",
+          "hint": "",
+          "visual": {
+            "widget": "text"
+          }
+        },
+        {
+          "key": "footer_contact_email",
+          "label": "联系邮箱",
+          "type": "text",
+          "keys": [
+            "footer_contact_email"
+          ],
+          "adapter": "value",
+          "hint": "",
+          "visual": {
+            "widget": "text"
+          }
+        },
+        {
+          "key": "footer_qrcode_url",
+          "label": "客服二维码图片",
+          "type": "text",
+          "hint": "",
+          "keys": [
+            "footer_qrcode_url"
+          ],
+          "adapter": "value",
+          "visual": {
+            "widget": "image"
+          }
+        },
+        {
           "key": "show_footer_bottom",
           "label": "显示底部信息行",
           "type": "switch",
@@ -27742,19 +27856,6 @@
           }
         },
         {
-          "key": "footer_qrcode_url",
-          "label": "客服二维码图片",
-          "type": "text",
-          "hint": "",
-          "keys": [
-            "footer_qrcode_url"
-          ],
-          "adapter": "value",
-          "visual": {
-            "widget": "image"
-          }
-        },
-        {
           "key": "copy_footer_text",
           "label": "页脚公共文案",
           "type": "rows",
@@ -27793,11 +27894,16 @@
         "footer_links_text",
         "show_footer_menu",
         "footer_menu_text",
+        "show_footer_contact",
+        "footer_contact_title",
+        "footer_contact_name",
+        "footer_contact_phone",
+        "footer_contact_email",
+        "footer_qrcode_url",
         "show_footer_bottom",
         "footer_icp_text",
         "footer_icp_url",
         "footer_copyright_text",
-        "footer_qrcode_url",
         "copy_footer_text"
       ]
     },
@@ -31149,7 +31255,8 @@
         "home_todo",
         "home_news",
         "home_security",
-        "home_banner"
+        "home_banner",
+        "home_layout"
       ],
       "fields": []
     },
@@ -32128,15 +32235,14 @@
       "key": "float_items_text",
       "label": "右侧悬浮导航",
       "type": "rows",
-      "addLabel": "添加悬浮按钮",
-      "hint": "名称建议 **2 字**（最多 3 字）——条目仅 52px 宽、名称常显在图标下方，字数一多会被挤压换行。返回顶部按钮始终内置。图标可选内置键或图标库（点击「选择图标」搜索 Iconify / Icons8，保存后自动缓存到本站）。",
+      "addLabel": "添加悬浮工具",
+      "hint": "编辑工具可开启二级菜单，点击工具行的「添加下级」填写名称、说明、头像和链接。没有可显示的子项时使用工具自身的链接。",
       "cols": [
         {
           "key": "name",
           "label": "名称",
           "placeholder": "客服",
-          "required": true,
-          "hint": "建议 2 字，最多 3 字"
+          "required": true
         },
         {
           "key": "url",
@@ -32149,11 +32255,46 @@
           "label": "图标",
           "type": "icon",
           "placeholder": "点「选择」挑图标，或填 kefu / mdi:phone / icons8:headset"
+        },
+        {
+          "key": "legacy",
+          "type": "stored"
+        },
+        {
+          "key": "submenu",
+          "label": "开启二级菜单",
+          "type": "checkbox",
+          "level": 1
+        },
+        {
+          "key": "description",
+          "label": "说明",
+          "level": 2
+        },
+        {
+          "key": "avatar",
+          "label": "头像",
+          "type": "image",
+          "level": 2
+        },
+        {
+          "key": "online",
+          "label": "显示在线标记（手动）",
+          "type": "checkbox",
+          "level": 2
+        },
+        {
+          "key": "contact_ref",
+          "label": "引用已有客服",
+          "type": "contact-ref",
+          "level": 2
         }
       ],
       "keys": [
         "float_items_text"
-      ]
+      ],
+      "tree": true,
+      "maxLevel": 2
     },
     "float_enable": {
       "key": "float_enable",
@@ -32471,7 +32612,7 @@
       "key": "footer_qrcode_url",
       "label": "客服二维码图片",
       "type": "text",
-      "hint": "留空时使用 v10 原生「客服二维码」；支持 https:// 图片地址或站内路径。",
+      "hint": "默认沿用 V10 企业二维码。可以替换为自己的图片，清空后保存即可隐藏。",
       "keys": [
         "footer_qrcode_url"
       ]
@@ -37937,6 +38078,47 @@
       "keys": [
         "article_sidebar_html"
       ]
+    },
+    "show_footer_contact": {
+      "key": "show_footer_contact",
+      "label": "显示页脚联系栏",
+      "type": "switch",
+      "hint": "名称、电话、邮箱和二维码默认沿用 V10 企业资料。清空某项并保存即可隐藏该项。",
+      "keys": [
+        "show_footer_contact"
+      ]
+    },
+    "footer_contact_title": {
+      "key": "footer_contact_title",
+      "label": "联系栏标题",
+      "type": "text",
+      "keys": [
+        "footer_contact_title"
+      ]
+    },
+    "footer_contact_name": {
+      "key": "footer_contact_name",
+      "label": "企业或联系人名称",
+      "type": "text",
+      "keys": [
+        "footer_contact_name"
+      ]
+    },
+    "footer_contact_phone": {
+      "key": "footer_contact_phone",
+      "label": "联系电话",
+      "type": "text",
+      "keys": [
+        "footer_contact_phone"
+      ]
+    },
+    "footer_contact_email": {
+      "key": "footer_contact_email",
+      "label": "联系邮箱",
+      "type": "text",
+      "keys": [
+        "footer_contact_email"
+      ]
     }
   },
   "assignments": {
@@ -39363,6 +39545,21 @@
     ],
     "article_sidebar_html": [
       "site-reading"
+    ],
+    "show_footer_contact": [
+      "site-footer"
+    ],
+    "footer_contact_title": [
+      "site-footer"
+    ],
+    "footer_contact_name": [
+      "site-footer"
+    ],
+    "footer_contact_phone": [
+      "site-footer"
+    ],
+    "footer_contact_email": [
+      "site-footer"
     ]
   },
   "fieldContracts": {
@@ -39725,8 +39922,7 @@
           "key": "name",
           "label": "名称",
           "placeholder": "客服",
-          "required": true,
-          "hint": "建议 2 字，最多 3 字"
+          "required": true
         },
         {
           "key": "url",
@@ -39739,6 +39935,39 @@
           "label": "图标",
           "type": "icon",
           "placeholder": "点「选择」挑图标，或填 kefu / mdi:phone / icons8:headset"
+        },
+        {
+          "key": "legacy",
+          "type": "stored"
+        },
+        {
+          "key": "submenu",
+          "label": "开启二级菜单",
+          "type": "checkbox",
+          "level": 1
+        },
+        {
+          "key": "description",
+          "label": "说明",
+          "level": 2
+        },
+        {
+          "key": "avatar",
+          "label": "头像",
+          "type": "image",
+          "level": 2
+        },
+        {
+          "key": "online",
+          "label": "显示在线标记（手动）",
+          "type": "checkbox",
+          "level": 2
+        },
+        {
+          "key": "contact_ref",
+          "label": "引用已有客服",
+          "type": "contact-ref",
+          "level": 2
         }
       ],
       "defaultSource": {
@@ -39796,7 +40025,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 42,
+          "line": 67,
           "kind": "literal"
         },
         {
@@ -39961,7 +40190,7 @@
         "method": "CRA1::defaults"
       },
       "defaultValues": {
-        "page_hero_rows_text": "about|关于智简魔方|了解站点配置的企业信息、资质荣誉与合作案例。||||\nactivities|最新活动|关注官网发布的产品活动与服务通知，活动规则以实际公告为准。||||\nannounce-details|公告详情|查看公告正文、发布时间与相关附件。||||\nannounce|官方公告|产品动态、系统通知与重要提醒，公告内容以实际发布信息为准。||||\ncloud|云服务器|按需使用的弹性计算服务，覆盖从官网、应用后端到开发测试的常见业务负载，配置与费用随业务阶段调整。|选购云服务器|/cart/goodsList.htm|咨询上云方案|/contact.html\ncontact|联系我们|提交您的产品或业务需求，方便我们为您安排后续咨询。||||\ndedicated|物理裸机|独享物理服务器资源，适合对性能隔离、硬件规格或部署边界有明确要求的业务。|查看裸机产品|/cart/goodsList.htm|咨询配置方案|/contact.html\ndocument-details|文档详情|||||\ndocument-result|文档搜索|||||\ndocument-view|文档浏览|||||\ndocument|文档中心|产品使用手册、常见问题与接入指南。||||\ndomain|域名注册|从域名查询、注册到解析和续费，集中管理企业品牌与业务入口，后缀和注册规则以选购页展示为准。|选购域名|/cart/goodsList.htm|咨询注册方案|/contact.html\ndomain_buy|域名购买指引|从查询到解析，用清晰的步骤完成域名购买与上线准备。|开始购买|/cart/goodsList.htm|咨询办理流程|/contact.html\ndomain_register|域名查询注册|输入品牌或项目关键词，先确认后缀可用状态，再进入注册流程。|查询可选域名|/cart/goodsList.htm||\ndomain_shop|域名商城|集中浏览常见域名后缀，按品牌、地域和业务属性选择注册方向，实时价格以购买流程为准。|浏览域名产品|/cart/goodsList.htm|咨询后缀选择|/contact.html\nfeedback|意见反馈|留下建议、问题或使用体验，帮助我们持续改进产品与服务。||||\nicp|ICP 备案办理|围绕网站备案主体、域名、接入和材料准备提供流程协助，审核结果与办理周期以主管部门要求为准。|查看备案服务|/cart/goodsList.htm|咨询备案流程|/contact.html\nmodel|企业云基础能力|以计算、网络、存储、安全和运维为基础，帮助企业按业务阶段搭建可管理、可扩展的云上环境。|查看云产品|/cart/goodsList.htm|咨询能力组合|/contact.html\nnews-classify|新闻分类|按分类浏览新闻资讯，分类内容以接口返回数据为准。||||\nnews-details|新闻详情|查看新闻正文、发布时间与相关附件。||||\nnews|新闻资讯|关注企业动态、产品进展与行业资讯。||||\nrecruit|人才招聘|关注云计算、基础设施与企业服务的伙伴，欢迎通过联系我们页面了解招聘信息。||||\nrent|机柜租用|为服务器、网络设备和存储设备规划机柜空间，按 U 位、功耗、线路和扩容需求确认租用方案。|查看机柜产品|/cart/goodsList.htm|咨询机柜方案|/contact.html\nservice-guarantee|服务保障|从产品使用、故障反馈到业务咨询，提供清晰的支持入口与服务说明。||||\nsms|短信服务|面向验证码、通知和营销等场景的短信发送能力，提供模板、接口、状态回执和用量管理，实际通道与计费以产品规则为准。|选购短信产品|/cart/goodsList.htm|咨询接入方案|/contact.html\nssl|SSL 证书|为网站和 API 配置 HTTPS 证书，覆盖证书选型、申请、部署和续期管理，具体品牌与验证方式以产品列表为准。|选购 SSL 证书|/cart/goodsList.htm|咨询证书方案|/contact.html\ntrademark|商标注册|围绕商标查询、注册申请、进度跟进和后续维护提供办理支持，审查结果与办理周期以主管部门规则为准。|查看办理服务|/cart/goodsList.htm|咨询注册方案|/contact.html\ntrusteeship|服务器托管|为自有服务器提供机房空间、网络、电力与运维协同，机房、线路、U 位和服务范围以实际订单与咨询确认内容为准。|查看托管产品|/cart/goodsList.htm|咨询托管方案|/contact.html\n404|页面未找到|您访问的页面不存在或已被移除。可以从下方入口返回首页、查看文档，或直接联系我们的技术支持。|返回首页|/|查看文档|/document.html"
+        "page_hero_rows_text": "about|关于智简魔方|了解我们的企业信息、资质与合作案例。||||\nactivities|最新活动|关注官网发布的产品活动与服务通知，活动规则以实际公告为准。||||\nannounce-details|公告详情|查看公告正文、发布时间与相关附件。||||\nannounce|官方公告|产品动态、系统通知与重要提醒，公告内容以实际发布信息为准。||||\ncloud|云服务器|按需使用的弹性计算服务，覆盖从官网、应用后端到开发测试的常见业务负载，配置与费用随业务阶段调整。|选购云服务器|/cart/goodsList.htm|咨询上云方案|/contact.html\ncontact|联系我们|提交您的产品或业务需求，方便我们为您安排后续咨询。||||\ndedicated|物理裸机|独享物理服务器资源，适合对性能隔离、硬件规格或部署边界有明确要求的业务。|查看裸机产品|/cart/goodsList.htm|咨询配置方案|/contact.html\ndocument-details|文档详情|||||\ndocument-result|文档搜索|||||\ndocument-view|文档浏览|||||\ndocument|文档中心|产品使用手册、常见问题与接入指南。||||\ndomain|域名注册|从域名查询、注册到解析和续费，集中管理企业品牌与业务入口，后缀和注册规则以选购页展示为准。|选购域名|/cart/goodsList.htm|咨询注册方案|/contact.html\ndomain_buy|域名购买指引|从查询到解析，用清晰的步骤完成域名购买与上线准备。|开始购买|/cart/goodsList.htm|咨询办理流程|/contact.html\ndomain_register|域名查询注册|输入品牌或项目关键词，先确认后缀可用状态，再进入注册流程。|查询可选域名|/cart/goodsList.htm||\ndomain_shop|域名商城|集中浏览常见域名后缀，按品牌、地域和业务属性选择注册方向，实时价格以购买流程为准。|浏览域名产品|/cart/goodsList.htm|咨询后缀选择|/contact.html\nfeedback|意见反馈|留下建议、问题或使用体验，帮助我们持续改进产品与服务。||||\nicp|ICP 备案办理|围绕网站备案主体、域名、接入和材料准备提供流程协助，审核结果与办理周期以主管部门要求为准。|查看备案服务|/cart/goodsList.htm|咨询备案流程|/contact.html\nmodel|企业云基础能力|以计算、网络、存储、安全和运维为基础，帮助企业按业务阶段搭建可管理、可扩展的云上环境。|查看云产品|/cart/goodsList.htm|咨询能力组合|/contact.html\nnews-classify|新闻分类|选择感兴趣的分类，查看相关新闻。||||\nnews-details|新闻详情|查看新闻正文、发布时间与相关附件。||||\nnews|新闻资讯|关注企业动态、产品进展与行业资讯。||||\nrecruit|人才招聘|关注云计算、基础设施与企业服务的伙伴，欢迎通过联系我们页面了解招聘信息。||||\nrent|机柜租用|为服务器、网络设备和存储设备规划机柜空间，按 U 位、功耗、线路和扩容需求确认租用方案。|查看机柜产品|/cart/goodsList.htm|咨询机柜方案|/contact.html\nservice-guarantee|服务保障|从产品使用、故障反馈到业务咨询，提供清晰的支持入口与服务说明。||||\nsms|短信服务|面向验证码、通知和营销等场景的短信发送能力，提供模板、接口、状态回执和用量管理，实际通道与计费以产品规则为准。|选购短信产品|/cart/goodsList.htm|咨询接入方案|/contact.html\nssl|SSL 证书|为网站和 API 配置 HTTPS 证书，覆盖证书选型、申请、部署和续期管理，具体品牌与验证方式以产品列表为准。|选购 SSL 证书|/cart/goodsList.htm|咨询证书方案|/contact.html\ntrademark|商标注册|围绕商标查询、注册申请、进度跟进和后续维护提供办理支持，审查结果与办理周期以主管部门规则为准。|查看办理服务|/cart/goodsList.htm|咨询注册方案|/contact.html\ntrusteeship|服务器托管|为自有服务器提供机房空间、网络、电力与运维协同，机房、线路、U 位和服务范围以实际订单与咨询确认内容为准。|查看托管产品|/cart/goodsList.htm|咨询托管方案|/contact.html\n404|页面未找到|您访问的页面不存在或已被移除。可以从下方入口返回首页、查看文档，或直接联系我们的技术支持。|返回首页|/|查看文档|/document.html"
       },
       "consumers": [
         {
@@ -40719,7 +40948,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 29,
+          "line": 49,
           "kind": "literal"
         },
         {
@@ -40776,7 +41005,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 29,
+          "line": 49,
           "kind": "literal"
         },
         {
@@ -40920,7 +41149,12 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 33,
+          "line": 54,
+          "kind": "literal"
+        },
+        {
+          "file": "public/web/cra1/footer.html",
+          "line": 58,
           "kind": "literal"
         },
         {
@@ -40954,7 +41188,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 35,
+          "line": 55,
           "kind": "literal"
         },
         {
@@ -41022,7 +41256,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 36,
+          "line": 59,
           "kind": "literal"
         },
         {
@@ -41056,7 +41290,22 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 23,
+          "line": 17,
+          "kind": "literal"
+        },
+        {
+          "file": "public/web/cra1/footer.html",
+          "line": 18,
+          "kind": "literal"
+        },
+        {
+          "file": "public/web/cra1/footer.html",
+          "line": 40,
+          "kind": "literal"
+        },
+        {
+          "file": "public/web/cra1/controller/ContentDefaults.php",
+          "line": 34,
           "kind": "literal"
         }
       ]
@@ -41164,12 +41413,12 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 78,
+          "line": 111,
           "kind": "literal"
         },
         {
           "file": "public/web/cra1/footer.html",
-          "line": 80,
+          "line": 113,
           "kind": "literal"
         }
       ]
@@ -41227,7 +41476,7 @@
       "sourceReferences": [
         {
           "file": "public/web/cra1/footer.html",
-          "line": 78,
+          "line": 111,
           "kind": "literal"
         }
       ]
@@ -51497,7 +51746,7 @@
         "method": "CRA1::defaults"
       },
       "defaultValues": {
-        "copy_core_form_text": "title|提交反馈\ntitle2|反馈已提交\ntxt3|请提供准确的反馈类型和问题描述，联系方式可按需填写。\ntxt4|暂无可用反馈类型\ntxt5|感谢你的反馈，我们会尽快跟进处理。\ntxt6|一句话概括你的反馈\ntxt7|请描述具体问题或建议\ntxt8|手机号 / 邮箱，方便我们回复你\ntxt9|联系方式（选填）\nl1|反馈类型\nl2|请选择类型\nl3|标题\nl4|详细内容\nb1|提交反馈\nb2|提交中"
+        "copy_core_form_text": "title|提交反馈\ntitle2|反馈已提交\ntxt1|请提供准确的反馈类型和问题描述，联系方式可按需填写。\ntxt2|当前暂不支持在线反馈。如需帮助，请联系客服。\ntxt3|感谢你的反馈，我们会尽快跟进处理。\ntxt4|一句话概括你的反馈\ntxt5|请描述具体问题或建议\ntxt6|手机号 / 邮箱，方便我们回复你\ncontact_label|联系方式（选填）\nl1|反馈类型\nl2|请选择类型\nl3|标题\nl4|详细内容\nb1|提交反馈\nb2|提交中"
       },
       "consumers": [
         {
@@ -57498,7 +57747,7 @@
         "method": "CRA1::defaults"
       },
       "defaultValues": {
-        "copy_about_company_text": "title|企业信息\ntitle2|联系信息\ndesc|以下信息来自站点的真实配置；未配置的字段不会被虚构展示。\ntxt4|企业联系信息\nl1|企业名称\nl2|联系电话\nl3|联系邮箱\nl4|公司地址"
+        "copy_about_company_text": "title|企业信息\ntitle2|联系信息\ndesc|了解我们的企业信息。\ntxt4|企业联系信息\nl1|企业名称\nl2|联系电话\nl3|联系邮箱\nl4|公司地址"
       },
       "consumers": [
         {
@@ -60094,6 +60343,156 @@
           "kind": "literal"
         }
       ]
+    },
+    "show_footer_contact": {
+      "type": "switch",
+      "storageFormat": "boolean-string",
+      "keys": [
+        "show_footer_contact"
+      ],
+      "scopeIds": [
+        "site-footer"
+      ],
+      "adapters": [
+        "value"
+      ],
+      "columns": [],
+      "defaultSource": {
+        "file": "public/web/cra1/controller/Cra1.php",
+        "method": "CRA1::defaults"
+      },
+      "defaultValues": {
+        "show_footer_contact": "1"
+      },
+      "consumers": [],
+      "sourceReferences": [
+        {
+          "file": "public/web/cra1/footer.html",
+          "line": 14,
+          "kind": "literal"
+        },
+        {
+          "file": "public/web/cra1/controller/hooks.php",
+          "line": 1101,
+          "kind": "dynamic-adapter"
+        }
+      ]
+    },
+    "footer_contact_title": {
+      "type": "text",
+      "storageFormat": "scalar",
+      "keys": [
+        "footer_contact_title"
+      ],
+      "scopeIds": [
+        "site-footer"
+      ],
+      "adapters": [
+        "value"
+      ],
+      "columns": [],
+      "defaultSource": {
+        "file": "public/web/cra1/controller/Cra1.php",
+        "method": "CRA1::defaults"
+      },
+      "defaultValues": {
+        "footer_contact_title": "联系我们"
+      },
+      "consumers": [],
+      "sourceReferences": [
+        {
+          "file": "public/web/cra1/footer.html",
+          "line": 21,
+          "kind": "literal"
+        }
+      ]
+    },
+    "footer_contact_name": {
+      "type": "text",
+      "storageFormat": "scalar",
+      "keys": [
+        "footer_contact_name"
+      ],
+      "scopeIds": [
+        "site-footer"
+      ],
+      "adapters": [
+        "value"
+      ],
+      "columns": [],
+      "defaultSource": {
+        "file": "public/web/cra1/controller/Cra1.php",
+        "method": "CRA1::defaults"
+      },
+      "defaultValues": {
+        "footer_contact_name": ""
+      },
+      "consumers": [],
+      "sourceReferences": [
+        {
+          "file": "public/web/cra1/controller/ContentDefaults.php",
+          "line": 31,
+          "kind": "literal"
+        }
+      ]
+    },
+    "footer_contact_phone": {
+      "type": "text",
+      "storageFormat": "scalar",
+      "keys": [
+        "footer_contact_phone"
+      ],
+      "scopeIds": [
+        "site-footer"
+      ],
+      "adapters": [
+        "value"
+      ],
+      "columns": [],
+      "defaultSource": {
+        "file": "public/web/cra1/controller/Cra1.php",
+        "method": "CRA1::defaults"
+      },
+      "defaultValues": {
+        "footer_contact_phone": ""
+      },
+      "consumers": [],
+      "sourceReferences": [
+        {
+          "file": "public/web/cra1/controller/ContentDefaults.php",
+          "line": 32,
+          "kind": "literal"
+        }
+      ]
+    },
+    "footer_contact_email": {
+      "type": "text",
+      "storageFormat": "scalar",
+      "keys": [
+        "footer_contact_email"
+      ],
+      "scopeIds": [
+        "site-footer"
+      ],
+      "adapters": [
+        "value"
+      ],
+      "columns": [],
+      "defaultSource": {
+        "file": "public/web/cra1/controller/Cra1.php",
+        "method": "CRA1::defaults"
+      },
+      "defaultValues": {
+        "footer_contact_email": ""
+      },
+      "consumers": [],
+      "sourceReferences": [
+        {
+          "file": "public/web/cra1/controller/ContentDefaults.php",
+          "line": 33,
+          "kind": "literal"
+        }
+      ]
     }
   },
   "deprecated": [
@@ -60269,6 +60668,18 @@
           "enabled": "scalar",
           "fetch_page": "scalar",
           "fetch_max": "scalar"
+        },
+        "home_layout": {
+          "enabled": "scalar",
+          "modules": {
+            "$list": {
+              "id": "scalar",
+              "allowed": "scalar",
+              "visible": "scalar",
+              "width": "scalar",
+              "style": "scalar"
+            }
+          }
         }
       },
       "custom_code": {
@@ -60292,6 +60703,9 @@
             "desktop_columns": "scalar",
             "tablet_columns": "scalar",
             "mobile_columns": "scalar",
+            "loading_mode": "scalar",
+            "desktop_page_size": "scalar",
+            "mobile_page_size": "scalar",
             "rows_per_load": "scalar",
             "desc_max_lines": "scalar"
           },
@@ -60374,6 +60788,29 @@
                 "mode": "scalar",
                 "html": "scalar",
                 "ref": "scalar"
+              }
+            }
+          },
+          "menu_labels": {
+            "first": {
+              "$map": {
+                "text": "scalar",
+                "preset": "scalar",
+                "shine": "scalar"
+              }
+            },
+            "second": {
+              "$map": {
+                "text": "scalar",
+                "preset": "scalar",
+                "shine": "scalar"
+              }
+            },
+            "product": {
+              "$map": {
+                "text": "scalar",
+                "preset": "scalar",
+                "shine": "scalar"
               }
             }
           }
@@ -97405,6 +97842,41 @@
       {
         "editor": "reading",
         "part": "site-reading",
+        "via": "field"
+      }
+    ],
+    "show_footer_contact": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_title": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_name": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_phone": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_email": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
         "via": "field"
       }
     ]

@@ -1,0 +1,278 @@
+{literal}
+<style>
+    .cra1-site-drawer.cra1-mobile-directory {
+        --directory-rail: clamp(10rem, 50vw, 18rem);
+        width: min(100%, var(--directory-rail));
+        background: var(--cui-white);
+        touch-action: pan-y pinch-zoom;
+    }
+    .cra1-mobile-directory.has-detail { width: 100%; }
+    @media (min-width: 1024px) {
+        .cra1-mobile-directory.has-detail { max-width: 48rem; }
+    }
+    .cra1-mobile-directory .cra1-drawer-head {
+        min-height: 54px; padding: 2px 6px 2px 14px; gap: 4px;
+    }
+    .cra1-directory-body {
+        display: grid; grid-template-columns: minmax(0, var(--directory-rail)) minmax(0, 1fr);
+        flex: 1; min-height: 0; overflow: hidden;
+    }
+    .cra1-directory-rail {
+        display: flex; flex-direction: column; min-width: 0; min-height: 0;
+        border-right: 1px solid var(--cui-edge); background: var(--cui-page);
+    }
+    .cra1-mobile-directory .cra1-drawer-member, .cra1-mobile-directory .cra1-drawer-guest { padding: 6px 10px; }
+    .cra1-mobile-directory .cra1-drawer-identity-row { height: auto; min-height: 38px; gap: 6px; }
+    .cra1-mobile-directory .cra1-drawer-avatar { width: 28px; height: 28px; }
+    .cra1-mobile-directory .cra1-drawer-id, .cra1-mobile-directory .cra1-drawer-balance-amount {
+        white-space: normal; overflow-wrap: anywhere;
+    }
+    .cra1-mobile-directory .cra1-drawer-balance {
+        flex-wrap: wrap; gap: 0 6px; padding: 2px 0; white-space: normal; line-height: 18px;
+    }
+    .cra1-mobile-directory .cra1-drawer-balance-amount { font-size: 14px; line-height: 19px; }
+    @media (max-width: 359px) {
+        .cra1-mobile-directory .cra1-drawer-member { padding: 4px 8px; }
+        .cra1-mobile-directory .cra1-drawer-identity-row {
+            display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 6px;
+        }
+        .cra1-mobile-directory .cra1-drawer-avatar { width: 24px; height: 24px; }
+        .cra1-mobile-directory .cra1-drawer-identity { display: contents; }
+        .cra1-mobile-directory .cra1-drawer-id { grid-column: 1 / -1; line-height: 16px; }
+    }
+    .cra1-directory-account-actions { display: flex; align-items: center; justify-content: space-between; }
+    .cra1-mobile-directory .cra1-drawer-console-hit { justify-content: flex-start; }
+    .cra1-directory-scroll {
+        min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: var(--cui-line) transparent;
+        font-size: 14px; line-height: 1.5;
+    }
+    .cra1-directory-menu { flex: 1; padding: 4px 0 8px; }
+    .cra1-directory-menu ul, .cra1-directory-detail ul { list-style: none; margin: 0; padding: 0; }
+    .cra1-directory-row {
+        display: flex; align-items: center;
+        width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 0;
+        background: transparent; color: var(--cui-ink); text-align: left; line-height: 1.45; overflow-wrap: anywhere;
+    }
+    .cra1-directory-root { position: relative; font-size: 15px; font-weight: 500; }
+    .cra1-directory-menu [aria-expanded="true"] { color: var(--cui-gold); font-weight: 600; }
+    .cra1-directory-root[aria-expanded="true"]::before {
+        content: ""; position: absolute; left: 0; top: calc(50% - 8px); width: 2px; height: 16px;
+        background: currentColor; pointer-events: none;
+    }
+    .cra1-directory-menu .cra1-directory-children { padding-bottom: 4px; }
+    .cra1-directory-children .cra1-directory-row { padding-left: 29px; font-size: 14px; }
+    .cra1-directory-detail { background: var(--cui-white); padding: 0 clamp(10px, 3.8vw, 20px) 12px; }
+    .cra1-directory-context { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+    .cra1-directory-context a {
+        display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
+        color: var(--cui-muted); font-size: 13px; overflow-wrap: anywhere;
+    }
+    .cra1-directory-back {
+        display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px;
+        margin-right: auto; padding: 4px 0; color: var(--cui-muted); font-size: 13px;
+    }
+    .cra1-directory-back svg { width: 14px; height: 14px; }
+    .cra1-directory-detail h2 {
+        display: flex; align-items: center; min-height: 44px; margin: 0 0 3px; border-bottom: 1px solid var(--cui-edge);
+        font-size: 16px; line-height: 1.45;
+        font-weight: 600; color: var(--cui-title); overflow-wrap: anywhere;
+    }
+    .cra1-directory-detail h2 > a {
+        display: flex; align-items: center; width: 100%; min-height: 44px; padding: 6px 0;
+    }
+    .cra1-directory-detail .cra1-directory-row { padding: 9px 0; color: var(--cui-body); }
+    .cra1-mobile-directory :is(.cra1-directory-menu, .cra1-directory-detail) :is(a, button):focus-visible {
+        outline: 2px solid var(--cui-focus); outline-offset: -2px;
+    }
+    .cra1-mobile-directory .cra1-drawer-footer {
+        min-height: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); font-size: 12px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .cra1-mobile-directory :is(.cra1-directory-menu, .cra1-directory-detail) :is(a, button):hover { color: var(--cui-gold); }
+    }
+</style>
+<script>
+    // Keep the website modal's scroll lock, breakpoint handling, Tab trap and focus return.
+    document.addEventListener('alpine:init', function () {
+        Alpine.data('mobileDirectory', function (modal) {
+            var trigger = null, touch = null;
+            var resetModal = modal.reset, modalKeydown = modal.onKeydown;
+            return Object.assign(modal, {
+                panelId: null,
+                reset: function () {
+                    resetModal.call(this);
+                    this.panelId = null;
+                    trigger = touch = null;
+                    if (this.$store.ui.menuOpen) {
+                        var first = this.$refs.navScroll.querySelector('.cra1-directory-root[aria-controls]');
+                        if (first) this.selectRoot(first, false);
+                    }
+                },
+                toggleRoot: function (button) {
+                    if (this.inlineTop === button.id) {
+                        this.inlineTop = this.panelId = null;
+                        trigger = null;
+                    } else {
+                        this.selectRoot(button, true);
+                    }
+                },
+                selectRoot: function (button, moveFocus) {
+                    this.inlineTop = button.id;
+                    var controlled = document.getElementById(button.getAttribute('aria-controls'));
+                    var category = controlled.querySelector('button[aria-controls]');
+                    this.showPanel(category || button, moveFocus);
+                },
+                toggleCategory: function (button) {
+                    if (this.panelId === button.getAttribute('aria-controls')) this.backToCategories();
+                    else this.showPanel(button, true);
+                },
+                showPanel: function (button, moveFocus) {
+                    var id = button.getAttribute('aria-controls');
+                    this.panelId = id;
+                    trigger = button;
+                    this.$nextTick(() => {
+                        if (this.panelId !== id || !this.$store.ui.menuOpen) return;
+                        this.$refs.detail.scrollTop = 0;
+                        if (moveFocus) CRA1Shared.UI.focus(this.$refs.backButton);
+                    });
+                },
+                backToCategories: function () {
+                    this.panelId = null;
+                    if (trigger && trigger.id === this.inlineTop) this.inlineTop = null;
+                    CRA1Shared.UI.focus(trigger);
+                    trigger = null;
+                },
+                onKeydown: function (event) {
+                    if (this.$store.ui.menuOpen && event.key === 'Escape' && this.panelId !== null) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        this.backToCategories();
+                        return;
+                    }
+                    modalKeydown.call(this, event);
+                },
+                startSwipe: function (event) {
+                    var point = event.touches[0];
+                    touch = event.touches.length === 1 ? { id: point.identifier, x: point.clientX, y: point.clientY } : null;
+                },
+                moveSwipe: function (event) {
+                    if (!touch) return;
+                    var point = event.touches[0];
+                    if (event.touches.length !== 1 || point.identifier !== touch.id) { touch = null; return; }
+                    var dx = Math.abs(point.clientX - touch.x), dy = Math.abs(point.clientY - touch.y);
+                    if (dy > 14 && dy > dx) touch = null;
+                },
+                endSwipe: function (event) {
+                    var start = touch, end = event.changedTouches[0];
+                    touch = null;
+                    if (!start || !end || end.identifier !== start.id || event.touches.length) return;
+                    var dx = end.clientX - start.x, dy = end.clientY - start.y;
+                    if (Math.abs(dx) < 52 || Math.abs(dy) > Math.abs(dx) * 0.55) return;
+                    if (this.panelId !== null && dx > 0) this.backToCategories();
+                    else if (this.panelId === null && dx < 0) this.$store.ui.closeMenu();
+                    else return;
+                    if (event.cancelable) event.preventDefault();
+                },
+                cancelSwipe: function () { touch = null; }
+            });
+        });
+    }, { once: true });
+</script>
+{/literal}
+<div id="cra1-mobile-navigation" x-data="mobileDirectory(mobileNavigation())" x-cloak x-show="$store.ui.menuOpen" class="fixed inset-0 z-[60] lg:hidden" @keydown.window="onKeydown($event)" :aria-hidden="!$store.ui.menuOpen">
+    <div x-show="$store.ui.menuOpen" class="x-fade absolute inset-0 bg-ink/40" @click="$store.ui.closeMenu()" aria-hidden="true"
+         x-transition:enter="x-enter-active" x-transition:enter-start="x-enter-start" x-transition:enter-end="x-enter-end"
+         x-transition:leave="x-leave-active" x-transition:leave-start="x-leave-start" x-transition:leave-end="x-leave-end"></div>
+    <aside x-ref="drawer" x-show="$store.ui.menuOpen" class="cra1-site-drawer cra1-mobile-directory absolute inset-y-0 left-0 flex flex-col shadow-2xl"
+           :class="{ 'has-detail': panelId !== null }" role="dialog" aria-modal="true" aria-labelledby="cra1-drawer-title"
+           @touchstart.passive="startSwipe($event)" @touchmove.passive="moveSwipe($event)" @touchend="endSwipe($event)" @touchcancel="cancelSwipe()"
+           x-transition:enter="transition duration-300 ease-drawer" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
+           x-transition:leave="transition duration-200 ease-out" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
+        <div class="cra1-drawer-head">
+            <span id="cra1-drawer-title">{:htmlspecialchars(cra1_content_value($data.cra1, 'header_copy.nav_title', '网站导航'))}</span>
+            <button x-ref="closeButton" type="button" @click="$store.ui.closeMenu()" class="cra1-drawer-close" aria-label="关闭网站菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+        </div>
+        <div class="cra1-directory-body">
+            <div class="cra1-directory-rail">
+                <div class="cra1-drawer-account" x-cloak x-show="$store.auth.checked">
+                    <template x-if="!$store.auth.loggedIn && !$store.auth.error"><div class="cra1-drawer-guest"><a href="/login.htm" @click.prevent="$store.auth.goToAuth('/login.htm')" class="btn btn-aurora w-full">登录 / 注册</a></div></template>
+                    <template x-if="$store.auth.error && !$store.auth.loggedIn"><div class="cra1-drawer-guest"><button type="button" class="btn btn-outline w-full" :disabled="$store.auth.checking" @click="$store.auth.check()" :title="$store.auth.error" x-text="$store.auth.checking ? '正在确认…' : '重试登录状态'"></button></div></template>
+                    <template x-if="$store.auth.loggedIn">
+                        <div class="cra1-drawer-member">
+                            <div class="cra1-drawer-identity-row">
+                                <span class="cra1-account__avatar cra1-drawer-avatar" :style="$store.auth.avatarStyle()" x-text="$store.auth.avatarText()" aria-hidden="true"></span>
+                                <div class="cra1-drawer-identity">
+                                    <span class="cra1-drawer-name" x-text="$store.auth.displayName()" :title="$store.auth.displayName()"></span>
+                                    <span class="cra1-drawer-id">账号 ID：<span x-text="$store.auth.accountId()"></span></span>
+                                </div>
+                            </div>
+                            <div class="cra1-drawer-balance"><span class="cra1-drawer-balance-label">可用余额</span><span class="cra1-drawer-balance-amount" x-text="$store.auth.credit()"></span></div>
+                            <div class="cra1-directory-account-actions">
+                                <a href="/home.htm" @click="$store.ui.closeMenu()" class="cra1-drawer-console-hit" data-cui-effects="none">
+                                    <span class="cra1-upanel__tag cra1-upanel__tag--console"><span class="cra1-upanel__tag-fog" :style="{ animationPlayState: $store.ui.menuOpen ? 'running' : 'paused' }" aria-hidden="true"></span><span class="cra1-upanel__tag-txt">{:htmlspecialchars(cra1_content_value($data.cra1, 'header_copy.menu_console', '控制台'))}</span></span>
+                                </a>
+                                <button type="button" @click="$store.auth.logout()" class="cra1-drawer-logout" aria-label="退出登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M21 12H9m7 5 5-5-5-5"></path></svg>退出</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                {php}
+                $directory = $data['header_nav'] ?? [];
+                if (!$directory && !cra1_content_explicit($data['cra1'], 'cloud_menu_text')) {
+                    $directory = cra1_resolve_menu("首页|/\n产品服务|/cart/goodsList.htm\n解决方案|/solution.html\n>全部方案|/solution.html\n>电商零售|/solution/ecommerce.html\n>金融科技|/solution/finance.html\n价格方案|/#pricing\n文档中心|/document.html\n合作伙伴|/partner/cps.html\n关于我们|/about.html\n联系我们|/contact.html", []);
+                }
+                $directory = cra1_mobile_directory($directory);
+                {/php}
+                <nav x-ref="navScroll" class="cra1-directory-menu cra1-directory-scroll" aria-label="主菜单">
+                    {foreach $directory.roots as $nav}
+                    {if $nav.controls !== '' }
+                    <button id="{$nav.id}" type="button" class="cra1-directory-row cra1-directory-root" aria-controls="{$nav.controls}"
+                            :aria-expanded="inlineTop === '{$nav.id}'" @click="toggleRoot($el)">{$nav.name}</button>
+                    {if !empty($nav.groups) }
+                    <ul id="{$nav.controls}" class="cra1-directory-children" x-cloak x-show="inlineTop === '{$nav.id}'">
+                        {foreach $nav.groups as $child}
+                        <li>
+                            {if !empty($child.controls) }
+                            <button type="button" class="cra1-directory-row" aria-controls="{$child.controls}"
+                                    :aria-expanded="panelId === '{$child.controls}'" @click="toggleCategory($el)">{$child.name}</button>
+                            {elseif $child.file_address !== '' /}
+                            <a class="cra1-directory-row" href="{$child.file_address|htmlspecialchars|raw}" {if $child.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$child.name}</a>
+                            {else /}<span class="cra1-directory-row">{$child.name}</span>{/if}
+                        </li>
+                        {/foreach}
+                    </ul>
+                    {/if}
+                    {elseif $nav.file_address !== '' /}
+                    <a class="cra1-directory-row cra1-directory-root" href="{$nav.file_address|htmlspecialchars|raw}" {if $nav.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$nav.name}</a>
+                    {else /}<span class="cra1-directory-row cra1-directory-root">{$nav.name}</span>{/if}
+                    {/foreach}
+                </nav>
+                <div class="cra1-drawer-footer">{:htmlspecialchars(cra1_content_value($data.cra1, 'hotline', '400-000-0000'))}</div>
+            </div>
+            <nav class="cra1-directory-detail cra1-directory-scroll" x-ref="detail" x-cloak x-show="panelId !== null" aria-label="下级菜单">
+                <div class="cra1-directory-context">
+                    <button x-ref="backButton" type="button" class="cra1-directory-back" @click="backToCategories()" aria-label="返回上一级菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>返回</button>
+                    {foreach $directory.contextLinks as $rootId => $links}
+                    {foreach $links as $link}
+                    <a x-cloak x-show="inlineTop === '{$rootId}'" href="{$link.file_address|htmlspecialchars|raw}" {if $link.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$link.name}</a>
+                    {/foreach}
+                    {/foreach}
+                </div>
+                {foreach $directory.panels as $id => $panel}
+                <section id="{$id}" aria-labelledby="{$id}-title" x-cloak x-show="panelId === '{$id}'">
+                    <h2 id="{$id}-title">
+                        {if $panel.heading.file_address !== '' }<a href="{$panel.heading.file_address|htmlspecialchars|raw}" {if $panel.heading.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$panel.heading.name}</a>
+                        {else /}{$panel.heading.name}{/if}
+                    </h2>
+                    <ul>
+                        {foreach $panel.entries as $entry}
+                        <li>{if $entry.file_address !== '' }<a class="cra1-directory-row" href="{$entry.file_address|htmlspecialchars|raw}" {if $entry.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$entry.name}</a>{else /}<span class="cra1-directory-row">{$entry.name}</span>{/if}</li>
+                        {/foreach}
+                    </ul>
+                </section>
+                {/foreach}
+            </nav>
+        </div>
+    </aside>
+</div>

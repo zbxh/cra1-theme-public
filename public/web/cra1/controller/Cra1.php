@@ -326,7 +326,7 @@ partner/agent|折扣阶梯|代理等级对应的折扣档位|||档|5
 partner/agent|专属支持|签约后配备的专属对接人|||人|1
 partner/agent|市场物料|可申请的市场物料类型|||类|8
 ',
-            'page_hero_rows_text' => 'about|关于智简魔方|了解站点配置的企业信息、资质荣誉与合作案例。||||
+            'page_hero_rows_text' => 'about|关于智简魔方|了解我们的企业信息、资质与合作案例。||||
 activities|最新活动|关注官网发布的产品活动与服务通知，活动规则以实际公告为准。||||
 announce-details|公告详情|查看公告正文、发布时间与相关附件。||||
 announce|官方公告|产品动态、系统通知与重要提醒，公告内容以实际发布信息为准。||||
@@ -344,7 +344,7 @@ domain_shop|域名商城|集中浏览常见域名后缀，按品牌、地域和�
 feedback|意见反馈|留下建议、问题或使用体验，帮助我们持续改进产品与服务。||||
 icp|ICP 备案办理|围绕网站备案主体、域名、接入和材料准备提供流程协助，审核结果与办理周期以主管部门要求为准。|查看备案服务|/cart/goodsList.htm|咨询备案流程|/contact.html
 model|企业云基础能力|以计算、网络、存储、安全和运维为基础，帮助企业按业务阶段搭建可管理、可扩展的云上环境。|查看云产品|/cart/goodsList.htm|咨询能力组合|/contact.html
-news-classify|新闻分类|按分类浏览新闻资讯，分类内容以接口返回数据为准。||||
+news-classify|新闻分类|选择感兴趣的分类，查看相关新闻。||||
 news-details|新闻详情|查看新闻正文、发布时间与相关附件。||||
 news|新闻资讯|关注企业动态、产品进展与行业资讯。||||
 recruit|人才招聘|关注云计算、基础设施与企业服务的伙伴，欢迎通过联系我们页面了解招聘信息。||||
@@ -1081,7 +1081,7 @@ trademark|查看服务|/cart/goodsList.htm
 trusteeship|查看产品|/cart/goodsList.htm',
             'copy_about_company_text' => 'title|企业信息
 title2|联系信息
-desc|以下信息来自站点的真实配置；未配置的字段不会被虚构展示。
+desc|了解我们的企业信息。
 txt4|企业联系信息
 l1|企业名称
 l2|联系电话
@@ -1131,13 +1131,13 @@ b1|提交咨询
 b2|提交中',
             'copy_core_form_text' => 'title|提交反馈
 title2|反馈已提交
-txt3|请提供准确的反馈类型和问题描述，联系方式可按需填写。
-txt4|暂无可用反馈类型
-txt5|感谢你的反馈，我们会尽快跟进处理。
-txt6|一句话概括你的反馈
-txt7|请描述具体问题或建议
-txt8|手机号 / 邮箱，方便我们回复你
-txt9|联系方式（选填）
+txt1|请提供准确的反馈类型和问题描述，联系方式可按需填写。
+txt2|当前暂不支持在线反馈。如需帮助，请联系客服。
+txt3|感谢你的反馈，我们会尽快跟进处理。
+txt4|一句话概括你的反馈
+txt5|请描述具体问题或建议
+txt6|手机号 / 邮箱，方便我们回复你
+contact_label|联系方式（选填）
 l1|反馈类型
 l2|请选择类型
 l3|标题
@@ -1407,6 +1407,11 @@ txt3|查看方案 →',
             'footer_copyright_text' => '',
             'show_footer_promise' => '1',
             'show_footer_menu' => '1',
+            'show_footer_contact' => '1',
+            'footer_contact_title' => '联系我们',
+            'footer_contact_name' => '',
+            'footer_contact_phone' => '',
+            'footer_contact_email' => '',
             'show_footer_cta' => '1',
             'footer_cta_text' => '查看产品|/cart/goodsList.htm
 咨询方案|/contact.html',

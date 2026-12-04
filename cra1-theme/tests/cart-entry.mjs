@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const source=fs.readFileSync(new URL('../source/legacy-assets/cart/20261012-cart-entry-v1/js/goods.js',import.meta.url),'utf8')
 const policy=fs.readFileSync(new URL('../source/legacy-assets/cart/20261012-cart-entry-v1/js/module-policy.js',import.meta.url),'utf8')
 const checks=[]
-async function run({params={},address='',cache='{"cart_change_product":1}',config={data:{status:200,data:{module:'idcsmart_common',content:'<div>fixture configuration</div>'}}},product={data:{status:404}},framed=false}={}){
+async function run({params={},address='',cache='{"cart_change_product":1}',config={data:{status:200,data:{module:'idcsmart_common',content:'<div>fixture configuration</div>'}}},product={data:{status:404}},framed=false,switcher={}}={}){
  const requests=[],errors=[],messages=[],loading={style:{}},root={style:{}},content={innerHTML:''};let instance
  const window={location:new URL(address||'https://fixture.invalid/cart/goods_embed.htm'),addEventListener(){},dispatchEvent(){},apiProductDetail:async()=>product,__CART_EMBED__:{fail:s=>errors.push(s),markReady:()=>messages.push('ready')}}
  window.history={state:{marker:'retained'},replaceState(state,title,value){assert.equal(state,this.state);window.location=new URL(value,window.location)}}
@@ -19,6 +19,7 @@ async function run({params={},address='',cache='{"cart_change_product":1}',confi
  Vue.prototype={}
  const jquery=()=>({html:s=>messages.push(s)});jquery.ajaxSetup=()=>{}
  const context={window,localStorage,Vue,document:{title:'',documentElement:{toggleAttribute(){}},getElementsByClassName:()=>[root],getElementById:()=>loading,querySelector:selector=>selector==='.config-box .content'?content:null},getUrlParams:()=>({...Object.fromEntries(new URLSearchParams(window.location.search)),...params}),asideMenu:{},topMenu:{},pagination:{},getOrederConfig:async p=>{requests.push(p);return config},apiProductDetail:window.apiProductDetail,productGroupSecond:async()=>({data:{data:{list:[]}}}),$:jquery,URLSearchParams,Event:class{},setInterval:()=>1,clearInterval(){}}
+ Object.assign(context,switcher)
  vm.runInNewContext(source,context);window.onload();await new Promise(resolve=>setTimeout(resolve,0));return{requests,errors,messages,instance,location:window.location}
 }
 for(const params of [{},{id:'0'},{id:'NaN'}]){
@@ -31,6 +32,21 @@ for(const page of ['goods','goods_iframe','goods_embed']){
 }
 const explicit=await run({address:'https://fixture.invalid/cart/goods_iframe.htm?id=5&product_id=4'});assert.equal(explicit.location.searchParams.get('id'),'5');assert.equal(explicit.requests[0].id,'5');checks.push('an explicit native id is not replaced by a link alias');
 const failed=await run({params:{id:'4'},config:{data:{status:403,msg:'provider private path /internal/fixture'}}});assert.equal(failed.errors[0],'商品配置暂不可用，请重试或选择其他商品。');assert.equal(failed.messages.length,0);checks.push('unavailable product has a safe error and never reads absent detail')
+const switcherProduct = {data:{status:200,data:{product:{id:4,module:'idcsmart_common',product_group_id_first:1}}}}
+const rejected = async () => { throw new Error('optional catalogue unavailable') }
+const groups = async () => ({data:{data:{list:[{id:2},{id:3}]}}})
+for (const [label, switcher, counts] of [
+ ['failed group lookup', {productGroupSecond:rejected}, []],
+ ['all group lists unavailable', {productGroupSecond:groups,productGoods:rejected}, [0,0]],
+ ['one group list unavailable', {productGroupSecond:groups,productGoods:async ({id}) => id === 3 ? rejected() : {data:{data:{list:[{id:4}]}}}}, [1,0]],
+]) {
+ const result = await run({address:'https://fixture.invalid/cart/goods.htm?id=4',product:switcherProduct,switcher})
+ assert.deepEqual(result.errors,[])
+ assert.ok(result.messages.includes('<div>fixture configuration</div>'))
+ assert.equal(result.instance.productInfo.id,4)
+ assert.deepEqual(Array.from(result.instance.secProductGroupList, group => group.goodsList.length),counts)
+ checks.push('loaded configuration and readable switcher groups survive ' + label)
+}
 const nativeContent='<div data-vendor="untouched">original module</div>'
 const legacyConfig={data:{status:200,data:{content:nativeContent}}}
 const legacyCloud=await run({params:{id:'4'},config:legacyConfig,product:{data:{status:200,data:{product:{id:4,module:'mf_cloud'}}}},framed:true})
@@ -90,6 +106,11 @@ checks.push('invalid product aliases do not become native module ids')
  productVM.loadingPrice=false;productVM.calcTotalPrice=0;poll();assert.equal(messages.at(-1).payload.availability,'ready');assert.equal(messages.at(-1).payload.price.calcText,'0.00');checks.push('a confirmed zero price remains a valid quote');
  productVM.cycleList=[];poll();assert.equal(messages.at(-1).payload.durations.length,0);assert.equal(messages.at(-1).payload.current,null);assert.equal(messages.at(-1).payload.price.calcText,'');checks.push('disappearing periods clear stale selection and price');
  productVM.cycleList=[{id:1,name:'每月'}];productVM.params.duration_id=999;poll();assert.equal(messages.at(-1).payload.availability,'loading');checks.push('an unavailable selected period cannot use a previous price');
+ body.scrollHeight=420;
+ [...timers.values()].find(t=>t.ms===1200).fn();
+ assert.equal(messages.at(-1).type,'config-resize');
+ assert.equal(messages.at(-1).height,420);
+ checks.push('closing a configuration field shrinks the embed below its previous viewport height');
 }
 {
  const messages=[],classes=new Set();let inspected=0;

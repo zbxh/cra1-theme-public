@@ -42,16 +42,18 @@ export function SecurityGroupPanel() {
     get('/security_group', { page, limit, keywords })
       .then((res) => {
         if (current !== requestId.current) return
-        const count = Number(res.data?.count) || 0
+        const rows = res.data?.list
+        if (!Array.isArray(rows)) throw new Error('暂时无法读取安全组列表。')
+        const count = Number(res.data.count) || rows.length
         const lastPage = Math.max(1, Math.ceil(count / limit))
         setTotal(count)
         if (page > lastPage) { ++requestId.current; setPage(lastPage); return }
-        setRows(res.data?.list || [])
+        setRows(rows)
       })
       .catch(() => {
         if (current !== requestId.current) return
         setTotal(0)
-        setError('页面错误，请刷新重试')
+        setError('暂时无法读取安全组列表。')
       })
       .finally(() => { if (current === requestId.current) setLoading(false) })
   }, [page, keywords])
@@ -156,7 +158,7 @@ export function SecurityGroupPanel() {
 
       <Card className="mt-4">
         <CardContent className="p-5">
-          {error ? <Alert tone="error">{error}</Alert> : <DataTable
+          {error ? <Alert tone="error">{error}<Button size="sm" variant="outline" className="ml-2" onClick={load}>重新加载安全组</Button></Alert> : <DataTable
             columns={columns}
             rows={rows}
             loading={loading}

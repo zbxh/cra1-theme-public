@@ -1,4 +1,5 @@
 import OperatePasswordDialog from '../ui/operate-password-dialog'
+import { useRead } from '../lib/use-read'
 import { Guard, useAccess } from '../ui/access'
 import { ipWhitelist } from '../compat'
 import { copyToClipboard } from '../shared'
@@ -54,9 +55,11 @@ const TABS = [
   { value: 'group', label: '安全组' },
 ]
 
+const sshPermission = action => 'addon\\idcsmart_ssh_key\\controller\\clientarea\\IndexController::' + action
+
 function TabbedSecurity({ defaultTab }) {
   const {can}=useAccess()
-  const rules={api:'Api::list',log:'Log::list'}
+  const rules={api:'Api::list',ssh:sshPermission('list'),log:'Log::list'}
   const caps=window.__CRA1_RUNTIME__?.features || {}
   const visibleTabs=TABS.filter(t=>(t.value!=='ssh'||caps.ssh) && (t.value!=='group'||caps.security_group) && (!rules[t.value]||can(rules[t.value])))
   const [tab, setTab] = usePageTab(defaultTab, visibleTabs.map((t) => t.value))
@@ -86,7 +89,7 @@ function TabbedSecurity({ defaultTab }) {
 
       {tab === 'overview' && <OverviewPanel onNavigateTab={setTab} />}
       {tab === 'api' && <Guard permission="Api::list"><ApiKeyPanel /></Guard>}
-      {tab === 'ssh' && caps.ssh && <SshPanel />}
+      {tab === 'ssh' && caps.ssh && can(sshPermission('list')) && <SshPanel />}
       {tab === 'log' && <Guard permission="Log::list"><LogPanel /></Guard>}
       {tab === 'group' && <SecurityGroupPanel />}
     </>
@@ -97,56 +100,62 @@ function TabbedSecurity({ defaultTab }) {
 /* 安全概览                                                                    */
 /* -------------------------------------------------------------------------- */
 
+async function readKeyCount(path) {
+  const { data } = await get(path)
+  const count = data?.count ?? (Array.isArray(data?.list) ? data.list.length : null)
+  if (count == null || !/^\d+$/.test(String(count)) || !Number.isSafeInteger(Number(count))) {
+    throw new Error('密钥数量暂时无法显示')
+  }
+  return Number(count)
+}
+
 function OverviewPanel({ onNavigateTab }) {
   const { can } = useAccess()
-  const sshAvailable = !!window.__CRA1_RUNTIME__?.features?.ssh
+  const sshAvailable = !!window.__CRA1_RUNTIME__?.features?.ssh && can(sshPermission('list'))
   const accountAvailable = can('Account::index')
-  const [state, setState] = useState(null)   // { hasOperate, hasPhone, hasEmail }
-  const [readError,setReadError]=useState('')
-  const [sshCount, setSshCount] = useState(null)
-  const [apiCount, setApiCount] = useState(null)
+  const apiAvailable = can('Api::list')
   const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    if (can('Account::index')) get('/account')
-      .then((res) => {
-        const a = res.data?.account || {}
-        setState({
-          hasOperate: Number(a.set_operate_password) === 1,
-          hasPhone: !!a.phone,
-          hasEmail: !!a.email,
-        })
-      })
-      .catch(e => setReadError(e.message))
-    if (sshAvailable) get('/ssh_key').then((r) => setSshCount((r.data?.list || []).length)).catch(e => { setSshCount(null); setReadError(e.message) })
-    if (can('Api::list')) get('/api').then((r) => setApiCount(r.data?.count ?? (r.data?.list || []).length)).catch(e => { setApiCount(null); setReadError(e.message) })
-  }, [])
-
-  const checks = state
-    ? [state.hasOperate, state.hasPhone, state.hasEmail, (sshCount || 0) > 0 || (apiCount || 0) > 0]
-    : []
-  const score = checks.filter(Boolean).length
-  const scoreKnown = !!state && (!sshAvailable || sshCount !== null) && (!can('Api::list') || apiCount !== null)
-
+  const account = useRead(async () => {
+    const data = (await get('/account')).data?.account
+    if (![0, 1, false, true, '0', '1'].includes(data?.set_operate_password) || !('phone' in data) || !('email' in data)) throw new Error('账户安全信息暂时无法显示')
+    return {hasOperate: Number(data.set_operate_password) === 1, hasPhone: !!data.phone, hasEmail: !!data.email}
+  }, [], accountAvailable)
+  const ssh = useRead(() => readKeyCount('/ssh_key'), [], sshAvailable)
+  const apiKeys = useRead(() => readKeyCount('/api'), [], apiAvailable)
+  const state = account.data, sshCount = ssh.data, apiCount = apiKeys.data
+  const sources = [
+    ...(accountAvailable ? [{ label: '账户绑定和操作密码', read: account }] : []),
+    ...(sshAvailable ? [{ label: 'SSH 密钥', read: ssh }] : []),
+    ...(apiAvailable ? [{ label: 'API 密钥', read: apiKeys }] : []),
+  ]
+  const keySources = sources.filter(source => source.read !== account)
+  const keyLabel = keySources.map(source => source.label).join(' / ')
+  const scoreKnown = sources.length > 0 && sources.every(source => source.read.data !== null)
+  const maxScore = (accountAvailable ? 3 : 0) + (keySources.length ? 1 : 0)
+  const score = [state?.hasOperate, state?.hasPhone, state?.hasEmail, sshCount > 0 || apiCount > 0].filter(Boolean).length
+  const healthy = score >= Math.ceil(maxScore * 0.75)
+  const accountPending = account.loading ? '正在加载…' : '暂时无法确认'
   /* 概览改为「横向指标条」（与财务中心同款）：一张卡并排评分+三项状态 */
   return (
     <>
-      {readError&&<Alert tone="error">页面错误，请刷新重试</Alert>}
+      {sources.filter(source => source.read.error).map(source => <Alert key={source.label} tone="warning">
+        {source.label}暂时无法显示。<Button variant="link" size="sm" onClick={source.read.retry}>重新加载{source.label}</Button>
+      </Alert>)}
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 p-5 xl:grid-cols-4">
           <div>
             <p className="text-[13px] text-muted-foreground">安全评分</p>
             <p className="mt-1 text-[22px] font-semibold tabular-nums leading-7 tracking-tight text-ink">
-              {scoreKnown ? `${score}/4` : '—'}
+              {scoreKnown ? `${score}/${maxScore}` : '—'}
             </p>
             <div className="mt-2 h-1.5 w-24 overflow-hidden rounded-xs bg-line/70" aria-hidden="true">
               <div
-                className={cn('h-full rounded-xs', score >= 3 ? 'bg-success' : 'bg-warning')}
-                style={{ width: `${scoreKnown ? (score / 4) * 100 : 0}%` }}
+                className={cn('h-full rounded-xs', healthy ? 'bg-success' : 'bg-warning')}
+                style={{ width: `${scoreKnown ? (score / maxScore) * 100 : 0}%` }}
               />
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              {!scoreKnown ? '安全状态暂未确认' : score >= 3 ? '安全状况良好' : '建议完善安全设置'}
+              {!maxScore ? '当前账号没有可查看的安全项' : !scoreKnown ? '安全状态暂未确认' : healthy ? '安全状况良好' : '建议完善安全设置'}
             </p>
           </div>
           {accountAvailable&&<MetricBlock label="操作密码" value={state ? (state.hasOperate ? '已设置' : '未设置') : '—'}
@@ -155,10 +164,9 @@ function OverviewPanel({ onNavigateTab }) {
           {accountAvailable&&<MetricBlock label="绑定方式" value={state ? `${[state.hasPhone, state.hasEmail].filter(Boolean).length}/2` : '—'}
                        sub="手机号与邮箱"
                        ok={!!(state && state.hasPhone && state.hasEmail)} />}
-          <MetricBlock label="密钥与 API"
-                       value={`${sshCount ?? '—'} / ${apiCount ?? '—'}`}
-                       sub="SSH 密钥 / API 密钥"
-                       ok={(sshCount || 0) + (apiCount || 0) > 0} />
+          {keySources.length > 0 && <MetricBlock label={keyLabel}
+                       value={keySources.map(source => source.read.data ?? '—').join(' / ')}
+                       sub="已创建的密钥数量" ok={sshCount > 0 || apiCount > 0} />}
         </CardContent>
       </Card>
 
@@ -180,7 +188,7 @@ function OverviewPanel({ onNavigateTab }) {
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium text-ink">操作密码</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  {state === null ? '加载中…'
+                  {state === null ? accountPending
                     : state.hasOperate ? '已设置，验证要求以当前操作的安全策略为准'
                     : '未设置，建议为敏感操作增加一道验证'}
                 </p>
@@ -203,19 +211,18 @@ function OverviewPanel({ onNavigateTab }) {
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium text-ink">绑定方式</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  手机号{state?.hasPhone ? '已绑定' : '未绑定'} · 邮箱{state?.hasEmail ? '已绑定' : '未绑定'}
-                  ，用于登录与账户找回
+                  {state ? `手机号${state.hasPhone ? '已绑定' : '未绑定'} · 邮箱${state.hasEmail ? '已绑定' : '未绑定'}，用于登录与账户找回` : accountPending}
                 </p>
               </div>
-              <Button
+              <Button permission="Account::updatePassword"
                 variant={state?.hasPhone && state?.hasEmail ? 'outline' : 'default'}
                 size="sm"
                 onClick={() => { window.location.href = '/account.htm?tab=security' }}
               >
-                {state?.hasPhone && state?.hasEmail ? '管理' : '去绑定'}
+                {!state || (state.hasPhone && state.hasEmail) ? '管理绑定方式' : '去绑定'}
               </Button>
             </li></Guard>
-            <li className="flex flex-wrap items-center gap-4 px-5 py-4">
+            {keySources.length > 0 && <li className="flex flex-wrap items-center gap-4 px-5 py-4">
               <span className={
                 'flex size-9 shrink-0 items-center justify-center rounded-lg ' +
                 ((sshCount || 0) + (apiCount || 0) > 0 ? 'bg-success/10 text-success' : 'bg-brand/8 text-brand')
@@ -223,9 +230,9 @@ function OverviewPanel({ onNavigateTab }) {
                 {((sshCount || 0) + (apiCount || 0) > 0 ? <Check className="size-4" /> : <KeyRound className="size-4" />)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-ink">SSH 密钥 / API 密钥</p>
+                <p className="text-[13px] font-medium text-ink">{keyLabel}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  已创建 {sshCount ?? 0} 个 SSH 密钥、{apiCount ?? 0} 个 API 密钥
+                  {keySources.map(({label, read}) => label + '：' + (read.data !== null ? read.data + ' 个' : read.loading ? '正在加载' : '暂时无法确认')).join(' · ')}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -236,7 +243,7 @@ function OverviewPanel({ onNavigateTab }) {
                   API
                 </Button>
               </div>
-            </li>
+            </li>}
             <Guard permission="Account::updatePassword"><li className="flex flex-wrap items-center gap-4 px-5 py-4">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/8 text-brand" aria-hidden="true">
                 <KeyRound className="size-4" />
@@ -245,13 +252,13 @@ function OverviewPanel({ onNavigateTab }) {
                 <p className="text-[13px] font-medium text-ink">登录密码</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">在「账户信息」中修改，修改后需重新登录</p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => { window.location.href = '/account.htm' }}>前往</Button>
+              <Button variant="outline" size="sm" onClick={() => { window.location.href = '/account.htm?tab=security' }}>前往</Button>
             </li></Guard>
           </ul>
         </CardContent>
       </Card>
 
-      <OperatePasswordDialog open={open} onClose={() => setOpen(false)} />
+      <OperatePasswordDialog open={open} onClose={saved => { setOpen(false); if (saved) account.retry() }} />
     </>
   )
 }
@@ -584,11 +591,11 @@ function SshPanel() {
     { key: 'actions', title: '操作', width: 96, align: 'right',
       render: (r) => (
         <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" aria-label="编辑"
+          <Button permission={sshPermission('update')} variant="ghost" size="sm" aria-label="编辑"
                   onClick={() => setEditing({ id: r.id, name: r.name, public_key: r.public_key })}>
             <Pencil className="size-3.5" />
           </Button>
-          <Button permission="Api::delete" variant="ghost" size="sm" className="text-danger hover:bg-danger/8"
+          <Button permission={sshPermission('delete')} variant="ghost" size="sm" className="text-danger hover:bg-danger/8"
                   aria-label="删除" onClick={() => setConfirmDel(r)}>
             <Trash2 className="size-3.5" />
           </Button>
@@ -606,7 +613,7 @@ function SshPanel() {
             loading={loading}
             error={error}
             onRetry={load}
-            actions={<Button size="sm" onClick={() => setEditing({ name: '', public_key: '' })}>
+            actions={<Button permission={sshPermission('create')} size="sm" onClick={() => setEditing({ name: '', public_key: '' })}>
               <Plus className="size-3.5" />添加密钥
             </Button>}
             empty={
@@ -614,7 +621,7 @@ function SshPanel() {
                 icon={Terminal}
                 title="还没有 SSH 密钥"
                 description="添加公钥后，开通服务器时即可选择使用，避免密码登录"
-                action={<Button size="sm" onClick={() => setEditing({ name: '', public_key: '' })}>
+                action={<Button permission={sshPermission('create')} size="sm" onClick={() => setEditing({ name: '', public_key: '' })}>
                   <Plus className="size-3.5" />添加密钥
                 </Button>}
               />

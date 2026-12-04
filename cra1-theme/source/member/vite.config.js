@@ -22,6 +22,8 @@ const input = Object.fromEntries(
 )
 
 if (process.env.CRA1_RELEASE_BUILD !== '1') throw new Error('Use cra1-theme/scripts/build.mjs with a new staging directory.')
+const previewEntry = process.env.CRA1_MEMBER_PREVIEW_ENTRY
+if (previewEntry && !Object.hasOwn(input, previewEntry)) throw new Error('Unknown member preview entry')
 
 export default defineConfig({
   base: './',
@@ -29,11 +31,19 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(process.cwd(), 'src') } },
   build: {
     outDir: process.env.CRA1_MEMBER_OUT_DIR || (() => { throw new Error('请指定 CRA1_MEMBER_OUT_DIR 到暂存目录'); })(),
-    emptyOutDir: true,
-    manifest: true,
+    emptyOutDir: !previewEntry,
+    manifest: !previewEntry,
+    // Opaque preview frames load classic scripts and inline CSS. Include lazy
+    // dialogs and their styles in the individual page without ESM preloads.
+    ...(previewEntry ? { modulePreload: false, cssCodeSplit: false } : {}),
     rollupOptions: {
-      input,
-      output: {
+      input: previewEntry ? input[previewEntry] : input,
+      output: previewEntry ? {
+        format: 'iife',
+        inlineDynamicImports: true,
+        entryFileNames: previewEntry + '.js',
+        assetFileNames: asset => asset.names.includes('style.css') ? previewEntry + '.css' : '[name]-[hash][extname]',
+      } : {
         // entry 固定名：PHP 模板直接引用，缓存失效靠 ?v=filemtime。
         // 共享 chunk 加 hash：chunk 的 import URL 不带 ?v=，若也用固定名，
         // 重建后浏览器会继续用旧 chunk（Nginx 对 js/css 缓存 12h），

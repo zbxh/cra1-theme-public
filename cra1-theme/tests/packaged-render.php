@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+use CRA1\Theme\Compatibility\ModulePresentation;
+
 // Render actual packaged templates with isolated data. Native libraries are read-only fixtures.
 $site=realpath($argv[1]??'');$native=realpath($argv[2]??'');
 if(!$site||!$native||$site===$native||!is_file($native.'/vendor/autoload.php'))throw new RuntimeException('Use an extracted candidate and an explicit native fixture root');
@@ -10,7 +12,8 @@ function parse_name($name,$type=0){return $name;}
 function view_tpl_replace($content,$data,$name=''){return $content;}
 function config($key){return '';}
 function hook($name){return [];}
-function configuration($key){$d=['website_name'=>'Fixture Site','enterprise_name'=>'Fixture','system_version'=>'10.7.4','web_theme'=>'cra1','lang_home'=>'zh-cn'];return is_array($key)?array_intersect_key($d,array_flip($key)):($d[$key]??'');}
+function configuration($key){$d=($GLOBALS['frameCartSettings']??[])+['website_name'=>'Fixture Site','enterprise_name'=>'Fixture','system_version'=>'10.7.4','web_theme'=>'cra1','lang_home'=>'zh-cn','home_no_login_pages'=>'/fixture-guest-page.htm'];return is_array($key)?array_intersect_key($d,array_flip($key)):($d[$key]??'');}
+function use_mobile(){return $GLOBALS['frameMobile']??false;}
 // Deliberately fail optional DB consumers instead of opening any system database.
 class NoFixtureDatabase {public static function __callStatic($method,$args){throw new RuntimeException('No database in template fixture');}}
 class_alias(NoFixtureDatabase::class,'think\\facade\\Db');
@@ -57,20 +60,49 @@ $headerData['cra1']['slides']=[['img'=>'/web/cra1/assets/img/banner/banner-hw-1.
 $header=packagedRender($headerBase.'/header.html',['data'=>$headerData,'title'=>'验收站点','keywords'=>'','description'=>''],$headerBase,'html');
 packagedCheck(strpos($header,'rel="preload" as="image" type="image/webp" href="/web/cra1/assets/img/banner/banner-hw-1.webp"')!==false,'CRA1-only home data preloads the existing WebP companion');
 $navigation = cra1_resolve_menu(implode("\n", [
-    'Open current|/#pricing', '> Pricing article|/document.html',
+    'Home|/', 'Open current|/#pricing', '> Pricing article|/document.html', '> 全部方案|/#pricing',
     'Open new|/news.html?a=1&b=2||1', '> News article|/about.html',
     'Blank group|', '> First page|/about.html',
     'Hash group|#', '> Second page|/contact.html',
+    'Catalog|/cart/goodsList.htm', '> Direct page|/about.html', '> Compute|/cart/goodsList.htm?fpg_id=1',
+    '>> Cloud category|/cart/goodsList.htm?fpg_id=1&spg_id=2||1', '>>> Model|/cart/goods.htm?id=4',
+    '>> Page group|#', '>>> Custom destination|/document.html||1',
+    '> Other group|#', '>> Other destination|/contact.html',
 ]), []);
 $renderedNav = packagedRender($headerBase.'/public/header.html', ['data'=>[
     'cra1'=>['header_support'=>[], 'header_copy'=>[]],
     'header_nav'=>$navigation,
 ]], $headerBase, 'html');
-packagedCheck(preg_match_all('~<a class="(?:nav-link cra1-nav-primary-link|cra1-drawer-top-link)" href="/#pricing"[^>]*>Open current</a>~', $renderedNav)===2, 'desktop and mobile primary labels preserve same-tab links and anchors');
-packagedCheck(substr_count($renderedNav, 'href="/news.html?a=1&amp;b=2" target="_blank" rel="noopener"')>=2, 'both navigation layouts escape the address and preserve new-tab targets');
-foreach (['Blank group', 'Hash group'] as $label) {
-    packagedCheck(!preg_match('~<a class="(?:nav-link cra1-nav-primary-link|cra1-drawer-top(?:-link)?)"[^>]*>'.preg_quote($label, '~').'</a>~', $renderedNav), 'placeholder primary link remains an expand-only group: '.$label);
+$navDoc = new DOMDocument();
+@$navDoc->loadHTML('<?xml encoding="UTF-8">'.$renderedNav);
+$navPath = new DOMXPath($navDoc);
+$desktop = '//nav[@aria-label="主导航"]';
+$mobile = '//*[@id="cra1-mobile-navigation"]';
+foreach ([$desktop, $mobile] as $layout) {
+    packagedCheck($navPath->query($layout.'//a[@href="/#pricing" and not(@target)]')->length > 0, 'navigation preserves same-tab anchors');
+    packagedCheck($navPath->query($layout.'//a[@href="/news.html?a=1&b=2" and @target="_blank" and @rel="noopener"]')->length > 0, 'navigation preserves configured new-tab destinations');
 }
+foreach (['Blank group', 'Hash group'] as $label) {
+    packagedCheck($navPath->query($mobile.'//button[normalize-space(.)="'.$label.'"]')->length === 1 && !$navPath->query($mobile.'//a[normalize-space(.)="'.$label.'"]')->length, 'a linkless parent only expands its menu: '.$label);
+}
+$rail = $mobile.'//nav[@aria-label="主菜单"]';
+$detail = $mobile.'//nav[@aria-label="下级菜单"]';
+$shallow = $detail.'/section[h2[normalize-space(.)="Open current"]]';
+$shallowTrigger = $navPath->query($rail.'/button[normalize-space(.)="Open current"]')->item(0);
+packagedCheck($shallowTrigger && $shallowTrigger->getAttribute('aria-controls') === $navPath->query($shallow)->item(0)->getAttribute('id'), 'shallow root controls its detail panel directly');
+packagedCheck($navPath->query($shallow.'/h2/a[@href="/#pricing"]')->length === 1 && $navPath->query($shallow.'//li')->length === 2, 'shallow parent destination is in the heading and its configured children are in the list');
+packagedCheck($navPath->query($shallow.'//li/a[normalize-space(.)="全部方案"]')->length === 1 && !$navPath->query($rail.'//a[normalize-space(.)="Pricing article"]')->length, 'shallow children keep their labels and only appear in the detail pane');
+$catalogTrigger = $navPath->query($rail.'/button[normalize-space(.)="Catalog"]')->item(0);
+$categories = $rail.'/ul[@id="'.$catalogTrigger->getAttribute('aria-controls').'"]';
+packagedCheck($navPath->query($categories.'/li[1]/a[normalize-space(.)="Direct page"]')->length === 1 && trim($navPath->query($categories.'//button')->item(0)->textContent) === 'Compute', 'a mixed branch preserves order and the first expandable group');
+$compute = $detail.'/section[h2[normalize-space(.)="Compute"]]';
+packagedCheck($navPath->query($compute.'/h2/a[@href="/cart/goodsList.htm?fpg_id=1"]')->length === 1 && $navPath->query($detail.'//a[@href="/cart/goodsList.htm"]')->length === 1, 'deep parent destinations remain available in the heading area');
+packagedCheck(!$navPath->query($mobile.'//li/a[starts-with(normalize-space(.),"查看全部")] | '.$rail.'//button//svg')->length, 'no generated view-all rows or decorated rail triggers');
+$third = $compute.'//li';
+packagedCheck($navPath->query($third.'/a[@href="/cart/goodsList.htm?fpg_id=1&spg_id=2" and @target="_blank"]')->length === 1, 'a mobile category opens its actual cart listing');
+packagedCheck(!$navPath->query($detail.'//li//svg | '.$detail.'//li//button | '.$mobile.'//a[@href="/cart/goods.htm?id=4"]')->length, 'mobile names have no expand control or fourth-level product list');
+packagedCheck($navPath->query($third.'/a[@href="/document.html" and @target="_blank"]')->length === 1, 'a linkless category preserves its custom destinations in the same mobile panel');
+packagedCheck($navPath->query($desktop.'//a[@href="/cart/goods.htm?id=4"]')->length === 1, 'the desktop fourth level keeps its product link');
 $websitePages=cra1_page_module_manifest();
 $websitePages['notifications']=['route'=>'/notifications.html'];
 foreach($websitePages as $key=>$page){
@@ -144,6 +176,38 @@ foreach(['pc','mobile'] as $device){
         $cart=IDCSMART_ROOT.'public/cart/template/'.$themes;$_SERVER['REQUEST_URI']='/cart/'.$name.'.htm'.($name==='goods'?'?standalone=1':'');
         $html=packagedRender($member.'/header.php',$vars,$member,'php').packagedRender($cart.'/'.$name.'.php',$vars,$cart,'php').packagedRender($member.'/footer.php',$vars,$member,'php');
         packagedCheck(strpos($html,'<html')!==false&&strpos($html,'</html>')!==false,'cart document '.$themes.'/'.$name);packagedAssets($html,'cart:'.$themes.'/'.$name);$pages[]='cart:'.$themes.'/'.$name;
+        if ($name === 'goods_iframe') {
+            $GLOBALS['frameMobile'] = strpos($themes, 'mobile/') === 0;
+            $GLOBALS['frameCartSettings'] = ['cart_theme'=>'cra1', 'cart_theme_mobile'=>'cra1'];
+            $append = [CRA1\Theme\Presentation\OfficialCart::class, 'adminOrderFrameAssets'];
+            $nativeFrame = ['cart_theme'=>'pc/default', 'view_html'=>'goods_iframe'];
+            $head = $append($nativeFrame)['head'] ?? '';
+            $asset = CRA1\Theme\Release\Assets::url('shared', 'admin-order-frame.js');
+            $tag = '<script referrerpolicy="no-referrer" src="'.$asset.'"></script>';
+            $frame = str_replace('</head>', $head.'</head>', $html);
+            packagedCheck($head === $tag && substr_count($frame, $tag) === 1 && strpos($frame, $tag) < strpos($frame, '<body'),
+                'native default order frame loads CRA1 before product mounting '.$themes);
+            packagedCheck(str_replace($tag, '', $frame) === $html,
+                'the order frame retains the entire selected V10 document '.$themes);
+            packagedCheck(is_file(IDCSMART_ROOT.'public'.parse_url($asset, PHP_URL_PATH)), 'order frame asset is in the install package');
+            packagedCheck($append(['cart_theme'=>$themes, 'view_html'=>'goods_iframe']) === ['head'=>$tag], 'native CRA1 frame receives the same adapter');
+            packagedCheck($append(['cart_theme'=>'mobile/other', 'view_html'=>'goods_iframe']) === [], 'other mobile order theme retains its document');
+            packagedCheck($append(['cart_theme'=>$themes, 'view_html'=>'goods_embed']) === [], 'storefront embed is independent');
+            $GLOBALS['frameCartSettings'] = ['cart_theme'=>'default', 'cart_theme_mobile'=>'default'];
+            packagedCheck($append($nativeFrame) === [], 'unrelated storefront cart keeps its stock order frame');
+            unset($GLOBALS['frameCartSettings'], $GLOBALS['frameMobile']);
+        }
+        if ($name === 'index_iframe') {
+            $policy = strpos($html, $manifest['asset_bases']['cart'].'/20261012-cart-entry-v1/js/module-policy.js');
+            $loader = strpos($html, $manifest['asset_bases']['cart'].'/20261012-cart-entry-v1/js/goods.js');
+            packagedCheck($policy !== false && $loader !== false && $policy < $loader,
+                'legacy cart entry loads the current module policy before the configuration loader '.$themes);
+            $_GET['embed'] = '1';
+            $embedded = packagedRender($cart.'/index_iframe.php', $vars, $cart, 'php');
+            unset($_GET['embed']);
+            packagedCheck(strpos($embedded, '/js/cart-controls.js') !== false && strpos($html, '/js/cart-controls.js') === false,
+                'legacy cart entry supplies integrated controls only for its embedded option '.$themes);
+        }
         if ($name==='goods') {
             packagedCheck(strpos($html,'/cart/template/pc/default/js/goods.js')!==false,'standalone cart uses the actual installed native loader '.$themes);
             packagedCheck(strpos($html,'/clientarea/template/pc/default/utils/request.js')!==false,'standalone cart uses the same native request client '.$themes);
@@ -152,17 +216,98 @@ foreach(['pc','mobile'] as $device){
             packagedCheck(strpos($html,'data-cra1-native-cart')!==false&&strpos($html,'__CRA1_RUNTIME__')!==false,'standalone cart supplies navigation context without changing native common data '.$themes);
             packagedCheck(strpos($html,$manifest['asset_bases']['native'].'/components/asideMenu/asideMenu.js')!==false&&strpos($html,$manifest['asset_bases']['native'].'/components/topMenu/topMenu.js')!==false,'standalone cart substitutes only the CRA1 navigation components '.$themes);
             packagedCheck(substr_count($html,'<aside-menu>')===1&&substr_count($html,'<top-menu ')===1,'native standalone cart has one original navigation shell '.$themes);
+            $_GET['product_id'] = '501';
+            $body = packagedRender($cart.'/goods.php',$vars,$cart,'php');
+            unset($_GET['product_id']);
+            packagedAssets($body,'independent cart body:'.$themes);
+            packagedCheck(strpos($body,'data-cra1-cart-description="501"')!==false
+                && substr_count($body,'/cart-description.js')===1 && substr_count($body,'/cart-description.css')===1,
+                'independent cart body supplies the description component without relying on the member header '.$themes);
             $mobile = $device === 'mobile';
-            $nativeDocument = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, true, 501);
-            packagedCheck($nativeDocument !== null && preg_match('~data-cra1-cart-categories="501"[^>]*></section><section\b[^>]*data-cra1-cart-description="501"[^>]*></section><div class="config-box">~', $nativeDocument) === 1,
-                'mobile classification slot stays outside official configuration '.$themes);
-            $official = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, false, 501);
-            packagedCheck($official !== null && strpos($official, 'data-cra1-cart-categories') === false, 'full official mode excludes theme classification '.$themes);
+            $disabled = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, ModulePresentation::SHELL, 501);
+            packagedCheck(strpos($disabled, 'class="cgs-trigger"') === false && strpos($disabled, 'class="cgs-list" href="/cart/goodsList.htm"') !== false,
+                'disabled native chooser retains the catalog action '.$themes);
+            $GLOBALS['frameCartSettings']['cart_change_product'] = 1;
+            $nativeDocument = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, ModulePresentation::SHELL, 501);
+            packagedCheck($nativeDocument !== null && substr_count($nativeDocument, 'data-cra1-product-switch="501"') === 1
+                && substr_count($nativeDocument, '/product-switcher.js') === 1 && substr_count($nativeDocument, '/product-switcher.css') === 1
+                && strpos($nativeDocument, 'data-cra1-product-switch=') < strpos($nativeDocument, 'data-cra1-cart-description=')
+                && preg_match('~data-cra1-cart-description="501"[^>]*></section><div class="config-box">~', $nativeDocument) === 1,
+                'product chooser stays outside official configuration and loads once '.$themes);
+            $groupHeading = CRA1\Theme\Presentation\OfficialCart::switcherHeading(['id'=>501,'groups'=>[
+                'first'=>['id'=>12,'name'=>'A & B'],'second'=>['id'=>13,'name'=>'<型号>']]]);
+            packagedCheck(strpos($groupHeading, 'data-first="12" data-second="13"') !== false
+                && strpos($groupHeading, 'href="/cart/goodsList.htm?fpg_id=12"') !== false
+                && strpos($groupHeading, 'href="/cart/goodsList.htm?fpg_id=12&amp;spg_id=13"') !== false
+                && strpos($groupHeading, 'A &amp; B') !== false && strpos($groupHeading, '&lt;型号&gt;') !== false
+                && substr_count($groupHeading,'class="cgs-trigger"') === 1, 'product toolbar escapes public group names '.$themes);
+            $targets = new ReflectionProperty(ModulePresentation::class, 'cartTargets');
+            $targets->setAccessible(true);
+            $targets->setValue(null, [502=>['id'=>502,'name'=>'选配样品','module'=>'mf_cloud','integrated'=>true,
+                'groups'=>['first'=>['id'=>12,'name'=>'分组一'],'second'=>['id'=>13,'name'=>'分组二']]]]);
+            $_GET['id']='502';
+            $integrated=packagedRender($cart.'/goods.php',$vars,$cart,'php');
+            packagedCheck(strpos($integrated,'data-cra1-product-switch="502" data-first="12" data-second="13"') !== false
+                && strpos($integrated,'<h1>{{ cartPageName }}</h1>') !== false && substr_count($integrated,'/product-switcher.js') === 1
+                && strpos($integrated,'data-switch-products') === false, 'integrated cart mounts one public chooser outside the iframe '.$themes);
+            $GLOBALS['frameCartSettings']['cart_change_product'] = 0;
+            $disabledIntegrated=packagedRender($cart.'/goods.php',$vars,$cart,'php');
+            packagedCheck(strpos($disabledIntegrated, 'class="cgs-trigger"') === false && strpos($disabledIntegrated, 'class="cgs-list"') !== false
+                && strpos($disabledIntegrated, 'href="/cart/goodsList.htm?fpg_id=12&amp;spg_id=13"') !== false
+                && strpos($disabledIntegrated, '<h1>{{ cartPageName }}</h1>') !== false, 'disabled integrated chooser retains the product title '.$themes);
+            unset($_GET['id']);
+            $GLOBALS['frameCartSettings']['cart_change_product'] = 1;
+            if (preg_match('~window\.__NO_LOGIN_PAGES__\s*=\s*([^;]*);~', $nativeDocument, $guestPages)) {
+                $expected = class_exists(\app\common\logic\ClientareaGuestPageLogic::class) ? ['/fixture-guest-page.htm'] : [];
+                packagedCheck(json_decode(trim($guestPages[1]), true) === $expected,
+                    'standalone cart supplies the guest-page JSON required by the installed header '.$themes);
+            }
+            if ($device === 'pc') {
+                $controllerData = $vars + ['home_no_login_pages_json'=>'["/controller-guest-page.htm"]'];
+                $nativeHeader = CRA1\Theme\Presentation\OfficialCart::render('header', $controllerData);
+                if (preg_match('~window\.__NO_LOGIN_PAGES__\s*=\s*([^;]*);~', $nativeHeader, $guestPages)) {
+                    packagedCheck(json_decode(trim($guestPages[1]), true) === ['/controller-guest-page.htm'],
+                        'the official header fragment preserves native controller guest-page JSON');
+                }
+            }
+            $official = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, ModulePresentation::OFFICIAL, 501);
+            packagedCheck($official !== null && strpos($official, 'data-cra1-product-switch') === false && strpos($official,'/product-switcher.js') === false, 'full official mode excludes theme classification '.$themes);
+            packagedCheck(strpos($official, 'data-cra1-cart-description') === false && strpos($official, '/cart-description.js') === false,
+                'full official mode excludes the theme description and its assets '.$themes);
             $_GET['embed'] = '1';
-            $embedded = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, true, 501);
+            $embedded = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, ModulePresentation::SHELL, 501);
             unset($_GET['embed']);
-            packagedCheck($embedded !== null && strpos($embedded, 'data-cra1-cart-categories') === false, 'embedded configuration excludes theme classification '.$themes);
-            if ($device === 'pc' && !empty($argv[3])) file_put_contents($argv[3], $nativeDocument);
+            packagedCheck($embedded !== null && strpos($embedded, 'data-cra1-product-switch') === false && strpos($embedded,'/product-switcher.js') === false, 'embedded configuration excludes theme classification '.$themes);
+            packagedCheck(strpos($embedded, 'data-cra1-cart-description') === false, 'embedded configuration excludes theme description '.$themes);
+            $styled = CRA1\Theme\Presentation\OfficialCart::cartDocument($vars, $mobile, ModulePresentation::STYLED, 501);
+            unset($GLOBALS['frameCartSettings']['cart_change_product']);
+            $extraStylesheet = '~<link rel="stylesheet" href="[^"]*/native-module-style\.css[^"<>]*">~';
+            packagedCheck(substr_count($styled, ' data-cra1-native-styled') === 1 && preg_match($extraStylesheet, $styled) === 1,
+                'themed module cart uses the scoped stylesheet '.$themes);
+            $withoutStyle = static function (string $document) use ($extraStylesheet): string {
+                return preg_replace($extraStylesheet, '', str_replace(' data-cra1-native-styled', '', $document));
+            };
+            packagedCheck($withoutStyle($styled) === $nativeDocument,
+                'themed cart adds only a scope and stylesheet to the existing shell '.$themes);
+            packagedCheck($withoutStyle($official) === $official, 'full official cart excludes the extra style '.$themes);
+            packagedAssets($styled, 'styled cart:'.$themes);
+
+            $nativePanel = CRA1\Theme\Presentation\OfficialCart::panelDocument($vars, $mobile, ModulePresentation::SHELL);
+            $styledPanel = CRA1\Theme\Presentation\OfficialCart::panelDocument($vars, $mobile, ModulePresentation::STYLED);
+            packagedCheck($styledPanel !== null && CRA1\Theme\Presentation\OfficialCart::panelMode() === ModulePresentation::STYLED
+                && substr_count($styledPanel, ' data-cra1-native-styled') === 1 && preg_match($extraStylesheet, $styledPanel) === 1,
+                'themed module panel uses the scoped stylesheet '.$themes);
+            packagedCheck($withoutStyle($styledPanel) === $nativePanel, 'themed panel retains the original template and module loader '.$themes);
+            $officialPanel = CRA1\Theme\Presentation\OfficialCart::panelDocument($vars, $mobile, ModulePresentation::OFFICIAL);
+            packagedCheck(strpos($officialPanel, 'native-cart-navigation') === false && $withoutStyle($officialPanel) === $officialPanel,
+                'full official module panel excludes theme assets '.$themes);
+            packagedAssets($styledPanel, 'styled panel:'.$themes);
+
+            if ($device === 'pc') {
+                if (!empty($argv[3])) file_put_contents($argv[3], $nativeDocument);
+                if (!empty($argv[4])) file_put_contents($argv[4], $styled);
+                if (!empty($argv[5])) file_put_contents($argv[5], $official);
+            }
         }
     }
 }

@@ -6,16 +6,18 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url),{chromium}=require(process.env.CRA1_PLAYWRIGHT_MODULE||'playwright')
 const root=path.resolve(new URL('../..',import.meta.url).pathname)
+const nativeRoot=process.env.CRA1_MODULE_DATA_NATIVE_ROOT||root
 const out=process.env.CRA1_MODULE_DATA_OUT,stage=process.env.CRA1_MODULE_DATA_STAGE,baseline=process.env.CRA1_MODULE_DATA_BASELINE
 if(!out)throw Error('Set CRA1_MODULE_DATA_OUT outside the public root')
 fs.mkdirSync(out,{recursive:true})
 const release=stage?JSON.parse(fs.readFileSync(path.join(stage,'release.json'))).release:''
 function source(regular,built){return path.join(baseline||stage||root,stage?built:regular)}
 const assets={
- '/vue.js':path.join(root,'public/clientarea/template/pc/default/js/common/vue.js'),
- '/jquery.js':path.join(root,'public/clientarea/template/pc/default/js/common/jquery.mini.js'),
+ '/vue.js':path.join(nativeRoot,'public/clientarea/template/pc/default/js/common/vue.js'),
+ '/jquery.js':path.join(nativeRoot,'public/clientarea/template/pc/default/js/common/jquery.mini.js'),
  '/policy.js':source('cra1-theme/source/legacy-assets/cart/20261012-cart-entry-v1/js/module-policy.js',`public/cart/template/pc/cra1/releases/${release}/20261012-cart-entry-v1/js/module-policy.js`),
  '/deps.js':source('public/clientarea/template/pc/cra1/js/module-deps.js',`public/clientarea/template/pc/cra1/releases/${release}/js/module-deps.js`),
+ '/headings.js':source('cra1-theme/source/legacy-assets/cart/20261012-icon-suite-v1/js/cart-headings.js',`public/cart/template/pc/cra1/releases/${release}/20261012-icon-suite-v1/js/cart-headings.js`),
  '/controls.js':source('cra1-theme/source/legacy-assets/cart/20261012-icon-suite-v1/js/cart-controls.js',`public/cart/template/pc/cra1/releases/${release}/20261012-icon-suite-v1/js/cart-controls.js`),
  '/cart.css':source('public/cra1-shared/theme-sources/cart/cart-theme.css',`public/cart/template/pc/cra1/releases/${release}/20261012-icon-suite-v1/css/cart-theme.css`),
  '/embed.css':source('public/cra1-shared/theme-sources/cart/goods_embed.css',`public/cart/template/pc/cra1/releases/${release}/20261011-titanium-v1/css/goods_embed.css`)
@@ -27,7 +29,7 @@ const server=http.createServer((req,res)=>{
  if(p==='/vendor.js'){res.setHeader('content-type','text/javascript');res.end(boot);return}
  if(p.includes('/components/vendorBadge/')){res.setHeader('content-type','text/javascript');res.end('var vendorBadge={template:"<span>"+vendorSettings.label+"</span>"};window.vendorDeclaration=vendorSettings.label');return}
  if(assets[p]){res.setHeader('content-type',p.endsWith('.css')?'text/css':'text/javascript');res.end(fs.readFileSync(assets[p]));return}
- res.setHeader('content-type','text/html; charset=utf-8');res.end('<!doctype html><html data-cra1-theme="cart"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host" class="goods cart-page cart-embed"></div><script src="/vue.js"></script><script src="/jquery.js"></script><script src="/deps.js"></script><script src="/policy.js"></script><script src="/controls.js"></script></html>')
+ res.setHeader('content-type','text/html; charset=utf-8');res.end('<!doctype html><html data-cra1-theme="cart"><meta name="viewport" content="width=device-width, initial-scale=1"><div id="host" class="goods cart-page cart-embed"></div><script src="/vue.js"></script><script src="/jquery.js"></script><script src="/deps.js"></script><script src="/policy.js"></script>'+(stage?'':'<script src="/headings.js"></script>')+'<script src="/controls.js"></script></html>')
 })
 await new Promise(r=>server.listen(0,'127.0.0.1',r))
 const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,args:['--no-sandbox']})
@@ -64,6 +66,41 @@ try{
    assert.equal(await page.evaluate(html=>CRA1CartControls.transform(html,'vendor_module'),html),html)
    assert.equal(await page.evaluate(html=>CRA1CartControls.transform(html),html),html)
    assert.equal(await page.evaluate(html=>CRA1CartControls.transform(html,'mf_cloud').includes('cra1-cart-images'),html),true)
+  })
+ })
+ for(const scenario of ['nested', 'rejected'])await run('cloud initial configuration '+scenario,async()=>{
+  await fresh('cra1','',async(page,errors)=>{
+   await page.evaluate(scenario=>{
+    const host=document.getElementById('host')
+    const html='<div class="template"><div class="main-card mf-cloud"><input aria-label="实例名称"></div></div>'
+    host.innerHTML=CRA1CartControls.transform(html, 'mf_cloud')
+    const reads=[]
+    const owner=new Vue({el:host.querySelector('.template'),methods:{
+     getConfig(){return new Promise((resolve,reject)=>reads.push({resolve,reject}))}
+    },mounted(){this.getConfig().catch(()=>{})}})
+    window.cloudFixture={reads,owner,ready:false}
+    CRA1CartControls.waitForInitialSetup(host).then(()=>{window.cloudFixture.ready=true})
+    if(scenario==='nested')owner.getConfig()
+   },scenario)
+   const input=page.getByRole('textbox',{name:'实例名称',includeHidden:true})
+   assert.equal(await page.locator('.mf-cloud input').isVisible(),false)
+   await page.evaluate(scenario=>{
+    const first=cloudFixture.reads[0]
+    if(scenario==='nested')first.resolve()
+    else first.reject(new Error('配置读取失败'))
+   },scenario)
+   if(scenario==='nested'){
+    assert.equal(await page.evaluate(()=>cloudFixture.ready),false)
+    await page.evaluate(()=>cloudFixture.reads[1].resolve())
+   }
+   await page.waitForFunction(()=>cloudFixture.ready)
+   await input.fill('示例名称')
+   await page.evaluate(()=>{cloudFixture.owner.getConfig();})
+   assert.equal(await input.isVisible(),true)
+   assert.equal(await input.inputValue(),'示例名称')
+   assert.equal(await page.evaluate(()=>cloudFixture.reads.length),scenario==='nested'?3:2)
+   await page.evaluate(()=>cloudFixture.reads.at(-1).resolve())
+   assert.deepEqual(errors,[])
   })
  })
  for(const width of [1440,768,390,320])await run('unknown module keeps native visibility/layout '+width,async()=>{

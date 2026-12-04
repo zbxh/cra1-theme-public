@@ -4,6 +4,7 @@ define('CRA1_THEME_BACKEND',dirname(__DIR__).'/backend');
 define('CRA1_THEME_PREVIEW_DISPLAY_ONLY',true);
 // Load the real rendering helpers without running V10's event callbacks.
 function add_hook($event,$callback):void{}
+function configuration($key){return $GLOBALS['fixtureSystem'][$key] ?? '';}
 require CRA1_THEME_BACKEND.'/bootstrap.php';
 require CRA1_THEME_ROOT.'/public/web/cra1/controller/Cra1.php';
 require CRA1_THEME_ROOT.'/public/web/cra1/controller/SeoRegistry.php';
@@ -21,6 +22,27 @@ function check($value,string $label):void{if(!$value)throw new RuntimeException(
 function theme_actor():array{return ['id'=>1];}
 $remove=function($p)use(&$remove){if(is_dir($p)){foreach(scandir($p)as$n)if($n!=='.'&&$n!=='..')$remove($p.'/'.$n);rmdir($p);}else unlink($p);};
 try{
+ $tools=cra1_parse_float_items(implode("\n",[
+    '电话|tel:4000000000|phone|1',
+    '>旧条目的孤立子项|/old',
+    '咨询||kefu||1',
+    '>售前|/contact.html|phone|||售前说明|/upload/sample.png|1',
+    '!>停用|/hidden',
+    '>>超出层级|/deep',
+    '>服务时间|||||工作日',
+    '!停用的父项|/hidden-parent|||1',
+    '>不可见子项|/hidden-child',
+    '只有隐藏子项|/fallback|link||1',
+    '!>暂未开放|/draft',
+    '空菜单||||1',
+    '关闭二级|https://example.test',
+    '>保留的草稿|/draft',
+ ]));
+ check(array_column($tools,'name')===['电话','咨询','只有隐藏子项','关闭二级'],'floating tools preserve legacy links and omit empty groups');
+ check(array_column($tools[1]['children'],'name')===['售前','服务时间'] && !$tools[0]['children'] && !$tools[2]['children'] && !$tools[3]['children'],'hidden, disabled and orphaned children stay out of the published menu');
+ check($tools[1]['children'][0]['avatar']==='/upload/sample.png' && $tools[1]['children'][0]['online'] && $tools[1]['children'][1]['url']==='' && $tools[3]['external'],'child images, optional presence and informational rows keep their own values');
+ $projection=cra1_browser_config(['_page_key'=>'about','float_enable'=>'0','float_items'=>$tools]);
+ check(!isset($projection['float_items']),'disabled floating tools stay out of the browser configuration');
  $file=$root.'/runtime/cra1_theme/config.json';
  $raw=['page_hero_rows_text'=>"404|原页首|原说明\n!404|隐藏页首|保留隐藏内容\ncloud|云页首|其他页面"];
  file_put_contents($file,json_encode($raw));
@@ -69,5 +91,27 @@ try{
  check(cra1_article_sidebar_content(['article_sidebar_enabled'=>'1','article_sidebar_html'=>'<p>&nbsp;<br></p>'])==='','blank markup does not create an empty module');
  $unsafe=cra1_article_sidebar_content(['article_sidebar_enabled'=>'1','article_sidebar_html'=>'<a href="/document.html"><span class="custom">打开</span></a>']);
  check(strpos($unsafe,'<span>打开</span>')!==false,'sidebar HTML applies the same attribute rules within links');
+ $GLOBALS['fixtureSystem']=['enterprise_name'=>'示例企业','enterprise_telephone'=>'400-000-0000',
+     'enterprise_mailbox'=>'service@example.test','enterprise_qrcode'=>'/example-qr.png'];
+ $footer=$store->editorGet('website','footer')['data'];
+ $contact=$footer['values']['site-footer'];
+ check($contact['show_footer_contact']==='1' && $contact['footer_contact_title']==='联系我们','legacy footer keeps its contact heading and visibility');
+ check($contact['footer_contact_name']==='示例企业' && $contact['footer_contact_phone']==='400-000-0000'
+     && $contact['footer_contact_email']==='service@example.test' && $contact['footer_qrcode_url']==='/example-qr.png','footer editor displays inherited V10 contact details');
+ $saved=$store->editorSave('website','footer',$footer['revisions'],['site-footer'=>[
+     'footer_contact_title'=>'技术支持','footer_contact_name'=>'支持团队','footer_contact_phone'=>'','footer_qrcode_url'=>'',
+ ]],'fixture');
+ check($saved['status']===200,'contact details can be saved in the footer editor');
+ $disk=json_decode(file_get_contents($file),true);
+ check(!array_key_exists('footer_contact_email',$disk) && $disk['page_hero_rows_text']===$raw['page_hero_rows_text'],'footer edit preserves inherited fields and unrelated settings');
+ $GLOBALS['fixtureSystem']['enterprise_mailbox']='updated@example.test';
+ $footer=$store->editorGet('website','footer')['data'];
+ $contact=$footer['values']['site-footer'];
+ check($contact['footer_contact_name']==='支持团队' && $contact['footer_contact_email']==='updated@example.test'
+     && $contact['footer_contact_phone']==='' && $contact['footer_qrcode_url']==='','fresh editor read preserves overrides and intentional clears while inherited values follow V10');
+ $off=$store->editorSave('website','footer',$footer['revisions'],['site-footer'=>['show_footer_contact'=>'0']],'fixture');
+ $on=$store->editorSave('website','footer',$off['data']['revisions'],['site-footer'=>['show_footer_contact'=>'1']],'fixture');
+ check($off['status']===200 && $off['data']['values']['site-footer']['show_footer_contact']==='0'
+     && $on['status']===200 && $on['data']['values']['site-footer']===$contact,'toggling the contact block preserves its saved content');
  echo json_encode(['status'=>'passed','checks'=>$checks,'production_writes'=>0],JSON_UNESCAPED_UNICODE).PHP_EOL;
 }finally{$remove($root);}

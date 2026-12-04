@@ -1,3 +1,137 @@
+/* Measure the rendered price panel. Detail rows stay mounted during a requote. */
+(function (Vue) {
+  'use strict';
+  if (!Vue || !Vue.directive) return;
+  const panels = new WeakMap();
+
+  function mount(panel) {
+    if (panel.tagName === 'DIALOG') return;
+    const owned = panel.matches('aside.cq-summary');
+    const desktop = window.matchMedia(owned ? '(min-width:1025px)' : '(min-width:768px)');
+    const toolbar = panel.closest('main')?.querySelector(':scope > .cq-page-toolbar, :scope > .cgs-heading');
+    let frame = 0, list = null, button = null, expanded = false, active = false;
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const size = window.ResizeObserver && new ResizeObserver(schedule);
+    const changes = new MutationObserver(schedule);
+
+    function clearList() {
+      if (!list) return;
+      list.removeAttribute('data-cra1-fee-view');
+      list.style.removeProperty('--cra1-fee-height');
+      list.removeAttribute('tabindex');
+      for (const row of list.querySelectorAll('[data-cra1-fee-hidden]')) row.removeAttribute('data-cra1-fee-hidden');
+    }
+    function measure() {
+      frame = 0;
+      if (!active || !panel.isConnected || !panel.getClientRects().length) return;
+      const inset = toolbar && getComputedStyle(toolbar).position === 'sticky'
+        ? Math.ceil((parseFloat(getComputedStyle(toolbar).top) || 0) + toolbar.getBoundingClientRect().height + 12) : null;
+      if (inset !== null) panel.style.setProperty('--cra1-quote-top', inset + 'px');
+      else panel.style.removeProperty('--cra1-quote-top');
+      const stickyTop = parseFloat(getComputedStyle(panel).top) || 0;
+      const bounds = panel.getBoundingClientRect();
+      const viewport = document.documentElement.clientHeight;
+      const stickyRoom = Math.max(1, viewport - stickyTop);
+      const room = Math.max(0, viewport - Math.max(stickyTop, bounds.top));
+      panel.style.setProperty('--cra1-quote-room', stickyRoom + 'px');
+
+      const next = panel.querySelector('[data-cra1-fee-list]');
+      if (next !== list) {
+        changes.disconnect();
+        clearList();
+        list = next;
+        expanded = false;
+        if (list) changes.observe(list, {childList:true, characterData:true, subtree:true});
+      }
+      button = panel.querySelector('[data-cra1-fee-toggle]');
+      // scrollHeight also measures a panel whose fixed controls alone exceed the viewport.
+      const panelHeight = Math.max(bounds.height, panel.scrollHeight + bounds.height - panel.clientHeight);
+      const listHeight = list ? list.getBoundingClientRect().height : 0;
+      const toggleHeight = button && !button.hidden ? button.offsetHeight : 0;
+      const fixed = panelHeight - listHeight - toggleHeight;
+      const rows = list ? Array.from(list.children) : [];
+      const full = list ? Math.max(listHeight, list.scrollHeight + list.offsetHeight - list.clientHeight) : 0;
+      const overflow = !!button && rows.length > 0 && fixed + full > room + 1;
+      if (button) button.hidden = !overflow;
+      if (!overflow) {
+        expanded = false;
+        clearList();
+        panel.toggleAttribute('data-cra1-short-rail', fixed + full > stickyRoom + 1);
+        return;
+      }
+
+      const remaining = Math.max(0, room - fixed - button.offsetHeight);
+      // On very short screens the controls may themselves need scrolling. Use
+      // one scroll area there, so keyboard users can reach both fees and checkout.
+      const style = getComputedStyle(list);
+      const minimum = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + list.offsetHeight - list.clientHeight;
+      const shortRail = fixed + button.offsetHeight + Math.max(minimum, expanded ? Math.min(full, 84) : 0) > stickyRoom;
+      panel.toggleAttribute('data-cra1-short-rail', shortRail);
+      const top = list.getBoundingClientRect().top - list.scrollTop;
+      const ends = rows.map(row => row.getBoundingClientRect().bottom - top);
+      const visible = expanded ? rows.length : ends.filter(end => end <= remaining + 0.5).length;
+      const height = expanded ? (shortRail ? full : Math.max(Math.min(full, 84), remaining)) : (visible ? ends[visible-1] : 0);
+      list.style.setProperty('--cra1-fee-height', (expanded ? Math.floor(height) : Math.ceil(height)) + 'px');
+      list.dataset.cra1FeeView = expanded ? 'open' : 'preview';
+      if (expanded && height < full) list.tabIndex = 0;
+      else list.removeAttribute('tabindex');
+      rows.forEach((row, index) => row.toggleAttribute('data-cra1-fee-hidden', index >= visible));
+      const label = expanded ? '收起明细' : '查看全部 ' + rows.length + ' 项';
+      if (button.textContent !== label) button.textContent = label;
+      button.setAttribute('aria-expanded', String(expanded));
+    }
+    function toggle(event) {
+      if (button && event.target.closest('[data-cra1-fee-toggle]') === button) {
+        expanded = !expanded;
+        if (list) list.scrollTop = 0;
+        schedule();
+      }
+    }
+    function stop() {
+      if (!active) return;
+      active = false;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      size?.disconnect();
+      changes.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      panel.removeEventListener('click', toggle);
+      clearList();
+      if (button) button.hidden = true;
+      list = button = null;
+      expanded = false;
+      panel.removeAttribute('data-cra1-fit-quote');
+      panel.removeAttribute('data-cra1-short-rail');
+      panel.style.removeProperty('--cra1-quote-top');
+      panel.style.removeProperty('--cra1-quote-room');
+    }
+    function resizeMode() {
+      if (!desktop.matches) { stop(); return; }
+      active = true;
+      panel.setAttribute('data-cra1-fit-quote', '');
+      size?.observe(panel);
+      if (toolbar) size?.observe(toolbar);
+      window.addEventListener('scroll', schedule, {passive:true});
+      window.addEventListener('resize', schedule);
+      panel.addEventListener('click', toggle);
+      schedule();
+    }
+    desktop.addListener(resizeMode);
+    resizeMode();
+    panels.set(panel, {
+      update() { if (active) schedule(); },
+      dispose() { desktop.removeListener(resizeMode); stop(); }
+    });
+  }
+
+  Vue.directive('cra1-quote-fit', {
+    inserted: mount,
+    componentUpdated(panel) { panels.get(panel)?.update(); },
+    unbind(panel) { panels.get(panel)?.dispose(); panels.delete(panel); }
+  });
+})(window.Vue);
+
 (function (window, undefined) {
   function decodeDomainImport(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -14,6 +148,31 @@
   function isSellable(item) {
     return !(Number(item.stock_control) === 1 && item.qty <= 0);
   }
+  function quoteCents(amount) {
+    const text = String(amount ?? '').replace(/,/g, '');
+    const cents = Math.round(Number(text) * 100);
+    return /^\d+(?:\.\d{1,2})?$/.test(text) && Number.isSafeInteger(cents) ? cents : null;
+  }
+  function sameQuoteRecord(left, right) {
+    const keys = Object.keys(right);
+    return left && Object.keys(left).length === keys.length && keys.every(key => left[key] === right[key]);
+  }
+  function quoteDetails(previous, incoming) {
+    const byKey = new Map(previous.map(row => [row.key, row]));
+    const counts = new Map();
+    const next = [];
+    for (const item of incoming) {
+      if (!item || !(item.name || item.value)) continue;
+      const name = String(item.name || '');
+      const occurrence = counts.get(name) || 0;
+      counts.set(name, occurrence + 1);
+      const key = JSON.stringify([name, occurrence]);
+      const row = { key, name, value: String(item.value ?? ''), price: String(item.price ?? '') };
+      const prior = byKey.get(key);
+      next.push(sameQuoteRecord(prior, row) ? prior : row);
+    }
+    return next.length === previous.length && next.every((row, i) => row === previous[i]) ? previous : next;
+  }
   function catalogPriceAmount(item) {
     if (item.pay_type === "free") return "0.00";
     const discount = item.price_discounted;
@@ -27,6 +186,57 @@
     // free products and real discounts down to zero.
     return Number(price) > 0 || Number(item.price) > 0 || !(item.module || item.res_module);
   }
+  // The native total on some V10 versions is limited or offset by the current page.
+  // Locate its last page through the same filtered product API, without fetching the entire group.
+  async function visibleCatalogTotal(params, known, isCurrent) {
+    const size = params.limit;
+    let full = params.page, empty = null;
+    const hint = Math.ceil(Number(known.count) / size);
+    let probe = Number.isSafeInteger(hint) && hint > full && hint <= 2147483647 ? hint : full + 1;
+    const signatures = new Set([known.list.map(item => item.id).join(",")]);
+    while (isCurrent()) {
+      const result = await productGoods({ ...params, page: probe });
+      if (!isCurrent()) return null;
+      const rows = result.data?.data?.list;
+      if (!Array.isArray(rows) || rows.length > size) throw new Error("Invalid catalogue page");
+      if (rows.length) {
+        const signature = rows.map(item => item.id).join(",");
+        if (signatures.has(signature)) throw new Error("Catalogue pages repeat");
+        signatures.add(signature);
+        if (rows.length < size) return (probe - 1) * size + rows.length;
+        full = probe;
+      } else {
+        empty = probe;
+      }
+      if (empty === full + 1) return full * size;
+      probe = empty === null ? Math.min(full * 2, 2147483647) : full + Math.floor((empty - full) / 2);
+      if (probe <= full) throw new Error("Catalogue page limit reached");
+    }
+    return null;
+  }
+
+  const catalogPager = {
+    template: "#cra1-catalog-pager",
+    props: { page: Number, pages: Number, busy: Boolean, countError: Boolean },
+    data() { return { jump: "" }; },
+    computed: {
+      numbers() {
+        const start = Math.max(1, Math.min(this.page - 1, this.pages - 2));
+        return Array.from({ length: Math.min(3, this.pages) }, (_, index) => start + index);
+      },
+    },
+    watch: { page() { this.jump = ""; }, pages() { this.jump = ""; } },
+    methods: {
+      submit() {
+        const target = Number(this.jump);
+        if (Number.isInteger(target) && target >= 1 && target <= this.pages) {
+          this.$emit("choose", target);
+          this.jump = "";
+        }
+      },
+    },
+  };
+
   const catalogCard = {
     template: "#cra1-catalog-card",
     props: {
@@ -34,54 +244,116 @@
       sections: { type: Array, required: true },
       currency: { type: Object, required: true },
       selected: Boolean,
-      summary: Boolean,
-      expanded: Boolean,
-    },
-    data() {
-      return { descriptionExpanded: false, descriptionOverflow: false };
+      configureHref: String,
     },
     computed: {
       sellable() { return isSellable(this.item); },
+      showStock() {
+        return this.sections.includes("stock") && Number(this.item.stock_control) === 1
+          && this.item.qty != null && this.item.qty !== "";
+      },
       priceKnown() { return catalogPriceKnown(this.item); },
       priceAmount() { return catalogPriceAmount(this.item); },
-    },
-    watch: {
-      "item.id"() { this.descriptionExpanded = false; },
-    },
-    mounted() {
-      this.measureDescription();
-      if (typeof ResizeObserver === "function") {
-        this.descriptionObserver = new ResizeObserver(this.measureDescription);
-        this.descriptionObserver.observe(this.$el);
-      }
-    },
-    updated() { this.measureDescription(); },
-    beforeDestroy() { this.descriptionObserver?.disconnect(); },
-    methods: {
-      measureDescription() {
-        const description = this.$el.querySelector(".cl-card-desc-inner");
-        if (!description || !description.clientHeight || this.descriptionExpanded) return;
-        this.descriptionOverflow = description.scrollHeight > description.clientHeight + 1;
+      displaySections() {
+        const blocks = this.sections.filter(key => key !== "stock");
+        if (!blocks.includes("price")) blocks.push("configure");
+        return blocks;
       },
     },
   };
+  function measurePhoneDock(el) {
+    const height = el.offsetHeight;
+    if (height) el.ownerDocument.documentElement.style.setProperty("--cq-phone-dock-height", height + "px");
+  }
+  // The catalog API has already been parsed. Keep these one-use reads for the
+  // root Vue instance while the browser parses the template and shell scripts.
+  const initialGroups = new Map();
+  if (document.currentScript?.hasAttribute('data-cra1-catalog-entry') && !window.__THEME_PREVIEW__ && window.Axios
+      && typeof productGroupFirst === 'function' && typeof productGroupSecond === 'function') {
+    const capture = (key, load) => {
+      const task = load();
+      task.catch(() => {});
+      initialGroups.set(key, task);
+    };
+    capture('first', () => productGroupFirst());
+    const hint = new URLSearchParams(window.location.search).get('fpg_id');
+    if (/^[1-9][0-9]*$/.test(hint || '')) capture(Number(hint), () => productGroupSecond(Number(hint)));
+  }
+  function initialGroupRead(key, load) {
+    const task = initialGroups.get(key);
+    initialGroups.delete(key);
+    return task || load();
+  }
   function mountCart() {
-    const template = document.querySelector(".cart-page--flat");
+    const template = document.querySelector(".cart-page--flat") || document.querySelector("[data-cra1-config-product]");
     if (!template || template.__vue__) return;
+    const productPage = !!template.dataset?.cra1ConfigProduct;
+    const grid = template.dataset?.catalogGrid;
+    const initialGrid = grid ? JSON.parse(grid) : null;
     Vue.prototype.lang = window.lang;
     new Vue({
+      directives: {
+        phoneDockSize: {
+          inserted(el) {
+            measurePhoneDock(el);
+            if (typeof ResizeObserver === "function") {
+              el.__phoneDockObserver = new ResizeObserver(() => measurePhoneDock(el));
+              el.__phoneDockObserver.observe(el, { box: "border-box" });
+            }
+          },
+          componentUpdated(el) {
+            if (!el.__phoneDockObserver) measurePhoneDock(el);
+          },
+          unbind(el) {
+            el.__phoneDockObserver?.disconnect();
+            el.ownerDocument.documentElement.style.removeProperty("--cq-phone-dock-height");
+          },
+        },
+        cartDescription: {
+          inserted(el, binding, vnode) {
+            const page = vnode.context;
+            el.__cartDescription = window.CRA1Shared?.CartDescription?.mount(el, binding.arg, mode => {
+              if (binding.arg === "catalog") page.topDescriptionMode = mode;
+              if (binding.arg === "group") page.groupDescriptionMode = mode;
+            });
+            el.__cartDescription?.select(binding.value);
+          },
+          update(el, binding) {
+            if (binding.value !== binding.oldValue) el.__cartDescription?.select(binding.value);
+          },
+          unbind(el) {
+            el.__cartDescription?.stop();
+            delete el.__cartDescription;
+          },
+        },
+      },
       components: {
         asideMenu,
         topMenu,
-        scrollText,
-        discountCode,
-        eventCode,
-        "cra1-catalog-card": catalogCard,
+        ...(productPage ? {} : { scrollText, discountCode, eventCode, "cra1-catalog-card": catalogCard, "cra1-catalog-pager": catalogPager }),
+      },
+      beforeCreate() {
+        // Keep the plugin's live link and handlers outside Vue's template compilation.
+        this.__stockEntry = template.querySelector("#cr-stock-subscribe-entry");
+        this.__stockEntry?.remove();
       },
       created() {
+        this.__cartPopSequence = 0;
+        if (productPage) {
+          this.urlProductId = Number(template.dataset.cra1ConfigProduct);
+          this.initializeProductEntry();
+          this.beginConfiguration({ id: this.urlProductId, name: template.dataset.name, module: template.dataset.module });
+          window.__CRA1_CART_SNAPSHOT_PROMISE__?.then(snapshot => {
+            if (!this._isDestroyed && snapshot?.content?.goodslist?.copy?.tabs_title) {
+              this.railTabsTitle = snapshot.content.goodslist.copy.tabs_title;
+            }
+          });
+          return;
+        }
+        if (!window.__THEME_PREVIEW__) this.recordCartEntry("replace", window.location.href);
         window.addEventListener("scroll", this.scrollBottom);
         // 监听 页面点击事件 用于关闭 isShowSuffixBox
-        document.addEventListener("click", (e) => {
+        this.__closeSuffix = (e) => {
           const classNameArr = [
             "suffix-list",
             "suffix-box",
@@ -92,26 +364,25 @@
           if (!classNameArr.includes(e.target.className)) {
             this.isShowSuffixBox = false;
           }
-        });
+        };
+        document.addEventListener("click", this.__closeSuffix);
 
         this.getCommonData();
-        this.getCarList();
         // 购物车主题后台文案（cra1admin cart 配置域公开快照；拉取失败走多语言默认）
         if (window.__CRA1_CART_SNAPSHOT_PROMISE__) {
-          window.__CRA1_CART_SNAPSHOT_PROMISE__.then((snap) => {
+          // Category requests may start immediately. Only pagination needs the grid settings.
+          const settings = window.__CRA1_CART_SNAPSHOT_PROMISE__.catch(() => null).then(snap => {
             const gl = snap?.content?.goodslist;
-            if (gl) {
-            // v2 嵌套结构
+            if (!gl || this._isDestroyed) return;
             const copy = gl.copy || {};
             if (copy.title) this.pageTitle = copy.title;
             if (copy.subtitle) this.pageSubtitle = copy.subtitle;
             if (Object.prototype.hasOwnProperty.call(copy, 'card_title')) this.cardTitle = copy.card_title;
             if (copy.tabs_title) this.railTabsTitle = copy.tabs_title;
             if (copy.show_desc === false) this.showGroupDesc = false;
-            // 受控网格（列数/每批行数）与卡片展示规则
-            if (gl.grid && typeof gl.grid === "object") this.gridConf = gl.grid;
+            if (gl.grid && typeof gl.grid === "object") this.gridConf = { ...initialGrid, ...gl.grid };
             if (Array.isArray(gl.card_sections)) {
-              const enabled = gl.card_sections.filter((s) => s && s.enabled !== false).map((s) => s.key);
+              const enabled = gl.card_sections.filter(s => s && s.enabled !== false).map(s => s.key);
               this.cardSections = enabled;
             }
             if (gl.config_panel && typeof gl.config_panel === "object") {
@@ -119,7 +390,9 @@
               if (!this.selectedProductId) this.configOpen = gl.config_panel.default_open !== false;
             }
             this.defaultProductId = Number(gl.default_selection?.product_id) || 0;
-            }
+          });
+          settings.then(() => {
+            if (this._isDestroyed) return;
             this.cartConfigReady = true;
             if (!this.goodSLoading && !this.selectedProductId) this.applyDefaultSelection(this.goodsList);
           });
@@ -131,14 +404,15 @@
         this.initializeProductEntry();
         this.host_id = this.getQuery("host_id") * 1;
         this.domainInput = this.getQuery("domain") || "";
+        this.initData();
       },
       mounted() {
-        const description = this.$el.querySelector("[data-cra1-cart-list-description]");
-        if (description) {
-          this.__cartDescription = window.CRA1Shared?.CartDescription?.mount(description, mode => {
-            this.topDescriptionMode = mode;
-          });
-          this.refreshTopDescription();
+        this.$watch("cartDocumentTitle", title => { document.title = title; }, { immediate: true });
+        this.placeStockEntry();
+        const stockHook = document.querySelector("script[data-stock-cart][data-member-url]");
+        if (stockHook && !this.__stockEntry) {
+          stockHook.addEventListener("load", this.placeStockEntry, { once: true });
+          this.$once("hook:beforeDestroy", () => stockHook.removeEventListener("load", this.placeStockEntry));
         }
         // 融合页：消息桥 / 历史状态 / 视口监听
         this.__embedHandler = (e) => this.handleEmbedMessage(e);
@@ -149,10 +423,14 @@
           if (e.key === "cartNum") this.refreshTopCart();
         };
         window.addEventListener("message", this.__embedHandler);
-        window.addEventListener("popstate", this.__popHandler);
+        if (!productPage) window.addEventListener("popstate", this.__popHandler);
         window.addEventListener("resize", this.__viewportHandler);
         window.addEventListener("storage", this.__cartStorageHandler);
         this.$data.__viewportW = window.innerWidth;
+        this.$el.hidden = false;
+        const startup = document.getElementById("cra1-cart-startup");
+        if (startup) startup.hidden = true;
+        if (productPage) return;
         let addons = [];
         try {
           const value = JSON.parse(document.documentElement.getAttribute("addons_js") || "[]");
@@ -167,15 +445,9 @@
         this.hasDiscount = arr.includes("PromoCode");
         // 是否开启用户等级
         this.isShowLevel = arr.includes("IdcsmartClientLevel");
-        this.initData();
-        this.$el.hidden = false;
-        const startup = document.getElementById("cra1-cart-startup");
-        if (startup) startup.hidden = true;
-      },
-      updated() {
-        this.syncDockPadding();
       },
       destroyed() {
+        document.removeEventListener("click", this.__closeSuffix);
         window.removeEventListener("scroll", this.scrollBottom);
         window.removeEventListener("message", this.__embedHandler);
         window.removeEventListener("popstate", this.__popHandler);
@@ -186,6 +458,8 @@
       data() {
         return {
           __viewportW: window.innerWidth,
+          standaloneProductPage: productPage,
+          catalogSwitcherReady: false,
           isShowView: false,
           // 购物车主题后台文案（快照合并；空 = 多语言默认）
           pageTitle: "",
@@ -198,6 +472,7 @@
           navSecondLabel: "",  // v10 二级导航名称
           selectedProductId: 0,
           selectedProduct: null,
+          featuredCatalogItem: null,
           nativeProductIds: [], // The config response can contradict the catalog module hint.
           entryProductId: 0, // URL 配置及购物车编辑数据只属于进入时的商品
           entryCartEdit: false,
@@ -205,27 +480,35 @@
           moduleSelectionRequestId: 0,
           configErrorText: "",
           embedNonce: "",
+          embedDirty: false,
           embedSeq: 0,         // 每次创建 iframe 自增，校验迟到消息
           frameHeight: 320,
           // ---- 价格计算器（v6）：桥接状态与数据 ----
-          railTitle: "价格计算器",
-          railState: "idle",
-        dockDetailOpen: false,
-        couponOpen: false,   // idle | bridged | fallback
+          railState: "idle", // idle | bridged | fallback
+          quoteOpen: false,
+          quoteSheet: "fees",
+          railHasQuote: false,
+          phoneQtyDraft: null,
+          railBillingType: "",
+          railEditSequence: null,
           railLoading: false,
           railSubmission: null,
           railAvailability: "loading",
+          railConfigStatus: "",
           railDurationRequired: true,
           railDurations: [],
           railDurationId: 0,
           railQty: { allow: false, min: 1, max: 999, cur: 1 },
           railPrice: { currency: "", suffix: "", calcText: "", originText: "", hasDiscount: false },
+          railDifference: '',
+          railChangedRows: [],
           railPreview: [], // 当前配置明细（桥接 preview）
           railCoupon: "",
           railCouponApplied: "",
           railCouponBusy: false,
+          phoneCouponMessage: "",
           railFallbackText: "",
-          gridConf: null,      // 快照 v2：{desktop_columns, tablet_columns, mobile_columns, rows_per_load, desc_max_lines}
+          gridConf: initialGrid,
           cardSections: null, // 快照 v2：卡片展示区块（顺序+显隐）
           cartConfigReady: !window.__CRA1_CART_SNAPSHOT_PROMISE__,
           defaultProductId: 0,
@@ -235,11 +518,12 @@
           productLinkNotice: "",
           productLinkRetry: false,
           selectionConfirmPending: false,
-          cartPickerKind: "model",
+          cartPickerKind: "first",
           cartPickerOpen: false,
           searchValue: "", // 搜索内容
           searchLoading: false,
           topDescriptionMode: "none",
+          groupDescriptionMode: "none",
           select_first_obj: {
             id: "", // 一级分组ID
             type: "", // 一级分组类型
@@ -251,8 +535,19 @@
           }, // 选中的一级分类对象
           first_group_list: [], // 一级分类数组
           second_group_list: [], // 二级分类数组
+          browseFirstId: 0,
+          catalogGroupFolded: false,
+          browseChildren: [],
+          browsePending: false,
+          browseFailed: false,
+          browseRequestId: 0,
+          catalogKeyword: "",
+          catalogTotal: null,
+          catalogPage: 1,
+          catalogCountError: false,
           commonData: {},
           scrollDisabled: false,
+          manualCatalogPage: false,
           secondLoading: false, // 二级分类加载
           goodSLoading: false,
           catalogError: "",
@@ -279,6 +574,10 @@
           checkList: [],
           product_id: "",
           isCarLoading: false,
+          domainCartError: '',
+          domainCartRevision: '',
+          domainCartRead: 0,
+          domainCartSaving: false,
           isIndeterminate: false,
           isBatchIndeterminate: false,
           isBatchAllCheck: false,
@@ -302,7 +601,6 @@
           fileDomains: [],
           fileReading: false,
           fileError: "",
-          originalPrice: 0.0,
           /* 传参搜索 */
           fpg_id: "",
           spg_id: "",
@@ -311,6 +609,7 @@
           selectFilterSuffix: [],
           // #region SSL 证书相关数据
           sslLoading: false,             // 产品列表加载状态
+          sslListRequestId: 0,
           sslBrands: [],                 // 品牌列表
           sslCertTypes: [],              // 可用证书类型列表
           sslProducts: [],               // 产品列表
@@ -360,7 +659,6 @@
             { label: 'OV', value: 'OV' },
             { label: 'EV', value: 'EV' }
           ],
-          disabledJump: false, // 禁用跳转
           // #endregion
         };
       },
@@ -374,17 +672,78 @@
         },
       },
       computed: {
-        cartDescriptionSelection() {
-          // Domain and SSL actions keep their native product_id. Descriptions
-          // use the current catalogue, which is cleared as soon as groups change.
-          const productId = this.isDomain || this.isSsl ? this.goodsList[0]?.id : this.selectedProductId;
-          return [this.select_first_obj.id, this.select_second_obj.id, productId || 0];
+        cartPageName() {
+          return String(this.selectedProduct?.name || "").trim()
+            || String(this.catalogFilters.second.current?.name || "").trim()
+            || this.pageTitle || lang.new_goods || "商品列表";
+        },
+        cartDocumentTitle() {
+          const site = String(this.commonData.website_name || window.CRA1Shared?.Runtime?.common()?.website_name || "").trim();
+          return site && site !== this.cartPageName ? this.cartPageName + "-" + site : this.cartPageName;
+        },
+        quoteCompact() { return this.viewportW <= 1024; },
+        quotePhone() { return this.viewportW < 768; },
+        currentRailCycle() { return this.railDurations.find(row => row.id === this.railDurationId); },
+        phoneQtyValue() { return this.phoneQtyDraft ?? String(this.railQty.cur); },
+        phoneQtyInvalid() {
+          const value = Number(this.phoneQtyValue);
+          return !/^\d+$/.test(this.phoneQtyValue) || !Number.isSafeInteger(value) || value < this.railQty.min || value > this.railQty.max;
+        },
+        phoneQuoteReady() { return this.railAvailability === "ready" && this.phoneQtyDraft === null; },
+        phoneAmountText() {
+          if (this.phoneQtyInvalid) return "检查数量";
+          if (this.phoneQuoteReady) return this.railPrice.currency + this.railPrice.calcText + this.railPrice.suffix;
+          return { error:"报价失败", unavailable:"暂无可用周期", "select-period":"请选择周期" }[this.railAvailability] || "正在计算…";
+        },
+        phoneCycleLabel() {
+          if (!this.railDurationRequired) return this.railBillingType === "free" ? "免费" : "一次性付费";
+          if (this.currentRailCycle) return this.currentRailCycle.name;
+          return this.railAvailability === "unavailable" ? "暂无周期" : this.railAvailability === "loading" ? "正在读取" : "选择周期";
+        },
+        phoneBuyLabel() {
+          if (this.railSubmission && this.railSubmission.type !== "rail-add") return "正在提交";
+          return this.isEditingCartItem ? "保存修改" : (this.lang.product_buy_now || "立即购买");
+        },
+        phoneCycleRows() {
+          // A monthly reference is a one-item comparison, never a checkout total.
+          const ready = this.phoneQuoteReady;
+          return this.railDurations.map(cycle => {
+            const selected = cycle.id === this.railDurationId;
+            let monthly = cycle.monthlyReference;
+            if (!monthly && ready && selected && cycle.months > 0) {
+              const cents = quoteCents(this.railPrice.calcText);
+              if (cents !== null) monthly = (cents / 100 / this.railQty.cur / cycle.months).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+            }
+            return { ...cycle, monthly: ready && monthly ? this.railPrice.currency + monthly + this.railPrice.suffix : "",
+              payable: ready && selected ? this.phoneAmountText : "" };
+          });
+        },
+        desktopRailPeriod() {
+          return !this.quoteCompact && this.railState === "bridged" && (this.railDurationRequired
+            ? this.railDurations.length > 0 : ["free","onetime"].includes(this.railBillingType));
+        },
+        quotePurchasable() {
+          return this.configState === "ready" && this.railState === "bridged" && !this.railLoading && !this.railSubmission && this.railAvailability === "ready"
+            && (!this.quotePhone || this.phoneQtyDraft === null);
+        },
+        railDiscountText() {
+          if (this.railAvailability !== 'ready') return '';
+          const original = quoteCents(this.railPrice.originText);
+          const payable = quoteCents(this.railPrice.calcText);
+          if (original === null || payable === null || original <= payable) return '';
+          return ((original - payable) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         },
         railStatusText() {
+          if (this.configState === "error") return this.configErrorText || "商品配置暂时无法加载，请重试。";
+          if (this.railAvailability === "ready") return "";
+          if (this.railAvailability === "loading" && this.railConfigStatus === "loading") return "正在读取商品配置…";
+          if (this.railAvailability === "loading" && this.railHasQuote && this.railPreview.length) return "正在更新报价，明细暂为上次结果。";
+          if (this.railAvailability === "select-period") return "请选择当前配置可用的计费周期。";
           if (this.railAvailability === "error") {
+            if (this.railConfigStatus === "error") return "商品配置暂时无法读取，请重试。";
             return this.railDurationRequired && !this.railDurations.length ? "计费周期暂时无法读取，请重试。" : "配置费用计算失败，请重试。";
           }
-          if (this.railAvailability === "unavailable") return "暂未获取到可用订购周期，请刷新页面或选择其他商品。";
+          if (this.railAvailability === "unavailable") return "当前配置暂无可用订购周期，请调整配置或选择其他商品。";
           return this.railDurationRequired && !this.railDurations.length ? "正在加载订购周期…" : "正在计算配置费用…";
         },
         // 当前类型：'normal' | 'domain' | 'ssl'
@@ -406,6 +765,18 @@
         },
         // ---- 融合页：受控响应式网格（快照 v2；缺省回落自适应规则） ----
         isMobileCart() { return this.viewportW <= 1024; },
+        displayedFirstId() { return this.browseFirstId || this.select_first_obj.id; },
+        expandedCategoryId() { return this.catalogGroupFolded ? 0 : Number(this.displayedFirstId); },
+        displayedChildren() {
+          return Number(this.displayedFirstId) === Number(this.select_first_obj.id) ? this.second_group_list : this.browseChildren;
+        },
+        usesCatalogPages() { return this.isNormal && this.gridConf?.loading_mode === "pagination"; },
+        catalogPages() { return this.catalogTotal === null ? null : Math.ceil(this.catalogTotal / this.goodsParmas.limit); },
+        catalogCountText() {
+          if (this.catalogError || !this.select_second_obj.id || (this.goodSLoading && !this.goodsList.length)) return "";
+          if (this.usesCatalogPages) return this.catalogTotal === null ? "" : this.catalogTotal + " 款商品";
+          return this.scrollDisabled ? this.goodsList.length + " 款商品" : "已显示 " + this.goodsList.length + " 款";
+        },
         catalogFilters() {
           return {
             first: {
@@ -428,9 +799,10 @@
         },
         activeCatalogFilter() { return this.catalogFilters[this.cartPickerKind]; },
         cartPickerTitle() {
-          return this.activeCatalogFilter ? "选择" + this.activeCatalogFilter.label : "选择产品型号";
+          return this.activeCatalogFilter ? "选择" + this.activeCatalogFilter.label : "选择分类";
         },
         catalogCards() {
+          if (this.usesCatalogPages) return this.goodsList;
           const selected = this.selectedProduct;
           if (!selected || this.goodsParmas.keywords.trim() ||
             this.goodsList.some(item => Number(item.id) === Number(selected.id))) {
@@ -439,15 +811,10 @@
           // Keep a directly linked model visible even when it is outside the first page.
           return [selected, ...this.goodsList];
         },
-        modelSummary() {
-          const selected = this.selectedProduct;
-          if (selected) {
-            // A later page may contain a fresher copy of a directly linked item.
-            return this.goodsList.find(item => Number(item.id) === Number(selected.id)) || selected;
-          }
-          // Categories with only unavailable products or a third-party first
-          // result still need an entry point to browse every option.
-          return this.goodsList.find(isSellable) || this.goodsList[0];
+        featuredProduct() {
+          if (!this.isMobileCart || !this.featuredCatalogItem || this.goodsParmas.keywords.trim()) return null;
+          const product = this.goodsList.find(item => Number(item.id) === Number(this.featuredCatalogItem.id)) || this.featuredCatalogItem;
+          return isSellable(product) ? product : null;
         },
         viewportW() {
           return this.$data.__viewportW || (typeof window !== "undefined" ? window.innerWidth : 1440);
@@ -455,8 +822,9 @@
         currentColumns() {
           const g = this.gridConf || {};
           const w = this.viewportW;
+          if (w <= 360) return 1;
           if (w < 768) return g.mobile_columns || 1;
-          if (w < 1280) return g.tablet_columns || 2;
+          if (w <= 1024) return g.tablet_columns || 2;
           return g.desktop_columns || 3;
         },
         gridStyle() {
@@ -466,8 +834,18 @@
         },
         limitFromGrid() {
           const g = this.gridConf || {};
-          const rows = Math.min(Math.max(parseInt(g.rows_per_load, 10) || 3, 1), 6);
-          return Math.min(rows * this.currentColumns, 24);
+          const mobile = this.isMobileCart;
+          const size = Number(mobile ? g.mobile_page_size : g.desktop_page_size);
+          if (Number.isInteger(size) && size >= 1 && size <= 100) return size;
+          // Old public snapshots may still describe batches in rows.
+          if (g.rows_per_load) {
+            const columns = mobile ? (g.mobile_columns || 1) : (g.desktop_columns || 3);
+            return Math.min(24, Math.max(1, Math.min(6, Number(g.rows_per_load) || 3)) * columns);
+          }
+          return mobile ? 6 : 12;
+        },
+        catalogLayout() {
+          return { size: this.limitFromGrid, mobile: this.isMobileCart, mode: this.gridConf?.loading_mode || "ajax" };
         },
         embedSrc() {
           if (!this.selectedProductId || this.configState === "error") return "";
@@ -482,10 +860,7 @@
         isEditingCartItem() {
           return this.entryCartEdit && Number(this.selectedProductId) === this.entryProductId;
         },
-        // 卡片展示区块顺序（快照 card_sections；desc 恒在卡头位；v4 卡片无购买按钮）
         orderedSections() {
-          // desc 不再强制置顶：它在模板里是独立区块（卡头下方），
-          // 是否显示由后台上该区块的启停决定（此前硬插 desc 导致该开关点了没反应）
           if (Array.isArray(this.cardSections)) {
             return this.cardSections.slice();
           }
@@ -496,33 +871,28 @@
           return (html) => this.sanitizeHtml(html);
         },
         // 计算购物车选中的商品的总价
-        totalMoneyCalc() {
-          let total = 0;
-          this.carList.forEach((item) => {
-            if (this.checkList.includes(item.positions)) {
-              total += this.priceCalc(item) * 1000;
-            }
-          });
-          const firstDiscount = this.carList.filter(
-            (item) => this.checkList[0] === item.positions
-          );
-          let domainDiscount = 0;
-          if (firstDiscount.length > 0) {
-            domainDiscount = firstDiscount[0]?.priceArr[0]?.discount;
-          }
-          this.originalPrice = (total / 1000).toFixed(2);
-          let temp = (total - domainDiscount * 1000) / 1000;
-          if (isNaN(temp)) {
-            temp = 0.0;
-          }
-          return temp;
+        domainPanelKey() { return !productPage && this.isDomain ? this.domainScopeKey() : ''; },
+        domainTotals() {
+          const rows = this.carList, selected = this.checkList;
+          return window.CRA1Shared?.DomainCart?.summary(rows, selected) || null;
+        },
+        totalMoneyCalc() { return this.domainTotals?.payable ?? null; },
+        originalPrice() { return this.domainTotals?.original.toFixed(2); },
+        domainCanContinue() {
+          return !!this.domainCartRevision && !this.isCarLoading && !this.domainCartSaving &&
+            !this.domainCartError && this.checkList.length > 0 && this.totalMoneyCalc !== null;
+        },
+        batchCanAdd() {
+          const selected = new Set(this.batchCheckGroup);
+          const adding=this.availList.filter(item => selected.has(item.name) && !this.isAddCart(item));
+          return adding.length > 0 && adding.every(item => !item.priceLoading && item.priceArr.length);
         },
         showDomainList() {
           return (
             this.domainList.filter((item) => {
               return (
                 item.avail === 0 ||
-                (item.avail === 1 && item.priceArr.length > 0)
+                item.avail === 1
               );
             }) || []
           );
@@ -556,27 +926,24 @@
             ),
           ];
         },
-        showOriginal() {
-          const firstDiscount = this.carList.filter(
-            (item) => this.checkList[0] === item.positions
-          );
-          const domainDiscount = firstDiscount[0]?.priceArr[0]?.discount;
-          if (this.checkList.length > 0 && domainDiscount > 0) {
-            return true;
-          } else {
-            return false;
-          }
-        },
+        showOriginal() { return (this.domainTotals?.discount || 0) > 0; },
       },
       methods: {
-        refreshTopDescription() {
-          this.__cartDescription?.select(...this.cartDescriptionSelection);
+        placeStockEntry() {
+          const slot = this.$refs.stockEntrySlot;
+          const entry = this.__stockEntry || this.$el.querySelector("#cr-stock-subscribe-entry");
+          if (entry && slot) {
+            this.__stockEntry = entry;
+            if (entry.parentNode !== slot) slot.appendChild(entry);
+          }
         },
         // #region SSL 证书相关方法
         // 获取 SSL 品牌列表
         async getSslBrands() {
+          const category = this.secondGroupRequestId;
           try {
             const res = await brandList();
+            if (category !== this.secondGroupRequestId || !this.isSsl) return;
             this.sslBrands = res.data.data.list || [];
             // 默认选中第一个品牌
             if (this.sslBrands.length > 0) {
@@ -585,12 +952,18 @@
             // 获取产品列表
             this.getSslProducts();
           } catch (error) {
-            this.$message.error(error.data?.msg || lang.ssl_get_brands_failed || '获取品牌列表失败');
+            if (category === this.secondGroupRequestId && this.isSsl) this.$message.error(lang.ssl_get_brands_failed || '证书品牌暂时无法读取，请重试。');
           }
         },
         // 获取 SSL 产品列表
         async getSslProducts() {
+          const request = ++this.sslListRequestId;
+          const category = this.secondGroupRequestId;
+          const current = () => request === this.sslListRequestId && category === this.secondGroupRequestId && this.isSsl;
           this.sslLoading = true;
+          this.sslQuoteReady = false;
+          this.sslSelectedProduct = null;
+          this.sslQuoteRequest++;
           try {
             const params = {
               cert_type: this.sslCertType,
@@ -598,6 +971,7 @@
               domain_type: this.sslDomainType,
             };
             const res = await sslProductList(params);
+            if (!current()) return;
             const data = res.data.data;
             this.sslProducts = data.products || [];
             this.sslCertTypes = data.cert_types || [];
@@ -610,9 +984,9 @@
               this.sslSelectedProductId = null;
             }
           } catch (error) {
-            this.$message.error(error.data?.msg || lang.ssl_get_products_failed || '获取产品列表失败');
+            if (current()) this.$message.error(lang.ssl_get_products_failed || '证书商品暂时无法读取，请重试。');
           } finally {
-            this.sslLoading = false;
+            if (current()) this.sslLoading = false;
           }
         },
         // 选择 SSL 产品
@@ -751,15 +1125,11 @@
             }
             const res = await calcPrice(params);
             if (request !== this.sslQuoteRequest || selection !== this.sslSelectionKey()) return;
-            const valid = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
-            if (Number(res.data?.status) !== 200 || !valid(res.data?.data?.price) || !valid(res.data?.data?.price_total)) throw new Error("invalid quote");
-            const newPrice = res.data.data.price * 1;
-            // 只有当价格真正变化时才更新，避免触发不必要的 watcher
-            if (Math.abs(this.sslTotalPrice - newPrice) > 0.01) {
-              this.sslTotalPrice = newPrice;
-            }
-            this.disabledJump = Number(res.data.data?.price || 0) === 0 ? true : false;
-            this.sslCalcTotalPrice = res.data.data.price_total * 1;
+            const amount = window.CRA1Shared.Checkout.quoteAmount;
+            const price = amount(res.data?.data?.price), total = amount(res.data?.data?.price_total);
+            if (Number(res.data?.status) !== 200 || price === null || total === null) throw new Error();
+            this.sslTotalPrice = price;
+            this.sslCalcTotalPrice = total;
             this.sslDiscount = res.data.data.price_promo_code_discount * 1 || 0;
             this.sslLevelNum = res.data.data.price_client_level_discount * 1 || 0;
             this.sslEventDiscount = res.data.data.price_event_promotion_discount * 1 || 0;
@@ -800,7 +1170,7 @@
         },
         // SSL 立即购买
         goBuySsl() {
-          if (!this.sslSelectedProduct || !this.sslQuoteReady || this.sslLoadingPrice
+          if (!this.sslSelectedProduct || this.sslLoading || !this.sslQuoteReady || this.sslLoadingPrice
               || this.sslQuoteSelection !== this.sslSelectionKey()) return;
           let params = {
             id: this.product_id,
@@ -857,16 +1227,16 @@
             }
           }
         },
-        clearProductEntry() {
+        clearProductEntry(updateUrl = true) {
           this.entryProductId = 0;
           this.entryCartEdit = false;
           sessionStorage.removeItem("product_information");
-          for (const key of ["config", "change", "name"]) this.updateUrlParam(key, null, "replace");
+          if (updateUrl) for (const key of ["config", "change", "name"]) this.updateUrlParam(key, null, "replace");
         },
         productConfigUrl(path, productId) {
           const url = new URL(path, window.location.origin);
           const source = new URLSearchParams(window.location.search);
-          const routing = ["id", "product_id", "fpg_id", "spg_id", "view_html", "embed", "embed_nonce", "standalone"];
+          const routing = ["id", "product_id", "fpg_id", "spg_id", "view_html", "embed", "view_embed", "embed_nonce", "standalone", "iframe_token", "admin_order_mobile"];
           source.forEach((value, key) => {
             if (routing.includes(key)) return;
             if (["config", "change", "name"].includes(key) && Number(productId) !== this.entryProductId) return;
@@ -875,6 +1245,11 @@
           url.searchParams.set("id", productId);
           url.hash = window.location.hash;
           return url;
+        },
+        catalogProductHref(id) {
+          if (window.__THEME_PREVIEW__) return "";
+          const url = this.productConfigUrl("/cart/goods.htm", id);
+          return url.pathname + url.search.replace(/\+/g, "%20") + url.hash;
         },
         goLogin() {
           const target = new URL(window.location.href);
@@ -978,68 +1353,66 @@
           this.selectSuffix = this.suffixList.find(item => item.suffix === defaultSuffix)?.suffix || this.suffixList[0].suffix;
           return true;
         },
-        loadDomainResultPrices(list, current) {
+        async loadDomainResultPrices(list, current) {
           let warned = false;
-          list.filter(item => item.avail === 1).forEach(item => {
-            domainPrice({ name: item.name, host_id: this.host_id }).then(res => {
-              if (!current()) return;
-              const prices = res?.data?.data;
-              if (Number(res?.data?.status) !== 200 || !Array.isArray(prices) || !prices.length || prices[0].buyprice == null) {
-                throw new Error("domain price unavailable");
-              }
-              item.priceArr = prices;
-              item.showPrice = prices[0].buyprice;
-            }).catch(() => {
-              if (!current()) return;
-              item.showPrice = "—";
-              if (!warned) this.$message.warning("部分域名价格暂时无法读取，请重新查询。");
-              warned = true;
-            }).finally(() => {
-              if (current()) item.priceLoading = false;
-            });
-          });
+          try {
+            const api = await window.CRA1Shared.Checkout.domainCart();
+            if (!current()) return;
+            const fetchPrices = this._domainQuotes || (this._domainQuotes = api.quotes(this.host_id));
+            await Promise.all(list.filter(item => item.avail === 1).map(async item => {
+              try {
+                const prices = await fetchPrices(item.name, current);
+                if (!current()) return;
+                item.priceArr = prices;
+                item.showPrice = prices[0].buyprice;
+              } catch (_) {
+                if (!current()) return;
+                item.showPrice = '价格待确认';
+                if (!warned) this.$message.warning('部分域名价格暂时无法读取，请重试报价。');
+                warned = true;
+              } finally { if (current()) item.priceLoading = false; }
+            }));
+          } catch (_) {
+            if (current()) list.forEach(item => { item.priceLoading = false; item.showPrice = '价格待确认'; });
+          }
+        },
+        retryDomainResult(item) {
+          if (item.priceLoading) return;
+          item.priceLoading = true;
+          return this.loadDomainResultPrices([item], () => this.isDomain && (this.domainList.includes(item) || this.availList.includes(item)));
         },
         // 是否已经加入购物车
         isAddCart(item) {
-          const isHave = this.carList.find((cartItem) => {
-            return cartItem.config_options.domain === item.name;
-          });
-          return Boolean(isHave);
+          const api=window.CRA1Shared?.DomainCart;
+          return !!api && this.carList.some(row => row.domainName === api.domainName(item.name));
         },
         // 价格计算
-        priceCalc(item) {
-          if (item.priceArr.length === 0) {
-            return 0;
-          }
-          const price =
-            item.priceArr.find((priceItem) => {
-              return priceItem.buyyear === item.selectYear;
-            }) || [];
-          return price.buyprice;
-        },
-        goBuyDomain() {
-          if (this.checkList.length === 0) {
-            this.$message.warning(lang.template_text138);
-            return;
-          }
-          if (!this.isLogin) {
-            this.$message.warning(lang.template_text139);
-            this.goLogin();
-            return;
-          }
-          sessionStorage.setItem(
-            "buyDomainPosition",
-            JSON.stringify(this.checkList)
-          );
-          if (this.host_id) {
-            location.href = `/plugin/${getPluginId(
-              "IdcsmartDomain"
-            )}/buyDomain.htm?host_id=${this.host_id}`;
-          } else {
-            location.href = `/plugin/${getPluginId(
-              "IdcsmartDomain"
-            )}/buyDomain.htm`;
-          }
+        priceCalc(item) { return window.CRA1Shared?.DomainCart?.price(item) ?? null; },
+        async goBuyDomain() {
+          if (!this.domainCanContinue) return;
+          if (!this.isLogin) { this.$message.warning(lang.template_text139); this.goLogin(); return; }
+          this.domainCartSaving = true;
+          const scope = this.domainPanelKey;
+          try {
+            const api = await window.CRA1Shared.Checkout.domainCart();
+            const keys = api.selectedKeys(this.carList,this.checkList);
+            const before = this.domainCartRevision;
+            const latest = await api.read();
+            if (scope !== this.domainPanelKey) return;
+            const rows = api.match(latest.rows,keys);
+            if (before.slice(0,24) !== latest.revision.slice(0,24) || rows.length !== keys.length || rows.some(r=>r.domainIssue)) throw api.changed();
+            const plugin = getPluginId('IdcsmartDomain');
+            if (!/^[1-9]\d*$/.test(String(plugin))) throw new Error();
+            const id = Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+            api.save(id,latest.revision,rows);
+            const query = new URLSearchParams({selection:id});
+            if (this.host_id) query.set('host_id',this.host_id);
+            location.href = '/plugin/'+plugin+'/buyDomain.htm?'+query;
+          } catch (err) {
+            if (scope !== this.domainPanelKey) return;
+            this.$message.error(window.CRA1Shared.Errors.message(err,{fallback:'暂时无法核对所选域名，请重新确认后再试。'}));
+            await this.getCarList();
+          } finally { if (scope === this.domainPanelKey) this.domainCartSaving = false; }
         },
         // 批量查询域名
         async batchSearchDomain() {
@@ -1104,184 +1477,123 @@
           this.isBatchIndeterminate = false;
         },
         // 购物车列表
-        getCarList() {
+        async getCarList(snapshot, selected) {
+          if (!this.domainPanelKey) return;
+          const request = ++this.domainCartRead, scope = this.domainPanelKey;
+          const current = () => request === this.domainCartRead && scope === this.domainPanelKey && !this._isDestroyed;
           this.isCarLoading = true;
-          cartList().then((res) => {
-            const arr = res.data.data.list
-              .map((item, index) => {
-                return {
-                  ...item,
-                  positions: index,
-                  selectYear: item.config_options.year,
-                  priceArr: [],
-                  showPrice: 0,
-                  priceLoading: true,
-                };
-              })
-              .filter((item) => {
-                return item.customfield.is_domain === 1;
-              });
-            // 拉取价格
-            this.carList = arr;
-            this.isCarLoading = false;
-            this.carList.forEach((item) => {
-              domainPrice({
-                name: item.config_options.domain,
-                host_id: this.host_id,
-              })
-                .then((res) => {
-                  item.priceArr = res.data.data || [];
-                  item.showPrice = res.data.data[0]?.buyprice || 0;
-                })
-                .catch((err) => { })
-                .finally(() => {
-                  item.priceLoading = false;
-                });
-            });
-          }).catch(() => { this.isCarLoading = false; });
+          this.domainCartError = '';
+          try {
+            const api = await window.CRA1Shared.Checkout.domainCart();
+            const keys = selected || api.selectedKeys(this.carList,this.checkList);
+            const data = snapshot?.rows ? snapshot : await api.read();
+            if (!current()) return;
+            const sameOwner = !this.domainCartRevision || this.domainCartRevision.slice(0,24) === data.revision.slice(0,24);
+            this.domainCartRevision = data.revision;
+            this.carList = data.rows;
+            this.checkList = sameOwner ? api.match(data.rows,keys).filter(r=>!r.domainIssue).map(r => r.positions) : [];
+            this.handleCheckedCitiesChange(this.checkList);
+            this.$nextTick(this.observeDomainRows);
+          } catch (_) {
+            if (current()) this.domainCartError = '暂时无法读取域名购物车，请重试。';
+          } finally { if (current()) this.isCarLoading = false; }
+        },
+        observeDomainRows() {
+          this._domainObserver?.disconnect();
+          const elements = this.$el.querySelectorAll('.domain-right [data-domain-position]');
+          const rows = new Map(this.carList.map(row => [row.positions,row]));
+          if (!window.IntersectionObserver) { this.carList.forEach(this.quoteDomainRow); return; }
+          this._domainObserver = new IntersectionObserver(entries => {
+            for (const entry of entries) if (entry.isIntersecting) {
+              this._domainObserver.unobserve(entry.target);
+              const row = rows.get(Number(entry.target.dataset.domainPosition));
+              if (row?.priceState === 'idle') this.quoteDomainRow(row);
+            }
+          }, {rootMargin:'80px'});
+          elements.forEach(el => this._domainObserver.observe(el));
+        },
+        quoteDomainRow(row) {
+          const api = window.CRA1Shared.DomainCart;
+          const fetchPrices = this._domainQuotes || (this._domainQuotes = api.quotes(this.host_id));
+          const request = this.domainCartRead;
+          return api.quoteRow(row, fetchPrices, () => !!this.domainPanelKey && this.domainCartRead === request && !this._isDestroyed);
         },
         handleCheckAllChange(val) {
           this.checkList = val
-            ? this.carList.map((item) => {
+            ? this.carList.filter(row=>!row.domainIssue).map((item) => {
               return item.positions;
             })
             : [];
-          this.isIndeterminate = false;
+          this.handleCheckedCitiesChange(this.checkList);
         },
         handleCheckedCitiesChange(value) {
           let checkedCount = value.length;
-          this.isAllCheck = checkedCount === this.carList.length;
-          this.isIndeterminate =
-            checkedCount > 0 && checkedCount < this.carList.length;
+          const positions = new Set(value);
+          this.carList.forEach(item => { if (positions.has(item.positions) && item.priceState === 'idle') this.quoteDomainRow(item); });
+          const available=this.carList.filter(row=>!row.domainIssue).length;
+          this.isAllCheck = checkedCount > 0 && checkedCount === available;
+          this.isIndeterminate = checkedCount > 0 && checkedCount < available;
         },
         // 加入购物车
         addCart(item) {
-          if (this.isAddCart(item)) {
+          if (this.isAddCart(item) || this.domainCartSaving || this.isCarLoading || this.domainCartError || item.priceLoading || !item.priceArr.length) {
             return;
           }
-          this.isCarLoading = true;
-          const params = {
-            product_id: this.product_id,
-            config_options: {
-              domain: item.name,
-              year: 1,
-            },
-            qty: 1,
-            customfield: {
-              is_domain: 1, // 是否域名商品
-            },
-          };
-          addToCart(params)
-            .then((res) => {
-              if (res.data.status === 200) {
-                this.getCarList();
-              }
-            })
-            .catch((err) => {
-              this.$message.error(err.data.msg);
-            })
-            .finally(() => {
-              this.isCarLoading = false;
-            });
+          return this.addDomains([item]);
         },
-        // 批量加入购物车
         addAllCart() {
-          // 判断是否有选中的域名
-          if (this.batchCheckGroup.length === 0) {
-            this.$message.warning(lang.template_text138);
-            return;
+          if (!this.batchCheckGroup.length) return this.$message.warning(lang.template_text138);
+          if (this.addAllLoading || !this.batchCanAdd || this.domainCartSaving || this.isCarLoading || this.domainCartError) return;
+          const selected=new Set(this.batchCheckGroup);
+          const items=this.availList.filter(item=>selected.has(item.name) && !this.isAddCart(item));
+          return this.addDomains(items,true);
+        },
+        async addDomains(items, batch=false) {
+          const api=window.CRA1Shared.DomainCart, products=[], seen=new Set();
+          for (const item of items) {
+            const name=api.domainName(item.name);
+            if (seen.has(name)) continue;
+            seen.add(name);
+            products.push({product_id:this.product_id, config_options:{domain:item.name,year:item.priceArr[0].buyyear},
+              qty:1, customfield:{is_domain:1}});
           }
-          if (this.addAllLoading) {
-            return;
-          }
-          this.addAllLoading = true;
-          // 筛选出选中的域名
-          const arr = this.availList.filter((item) => {
-            return this.batchCheckGroup.includes(item.name);
-          });
-          // 循环调用加入购物车接口
-          const productsArr = [];
-          arr.forEach((item) => {
-            const params = {
-              product_id: this.product_id,
-              config_options: {
-                domain: item.name,
-                year: 1,
-              },
-              qty: 1,
-              customfield: {
-                is_domain: 1, // 是否域名商品
-              },
-            };
-            productsArr.push(params);
-          });
-          addToCart({ products: productsArr })
-            .then((res) => {
-              if (res.data.status === 200) {
-                this.getCarList();
-              }
-            })
-            .catch((err) => {
-              this.$message.error(err.data.msg);
-            })
-            .finally(() => {
-              this.addAllLoading = false;
-            });
+          if (!products.length) return;
+          this.addAllLoading=batch;
+          try { await this.changeDomainCart('post','/cart',batch ? {products} : products[0]); }
+          finally { this.addAllLoading=false; }
         },
 
         // 修改购物车
-        changeCart(val, item) {
-          const params = {
-            position: item.positions,
-            product_id: item.product_id,
-            qty: 1,
-            config_options: {
-              domain: item.config_options.domain,
-              year: val,
-            },
-            customfield: {
-              is_domain: 1, // 是否域名商品
-            },
-          };
-          updateCart(params)
-            .then((res) => {
-              if (res.data.status === 200) {
-                // this.getCarList()
-              }
-            })
-            .catch((err) => {
-              this.$message.error(err.data.msg);
-            });
+        async changeDomainCart(method, path, body, updated) {
+          if (this.isCarLoading || this.domainCartSaving || this.domainCartError) return;
+          const scope = this.domainPanelKey, api = window.CRA1Shared.DomainCart;
+          this.domainCartSaving = true;
+          try {
+            const keys = api.selectedKeys(this.carList,this.checkList);
+            const next = await api.write(this.domainCartRevision,method,path,body);
+            if (scope !== this.domainPanelKey) return;
+            await this.getCarList(next, updated ? keys.map(key => key === updated.old ? updated.next : key) : keys);
+            this.refreshTopCart();
+          } catch (error) {
+            if (scope !== this.domainPanelKey) return;
+            this.$message.error(window.CRA1Shared.Errors.message(error,{fallback:'暂时无法保存域名购物车，请核对商品后重试。'}));
+            await this.getCarList();
+          } finally { if (scope === this.domainPanelKey) this.domainCartSaving = false; }
         },
-
-        // 删除购物车
-        async deleteCart(item) {
-          this.isCarLoading = true;
-          const params = {
-            position: item.positions,
-          };
-          const res = await deleteCart(params);
-          if (res.data.status === 200) {
-            this.isCarLoading = false;
-            this.getCarList();
-          }
+        changeCart(year, item) {
+          item.selectYear = item.config_options.year;
+          const api = window.CRA1Shared.DomainCart;
+          if (!item.priceArr.some(p => String(p.buyyear) === String(year))) return;
+          const body = api.yearChange(item,year);
+          return this.changeDomainCart('put','/cart/'+item.positions,body,{old:item.key,next:api.key(body)});
         },
-        // 批量删除购物车
-        async deleteClearCart() {
-          if (this.carList.length === 0) {
-            return;
-          }
-          this.isCarLoading = true;
-          const params = {
-            positions: this.carList.map((item) => {
-              return item.positions;
-            }),
-          };
-          const res = await deleteCartBatch(params);
-          if (res.data.status === 200) {
-            this.isCarLoading = false;
-            this.getCarList();
-          }
+        keepOneDomain(item) {
+          const api=window.CRA1Shared.DomainCart;
+          return this.changeDomainCart('put','/cart/'+item.positions+'/qty',{qty:1},{old:item.key,next:api.key({...item,qty:1})});
+        },
+        deleteCart(item) { return this.changeDomainCart('delete','/cart/'+item.positions); },
+        deleteClearCart() {
+          if (this.carList.length) return this.changeDomainCart('delete','/cart/batch',{positions:this.carList.map(row=>row.positions)});
         },
         // 获取后缀
         async getSuffix(autoSearch = true) {
@@ -1464,10 +1776,15 @@
         // 重置商品列表状态并作废旧请求
         resetGoodsListState() {
           this.goodsListRequestId++;
+          this.featuredCatalogItem = null;
           this.catalogError = "";
+          this.catalogTotal = null;
+          this.catalogCountError = false;
+          this.catalogPage = 1;
           this.goodsList = [];
           this.goodSLoading = true;
           this.scrollDisabled = false;
+          this.manualCatalogPage = false;
         },
         resetProductSelection() {
           this.moduleSelectionRequestId++;
@@ -1491,22 +1808,89 @@
           };
           this.secondLoading = true;
         },
-        // 搜索商品
+        clearGoodsSearch() {
+          this.catalogKeyword = "";
+          this.searchGoods();
+        },
         searchGoods() {
+          const keyword = this.catalogKeyword.trim();
+          const group = keyword && this.isMobileCart ? "" : this.select_second_obj.id;
+          if (keyword === this.goodsParmas.keywords && group === this.goodsParmas.id && !this.catalogError) return;
+          this.goodsParmas.keywords = keyword;
+          this.goodsParmas.id = group;
+          if (!this.isMobileCart) this.rememberDesktopFilter("replace", window.location.href);
           this.searchLoading = true;
-          const keyword = this.goodsParmas.keywords.trim();
-          this.goodsParmas.id = keyword ? "" : this.select_second_obj.id;
           this.goodsParmas.page = 1;
           this.resetGoodsListState();
-          if (keyword && this.isMobileCart) this.openCartPicker("model");
           return this.getProductGoodList();
+        },
+        readSecondGroups(id) {
+          // Cache promises per page so quick A → B → A browsing shares the same classification read.
+          const cache = this.__groupReads || (this.__groupReads = new Map());
+          const key = Number(id);
+          if (!cache.has(key)) {
+            cache.set(key, initialGroupRead(key, () => productGroupSecond(id)).then(res => {
+              if (!Array.isArray(res.data?.data?.list)) throw new Error("groups unavailable");
+              return res;
+            }).catch(error => { cache.delete(key); throw error; }));
+          }
+          return cache.get(key);
+        },
+        toggleCatalogGroup(id) {
+          if (this.expandedCategoryId === Number(id)) {
+            this.catalogGroupFolded = true;
+            return;
+          }
+          return this.browseFirstGroup(id);
+        },
+        async browseFirstGroup(id) {
+          const request = ++this.browseRequestId;
+          this.catalogGroupFolded = false;
+          this.browseFirstId = id;
+          this.browseChildren = [];
+          this.browseFailed = false;
+          this.browsePending = Number(id) !== Number(this.select_first_obj.id);
+          if (!this.browsePending) return this.second_group_list;
+          try {
+            const res = await this.readSecondGroups(id);
+            if (request !== this.browseRequestId || this._isDestroyed) return;
+            this.browseChildren = res.data.data.list;
+            return this.browseChildren;
+          } catch (_) {
+            if (request === this.browseRequestId) this.browseFailed = true;
+          } finally {
+            if (request === this.browseRequestId) this.browsePending = false;
+          }
+        },
+        restoreDesktopFilter(id) {
+          const state = window.history.state;
+          const saved = state?.cra1CartFilter;
+          const key = Number(id);
+          // Back from a standalone module can create a new Vue instance when the
+          // browser evicts the document. Rehydrate this history entry's search terms.
+          if (!this.__desktopKeywords) this.__desktopKeywords = new Map(
+            Object.entries(state?.cra1CartFilters || {}).filter(([, value]) => typeof value === "string")
+              .map(([groupId, value]) => [Number(groupId), value])
+          );
+          const keyword = Number(saved?.id) === key && typeof saved.keyword === "string"
+            ? saved.keyword : this.__desktopKeywords.get(key) || "";
+          this.__desktopKeywords.set(key, keyword);
+          this.catalogKeyword = keyword;
+          this.goodsParmas.keywords = keyword;
+        },
+        rememberDesktopFilter(mode, url) {
+          const id = Number(this.select_second_obj.id);
+          const keyword = this.goodsParmas.keywords;
+          (this.__desktopKeywords || (this.__desktopKeywords = new Map())).set(id, keyword);
+          const filters = Object.fromEntries([...this.__desktopKeywords].filter(([, value]) => value));
+          this.recordCartEntry(mode, url, { cra1CartFilter: { id, keyword }, cra1CartFilters: filters });
         },
         // 获取二级分类
         getProductGroup_second(id) {
           this.catalogError = "";
           this.secondLoading = true;
           const requestId = ++this.secondGroupRequestId;
-          return productGroupSecond(id).then((res) => {
+          return this.readSecondGroups(id).then((res) => {
             if (
               requestId !== this.secondGroupRequestId ||
               id !== this.select_first_obj.id
@@ -1524,9 +1908,6 @@
               if (this.isDomain) {
                 this.getSuffix();
               }
-              if (this.isSsl) {
-                this.getSslBrands();
-              }
               return this.getProductGoodList();
             } else {
               this.resetGoodsListState();
@@ -1536,8 +1917,14 @@
             if (requestId === this.secondGroupRequestId && id === this.select_first_obj.id) this.catalogFailure("groups");
           });
         },
+        goCatalogPage(target) {
+          if (!this.usesCatalogPages || this.goodSLoading || !Number.isInteger(target)
+            || target < 1 || target > this.catalogPages || target === this.catalogPage) return;
+          this.goodsParmas.page = target;
+          return this.getProductGoodList();
+        },
         // 获取商品列表
-        getProductGoodList() {
+        async getProductGoodList() {
           this.catalogError = "";
           this.goodSLoading = true;
           const requestId = ++this.goodsListRequestId;
@@ -1545,7 +1932,8 @@
             this.goodsParmas.limit = this.limitFromGrid;
           }
           const goodsParmas = { ...this.goodsParmas };
-          return productGoods(goodsParmas).then((res) => {
+          const paged = this.usesCatalogPages;
+          return productGoods(goodsParmas).then(async (res) => {
             if (requestId !== this.goodsListRequestId) {
               return;
             }
@@ -1554,22 +1942,68 @@
               res.data.data.list[0]
             ) {
               this.product_id = res.data.data.list[0].id;
+              if (this.isSsl && goodsParmas.page === 1 && !this.productLinkNotice) this.getSslBrands();
             }
             this.searchLoading = false;
-            const list = res.data.data.list.map(this.prepareCatalogCard);
-            this.goodsList = this.goodsList.concat(list);
+            this.catalogCountError = false;
+            const list = res.data.data.list;
+            if (paged && goodsParmas.page > 1 && !list.length) {
+              // A catalogue can shrink between two visits. Re-read the current group.
+              this.goodsParmas.page = 1;
+              this.resetGoodsListState();
+              return this.getProductGoodList();
+            }
+            const existing = paged || goodsParmas.page === 1 ? [] : this.goodsList;
+            const seen = new Set(existing.map(item => String(item.id)));
+            const added = [];
+            for (const item of list) {
+              const key = String(item.id);
+              if (seen.has(key)) continue;
+              seen.add(key);
+              added.push(this.prepareCatalogCard(item));
+            }
+            this.goodsList = existing.concat(added);
             this.goodSLoading = false;
-            const count = Number(res.data.data.count);
-            this.scrollDisabled = list.length < goodsParmas.limit ||
-              (count >= list.length && count <= goodsParmas.page * goodsParmas.limit);
-            // 首批返回后执行默认选择（URL 深链优先，否则首个可售）
-            if (this.goodsListRequestId === requestId && this.selectedProductId === 0 && this.cartConfigReady) {
+            // Some V10 installations report a decreasing count on later pages.
+            this.scrollDisabled = list.length < goodsParmas.limit;
+            // A reordered or repeated full page can precede more products. Pause automatic
+            // loading until the visitor asks again so an unchanging endpoint cannot loop.
+            this.manualCatalogPage = !paged && !this.scrollDisabled && added.length === 0;
+            const previousPage = this.catalogPage;
+            this.catalogPage = goodsParmas.page;
+            // Resolve the mobile shortcut or explicit deep link once when entering a listing.
+            if (goodsParmas.page === 1 && this.selectedProductId === 0 && this.cartConfigReady) {
               this.applyDefaultSelection(this.goodsList);
             }
-            this.$nextTick(() => {
-              // 判断当前列表是否达到滚动加载的条件
-              this.needScroll();
+            if (!paged) {
+              this.$nextTick(this.needScroll);
+              return;
+            }
+            if (previousPage !== this.catalogPage) this.$nextTick(() => {
+              const grid = this.$refs.productGrid;
+              if (!grid) return;
+              // Leave room for both the site header and the sticky group switcher.
+              const heading = this.$el.querySelector(".cl-catalog-header");
+              const style = heading && window.getComputedStyle(heading);
+              const offset = style && style.position === "sticky"
+                ? (parseFloat(style.top) || 0) + heading.offsetHeight + 8
+                : parseFloat(window.getComputedStyle(grid).scrollMarginTop) || 0;
+              const distance = grid.getBoundingClientRect().top - offset;
+              if (distance < 0) window.scrollBy(0, Math.floor(distance));
             });
+            if (list.length < goodsParmas.limit) {
+              this.catalogTotal = (goodsParmas.page - 1) * goodsParmas.limit + list.length;
+            } else if (this.catalogTotal === null
+                       || this.catalogTotal < goodsParmas.page * goodsParmas.limit) {
+              this.catalogCountError = false;
+              const current = () => requestId === this.goodsListRequestId && !this._isDestroyed;
+              try {
+                const total = await visibleCatalogTotal(goodsParmas, res.data.data, current);
+                if (current()) this.catalogTotal = total;
+              } catch (_) {
+                if (current()) this.catalogCountError = true;
+              }
+            }
           }).catch(() => {
             if (requestId === this.goodsListRequestId) this.catalogFailure("products");
           });
@@ -1583,23 +2017,17 @@
           this.catalogError = "";
           this.productLinkNotice = "";
           this.productLinkRetry = false;
-          this.goodSLoading = true;
+          this.resetGoodsListState();
           this.resetProductSelection();
-          this.goodsListRequestId++;
-          this.goodsList = [];
           const requestId = ++this.secondGroupRequestId;
           try {
           // Independent reads start together. A supplied category is a hint only;
           // the public product and actual category lists still decide ownership.
           const settled = promise => promise.then(value => ({ value }), error => ({ error }));
-          const firstTask = settled(productGroupFirst());
+          const firstTask = settled(initialGroupRead('first', () => productGroupFirst()));
           const detailTask = this.urlProductId ? settled(apiProductDetail({ id: this.urlProductId })) : Promise.resolve({ value: null });
-          const seconds = new Map();
-          const secondTask = id => {
-            if (!seconds.has(Number(id))) seconds.set(Number(id), settled(productGroupSecond(id)));
-            return seconds.get(Number(id));
-          };
-          if (this.fpg_id) secondTask(this.fpg_id);
+          const hintedId = Number(this.fpg_id);
+          const hintedGroups = hintedId ? settled(this.readSecondGroups(hintedId)) : null;
           const [first, detail] = await Promise.all([firstTask, detailTask]);
           if (requestId !== this.secondGroupRequestId) return;
           if (first.error) throw first.error;
@@ -1620,7 +2048,8 @@
             const firstGroup = this.first_group_list.find(item => Number(item.id) === Number(this.fpg_id)) || this.first_group_list[0];
             this.select_first_obj.id = firstGroup.id;
             this.secondLoading = true;
-            const second = await secondTask(this.select_first_obj.id);
+            const second = await (Number(firstGroup.id) === hintedId && hintedGroups
+              ? hintedGroups : settled(this.readSecondGroups(firstGroup.id)));
             if (requestId !== this.secondGroupRequestId) return;
             if (second.error) throw second.error;
             this.second_group_list = second.value.data.data.list;
@@ -1641,6 +2070,7 @@
               this.select_second_obj.description = selectItem?.description;
               this.goodsParmas.page = 1;
               this.goodsParmas.id = secondId;
+              if (!this.isMobileCart && !this.urlProductId) this.restoreDesktopFilter(secondId);
               if (!spgValid) {
                 if (this.urlProductId && !this.productLinkNotice) this.setProductLinkIssue("unavailable");
                 this.spg_id = secondId;
@@ -1648,9 +2078,6 @@
               }
               if (this.isDomain && !this.productLinkNotice) {
                 this.getSuffix();
-              }
-              if (this.isSsl && !this.productLinkNotice) {
-                this.getSslBrands();
               }
               return this.getProductGoodList();
             } else {
@@ -1675,14 +2102,23 @@
             retry: "暂时无法读取链接中的商品。您可以重试，或选择其他商品。",
           }[issue] || "";
         },
-        clearProductSelectionForCategory() {
+        clearProductSelectionForCategory(updateUrl = true) {
           this.cartPickerOpen = false;
-          this.clearProductEntry();
+          if (!this.isMobileCart) this.product_id = "";
+          this.sslLoading = false;
+          this.sslQuoteReady = false;
+          this.sslLoadingPrice = false;
+          this.sslSelectedProduct = null;
+          this.sslSelectedProductId = null;
+          this.sslProducts = [];
+          this.sslQuoteRequest++;
+          this.clearProductEntry(updateUrl);
           this.urlProductId = 0;
           this.setProductLinkIssue("");
           this.resetProductSelection();
           this.goodsParmas.keywords = "";
-          this.updateUrlParam("product_id", null, "replace");
+          this.catalogKeyword = "";
+          if (updateUrl) this.updateUrlParam("product_id", null, "replace");
         },
         // 点击一级分类
         selectFirstType(val, fromHistory = false) {
@@ -1697,25 +2133,51 @@
           }, fromHistory);
         },
         // 点击二级分类
-        selectSecondType(val, fromHistory = false) {
-          if (Number(val) === Number(this.select_second_obj.id) && !this.productLinkNotice) return;
-          const group = this.second_group_list.find(item => Number(item.id) === Number(val));
-          if (!group) return;
+        selectSecondType(val, fromHistory = false, browsed = false) {
+          const desktop = !this.isMobileCart;
+          const firstId = desktop || browsed ? this.displayedFirstId : this.select_first_obj.id;
+          const groups = desktop || browsed ? this.displayedChildren : this.second_group_list;
+          const group = groups.find(item => Number(item.id) === Number(val));
+          if (!group || group.disabled) return;
+          if (Number(firstId) === Number(this.select_first_obj.id) && Number(val) === Number(this.select_second_obj.id) && !this.productLinkNotice
+              && !(browsed && !desktop && this.goodsParmas.keywords)) return;
           return this.confirmSelectionChange(() => {
             this.resetDomainState(true);
             this.secondGroupRequestId++;
             this.secondLoading = false;
-            this.clearProductSelectionForCategory();
+            this.clearProductSelectionForCategory(!(desktop || browsed));
+            this.select_first_obj.id = firstId;
+            this.second_group_list = groups;
             this.select_second_obj.id = group.id;
             this.select_second_obj.type = group.type;
             this.select_second_obj.description = group.description;
             this.resetGoodsListState();
             this.goodsParmas.page = 1;
             this.goodsParmas.id = group.id;
+            if (desktop || browsed) {
+              if (desktop) this.restoreDesktopFilter(group.id);
+              const url = new URL(window.location.href);
+              for (const key of ["product_id", "config", "change", "name"]) url.searchParams.delete(key);
+              url.searchParams.set("fpg_id", firstId);
+              url.searchParams.set("spg_id", group.id);
+              const address = url.pathname + url.search + url.hash;
+              const mode = fromHistory ? "replace" : "push";
+              if (desktop) this.rememberDesktopFilter(mode, address);
+              else this.recordCartEntry(mode, address);
+            }
             if (this.isDomain) this.getSuffix();
-            if (this.isSsl) this.getSslBrands();
             return this.getProductGoodList();
           }, fromHistory);
+        },
+        async showCatalogGroup(parent, id) {
+          const groups = await this.browseFirstGroup(parent);
+          if (Number(this.displayedFirstId) !== parent || this._isDestroyed) return;
+          if (!groups) { this.$message.warning("商品分组暂时没加载出来，请再试一次。"); return; }
+          await this.selectSecondType(id, false, true);
+          if (Number(this.select_second_obj.id) === id) this.$nextTick(() => {
+            const section = this.$el.querySelector(".cl-catalog-toolbar, .cl-shop-nav");
+            section?.scrollIntoView({block: "start"});
+          });
         },
         // 获取通用配置
         getCommonData() {
@@ -1728,10 +2190,6 @@
               "common_set_before",
               JSON.stringify(res.data.data)
             );
-            // 页面标题：优先用购物车主题后台配置的列表页标题，未配置时回退多语言默认。
-            // 顺序统一为「页名-站点名」，与会员中心、官网一致（此前是站点名在前）。
-            document.title =
-              (this.pageTitle || lang.common_cloud_text301 || "商品列表") + "-" + this.commonData.website_name;
           });
         },
         // 点击购买
@@ -1746,9 +2204,7 @@
             return;
           }
           // 新窗口打开
-          window.open(this.isThemedProduct(item)
-            ? `/cart/goodsList.htm?product_id=${encodeURIComponent(item.id)}`
-            : `/cart/goods.htm?id=${encodeURIComponent(item.id)}`);
+          window.open(this.catalogProductHref(item.id));
         },
         /* ================= 融合页：商品选择与配置嵌入 ================= */
         // 商品描述安全净化：白名单标签 + 去事件属性 + 本地与 HTTP/HTTPS 链接
@@ -1787,19 +2243,14 @@
           return wrap.innerHTML;
         },
         prepareCatalogCard(item) {
-          item.activeList = [];
+          item.activeList = Array.isArray(item.event_promotions) ? item.event_promotions : [];
           item.safeDescription = this.sanitizeHtml(item.description);
-          this.applyDescMeta(item);
-          if (this.isShowFull) {
+          if (this.isShowFull && !Array.isArray(item.event_promotions)) {
             Promise.resolve().then(() => eventPromotion({ id: item.id })).then(res => {
               item.activeList = Array.isArray(res?.data?.list) ? res.data.list : [];
             }).catch(() => { item.activeList = []; });
           }
           return item;
-        },
-        // 商品说明按后台设置的行数折叠。
-        applyDescMeta(item) {
-          item.descLines = Math.min(Math.max(parseInt(this.gridConf?.desc_max_lines, 10) || 2, 1), 12);
         },
         isSellable,
         openCartPicker(kind, event) {
@@ -1840,11 +2291,12 @@
           const frame = this.$refs.configPanel?.querySelector("iframe");
           try {
             const win = frame?.contentWindow;
-            const target = win?.document.querySelector(".f-order, .order-right");
-            if (!target || !target.getClientRects().length) return;
+            const target = Array.from(win?.document.querySelectorAll(".f-order, .order-right") || [])
+              .find(node => node.getClientRects().length);
+            if (!target) { window.open(this.nativeConfigHref(), "_blank", "noopener"); return; }
             // Scroll to the module's own controls; never move or clone business nodes.
-            target.scrollIntoView({ block: "start", behavior: "smooth" });
-          } catch (_) { /* a navigating frame has no usable target */ }
+            target.scrollIntoView({ block: "center" });
+          } catch (_) { window.open(this.nativeConfigHref(), "_blank", "noopener"); }
         },
         selectProduct(item) {
           if (!this.isSellable(item)) {
@@ -1861,62 +2313,47 @@
             return this.doSelectProduct(item);
           });
         },
+        discardSelectionDecision() {
+          if (this.__discardDecision) return this.__discardDecision;
+          const active = document.activeElement;
+          let focus = active;
+          if (active?.tagName === "IFRAME") {
+            try { focus = active.contentDocument?.activeElement || active; } catch (_) { /* native frame */ }
+          }
+          this.selectionConfirmPending = true;
+          this.__discardDecision = this.$confirm("切换后，当前商品还没提交的选配内容会丢失。要继续吗？", "确认切换", {
+            confirmButtonText: "继续切换",
+            cancelButtonText: "取消",
+            type: "warning",
+          }).then(() => true, () => {
+            if (focus?.isConnected) focus.focus({ preventScroll: true });
+            return false;
+          }).finally(() => {
+            this.selectionConfirmPending = false;
+            this.__discardDecision = null;
+          });
+          return this.__discardDecision;
+        },
         async confirmSelectionChange(change, fromHistory = false) {
           if (fromHistory || (!this.embedDirty && !this.entryCartEdit)) return change();
           if (this.selectionConfirmPending) return;
           const selection = this.moduleSelectionRequestId;
-          this.selectionConfirmPending = true;
-          try {
-            await this.$confirm("当前配置尚未提交，切换会丢弃已填内容。是否继续？", "切换商品或分组", {
-              confirmButtonText: "继续切换",
-              cancelButtonText: "取消",
-              type: "warning",
-            });
-          } catch (_) {
-            return;
-          } finally {
-            this.selectionConfirmPending = false;
-          }
-          if (selection === this.moduleSelectionRequestId) return change();
+          const sequence = this.__cartPopSequence;
+          if (await this.discardSelectionDecision() &&
+              selection === this.moduleSelectionRequestId && sequence === this.__cartPopSequence) return change();
         },
-        doSelectProduct(item, historyMode = "push", resolved = false) {
-          const requestId = ++this.moduleSelectionRequestId;
-          const modules = window.CRA1CartModules;
-          if (!resolved && modules && !modules.catalogModule(item) && !window.__THEME_PREVIEW__) {
-            // Catalogue hooks can omit module metadata. Resolve it from the
-            // same V10 responses used by the embedded configurator.
-            return this.resolveProductModule(item, historyMode, requestId);
+        doSelectProduct(item, historyMode = "push") {
+          this.moduleSelectionRequestId++;
+          if (!window.__THEME_PREVIEW__) {
+            window.location[historyMode === "replace" ? "replace" : "assign"](this.catalogProductHref(item.id));
+            return;
           }
           if (Number(item.id) !== this.entryProductId) this.clearProductEntry();
           this.urlProductId = 0;
           this.setProductLinkIssue("");
           this.catalogError = "";
-          if (!this.isThemedProduct(item) && !window.__THEME_PREVIEW__) {
-            const url = window.CRA1CartModules.url('/cart/goods.htm', item.id);
-            window.location[historyMode === 'replace' ? 'replace' : 'assign'](url);
-            return;
-          }
           this.configOpen = this.configPanel?.default_open !== false;
-          this.selectedProductId = item.id;
-          this.selectedProduct = item;
-          this.embedSeq++;
-          this.embedNonce = `n${Date.now().toString(36)}${this.embedSeq}`;
-          this.embedDirty = false;
-          this.configState = "loading";
-          this.configErrorText = "";
-          // v6：重置价格计算器桥接状态（等壳侧 rail-data）
-          this.railState = "idle";
-          this.clearRailSubmission();
-          this.railLoading = true;
-          this.railAvailability = "loading";
-          this.railDurationRequired = true;
-          this.railPrice = { currency: "", suffix: "", calcText: "", originText: "", hasDiscount: false };
-          this.railCoupon = "";
-          this.railCouponApplied = "";
-          this.railCouponBusy = false;
-          this.railDurations = [];
-          this.railDurationId = 0;
-          this.railPreview = [];
+          this.beginConfiguration(item);
           // An automatic preview leaves the catalog address and scroll position alone.
           if (historyMode === "auto") return;
           // URL 深链（pushState：后退可回上一商品）
@@ -1928,42 +2365,35 @@
             }
           });
         },
+        beginConfiguration(item) {
+          this.selectedProductId = item.id;
+          this.selectedProduct = item;
+          this.embedDirty = false;
+          this.reloadConfig();
+        },
         reloadConfig() {
           if (!this.selectedProduct) return;
-          this.clearRailSubmission();
-          this.railState = "idle";
-          this.railLoading = true;
-          this.railAvailability = "loading";
+          this.resetRail();
           this.configState = "loading";
           this.embedSeq++;
           this.embedNonce = `n${Date.now().toString(36)}${this.embedSeq}`;
           this.configErrorText = "";
-          this.$nextTick(() => { this.configState = "loading"; });
         },
         isThemedProduct(item) {
           const modules = window.CRA1CartModules;
           return !!(item && modules && !this.nativeProductIds.includes(Number(item.id)) && modules.profile(modules.catalogModule(item)));
         },
-        async resolveProductModule(item, historyMode, requestId) {
-          try {
-            const res = await getOrederConfig({id:item.id,flag:false});
-            if (requestId !== this.moduleSelectionRequestId) return;
-            const config = res.data?.data;
-            if (res.data?.status !== 200 || typeof config?.content !== 'string') throw new Error('unavailable configuration');
-            const module = await window.CRA1CartModules.configurationModule(config, item.id);
-            if (requestId !== this.moduleSelectionRequestId) return;
-            if (module === null) throw new Error('unavailable module');
-            this.doSelectProduct({...item,module,module1:'',res_module:'',mode:''},historyMode,true);
-          } catch (_) {
-            if (requestId !== this.moduleSelectionRequestId) return;
-            this.catalogError = '商品配置暂时无法加载，请重试或选择其他商品。';
-          }
-        },
-        openStandalone() {
-          if (!this.selectedProductId) return;
+        nativeConfigHref() {
           const url = this.productConfigUrl("/cart/goods.htm", this.selectedProductId);
           url.searchParams.set("standalone", "1");
-          window.open(url.pathname + url.search.replace(/\+/g, "%20"));
+          return url.pathname + url.search.replace(/\+/g, "%20") + url.hash;
+        },
+        failConfiguration(message) {
+          clearTimeout(this.embedTimer);
+          this.resetRail();
+          this.configState = "error";
+          this.configErrorText = message;
+          this.railAvailability = "error";
         },
         onFrameLoad() {
           // 模块在 iframe 内导航离开配置页（立即购买→结算 / 加购→购物车 / 会话失效→登录）：
@@ -1979,8 +2409,7 @@
               return;
             }
             if (path === "/login.htm" || path === "/noPermissions.htm") {
-              this.configState = "error";
-              this.configErrorText = "登录状态已失效，请刷新页面后重新进入";
+              this.failConfiguration("登录状态已失效，请刷新页面后重新进入。");
               return;
             }
           } catch (e) { /* 同源读取失败：继续走 ready 流程 */ }
@@ -1989,8 +2418,7 @@
             clearTimeout(this.embedTimer);
             this.embedTimer = setTimeout(() => {
               if (this.configState === "loading") {
-                this.configState = "error";
-                this.configErrorText = "配置加载超时";
+                this.failConfiguration("商品配置加载超时，请重试。");
               }
             }, 15000);
           }
@@ -2006,29 +2434,39 @@
             }
           } catch (e) { }
         },
+        recordCartEntry(mode, url, extra = {}) {
+          if (window.__THEME_PREVIEW__) return;
+          const state = window.history.state;
+          const current = state?.cra1CartPosition ?? this.__cartEntry?.position ?? 0;
+          const position = mode === "push" ? current + 1 : current;
+          window.history[mode === "push" ? "pushState" : "replaceState"]({ ...state, ...extra, cartSel: true, cra1CartPosition: position }, "", url);
+          this.__cartEntry = { url: window.location.href, position, index: window.navigation?.currentEntry?.index };
+        },
         updateUrlParam(key, val, mode) {
           const url = new URL(window.location.href);
           if (val === 0 || val === "" || val === null) url.searchParams.delete(key);
           else url.searchParams.set(key, val);
           const newUrl = url.pathname + url.search.replace(/\+/g, "%20") + url.hash;
           if (newUrl === window.location.pathname + window.location.search + window.location.hash) return;
-          window.history[mode === "push" ? "pushState" : "replaceState"]({ cartSel: true }, "", newUrl);
+          this.recordCartEntry(mode, newUrl);
         },
         syncUrlSelection() {
           this.updateUrlParam("fpg_id", this.select_first_obj.id, "replace");
           this.updateUrlParam("spg_id", this.select_second_obj.id, "replace");
         },
-        // 商品列表返回后：默认选中（URL product_id 优先，否则首个可售）
         async applyDefaultSelection(list) {
           if (!this.cartConfigReady || this.selectedProductId || this.productLinkNotice || this.selectionConfirmPending) return;
           const explicitProduct = this.urlProductId;
           if (!this.isNormal) return;
+          if (!this.isMobileCart && !explicitProduct) return;
           if (!list.length && !explicitProduct) return;
           const requestId = this.goodsListRequestId;
           const selection = this.moduleSelectionRequestId;
           const stillCurrent = () => requestId === this.goodsListRequestId &&
             selection === this.moduleSelectionRequestId && !this.selectedProductId && !this.selectionConfirmPending;
-          const preferred = explicitProduct || this.defaultProductId;
+          const preview = Boolean(window.__THEME_PREVIEW__);
+          const preferred = explicitProduct || (preview && this.nativeProductIds.includes(this.defaultProductId) ? 0 : this.defaultProductId);
+          if (!preview && !explicitProduct && (!preferred || this.goodsParmas.keywords.trim())) return;
           const matches = item => Number(item.id) === preferred;
           let target = preferred ? list.find(matches) : null;
           // The chosen product may be beyond the first list page. Read it through
@@ -2046,21 +2484,20 @@
             }
           }
           if (!stillCurrent()) return;
-          if (explicitProduct && (!target || !this.isSellable(target))) {
-            this.setProductLinkIssue(target ? "soldOut" : "unavailable");
+          if (explicitProduct) {
+            if (target && this.isSellable(target)) this.doSelectProduct(target, "replace");
+            else this.setProductLinkIssue(target ? "soldOut" : "unavailable");
             return;
           }
-          if (!target || !this.isSellable(target)) target = list.find(x => this.isSellable(x));
-          // Browsing a category must not navigate away just because its first
-          // card is a third-party product. Explicit deep links still open it.
-          if (target && (explicitProduct || this.isThemedProduct(target))) {
-            this.doSelectProduct(target, explicitProduct ? "replace" : "auto");
+          if (!this.isMobileCart) return;
+          if (!preview) {
+            this.featuredCatalogItem = target && this.isSellable(target) && !this.goodsParmas.keywords.trim() ? target : null;
+            return;
           }
-          else {
-            this.selectedProductId = 0;
-            this.selectedProduct = null;
-            this.configState = "idle";
-          }
+          // The theme editor can still preview its configuration with sample data.
+          const canPreview = item => item && this.isSellable(item) && this.isThemedProduct(item);
+          const example = canPreview(target) ? target : list.find(canPreview);
+          if (example) this.doSelectProduct(example, "auto");
         },
         handleEmbedMessage(event) {
           if (event.origin !== window.location.origin) return;
@@ -2076,27 +2513,27 @@
             case "config-native":
               clearTimeout(this.embedTimer);
               // Clicking an automatically selected card adds its product_id as well.
-              if (Number(this.getQuery("product_id")) === Number(this.selectedProductId)) {
-                window.location.replace(window.CRA1CartModules.url('/cart/goods.htm', this.selectedProductId));
+              if (productPage || Number(this.getQuery("product_id")) === Number(this.selectedProductId)) {
+                window.location.replace(this.nativeConfigHref());
               } else {
                 this.nativeProductIds.push(Number(this.selectedProductId));
                 this.resetProductSelection();
+                if (!this.goodSLoading) this.applyDefaultSelection(this.goodsList);
               }
               break;
             case "config-ready":
               clearTimeout(this.embedTimer);
               this.configState = "ready";
-              if (data.height) this.frameHeight = Math.max(240, Math.min(data.height, 8000));
+              if (Number.isSafeInteger(data.height) && data.height > 0) this.frameHeight = Math.max(240, data.height);
               break;
             case "config-resize":
-              if (this.configState === "ready" && data.height) {
-                this.frameHeight = Math.max(240, Math.min(data.height, 8000));
+              if (this.configState === "ready" && Number.isSafeInteger(data.height) && data.height > 0) {
+                this.frameHeight = Math.max(240, data.height);
               }
               break;
             case "config-error":
               clearTimeout(this.embedTimer);
-              this.configState = "error";
-              this.configErrorText = window.CRA1Shared.Errors.message(data.message, { fallback:'商品配置暂时无法加载，请稍后重试' });
+              this.failConfiguration(window.CRA1Shared.Errors.message(data.message, { fallback:'商品配置暂时无法加载，请稍后重试' }));
               break;
             case "config-dirty":
               this.embedDirty = !!data.dirty;
@@ -2118,9 +2555,11 @@
               // 价格计算器数据（v6）：桥接成功
               this.railState = "bridged";
               this.applyRailData(data.payload || {});
+              if (data.type === "rail-data") this.railPost("rail-period-location", {inSidebar:this.desktopRailPeriod});
               break;
             case "rail-fallback":
               // 壳侧 VM 不可达：降级提示（iframe 内保留 v5 侧栏卡片）
+              this.closeQuote();
               this.railState = "fallback";
               this.railLoading = false;
               this.railFallbackText = window.CRA1Shared.Errors.message(data.message, { fallback:'请在下方查看价格并完成订购' });
@@ -2135,6 +2574,7 @@
               if (adding && data.success === true && data.failed !== true) {
                 this.embedDirty = false;
                 this.refreshTopCart();
+                this.closeQuote();
                 this.railConfirmAfterAdd();
               }
               break;
@@ -2143,45 +2583,123 @@
               this.railCouponBusy = false;
               this.railCouponApplied = String(data.applied || "");
               if (data.success) this.railCoupon = this.railCouponApplied;
-              if (data.message) this.$message[data.success ? "success" : "error"](
-                window.CRA1Shared.Errors.message(data.message, { fallback: "优惠码暂时无法使用，请重试" }));
+              if (data.message) {
+                const message = window.CRA1Shared.Errors.message(data.message, { fallback: "优惠码暂时无法使用，请重试" });
+                if (this.quotePhone && this.quoteOpen && this.quoteSheet === "fees") this.phoneCouponMessage = message;
+                else this.$message[data.success ? "success" : "error"](message);
+              }
               break;
             default:
               break;
           }
         },
         /* ---- 价格计算器（v6）：父侧状态与方法 ---- */
+        resetRail() {
+          this.clearRailSubmission();
+          this.railState = 'idle';
+          this.railHasQuote = false;
+          this.railEditSequence = null;
+          this.railLoading = true;
+          this.railAvailability = 'loading';
+          this.railConfigStatus = '';
+          this.railDurationRequired = true;
+          this.railBillingType = '';
+          this.resetPhoneQty();
+          this.railDurations = [];
+          this.railDurationId = 0;
+          this.railQty = { allow: false, min: 1, max: 999, cur: 1 };
+          this.railPrice = { currency: '', suffix: '', calcText: '', originText: '', hasDiscount: false };
+          this.railPreview = [];
+          this.railCoupon = '';
+          this.railCouponApplied = '';
+          this.railCouponBusy = false;
+          this.phoneCouponMessage = "";
+          this.closeQuote();
+          this.previousQuote = null;
+          this.clearQuoteDifference();
+        },
+        clearQuoteDifference() {
+          clearTimeout(this.quoteDifferenceTimer);
+          this.railDifference = '';
+          if (this.railChangedRows.length) this.railChangedRows = [];
+        },
+        compareQuote(p) {
+          const cycle = this.railDurations.find(row => row.id === this.railDurationId);
+          const scope = JSON.stringify([this.selectedProductId, this.embedNonce, this.railDurationRequired ? (cycle?.cycleId ?? cycle?.id) : null,
+            this.railPrice.currency, this.railPrice.suffix, this.commonData.currency_code || '', this.railQty.cur, this.railCouponApplied]);
+          const price = quoteCents(p.price?.calcText);
+          if (!this.isThemedProduct(this.selectedProduct) || this.railAvailability !== 'ready' || !Array.isArray(p.preview)
+              || (this.railDurationRequired && !cycle) || price === null) {
+            if (this.railAvailability !== 'loading' || this.previousQuote?.scope !== scope) this.previousQuote = null;
+            this.clearQuoteDifference();
+            return;
+          }
+          const lines = this.railPreview.map(row=>[String(row.name||''),String(row.value||''),String(row.price||'')]);
+          const now = {scope,price,lines};
+          const before = this.previousQuote;
+          this.previousQuote = now;
+          if (!before || before.scope !== scope) { this.clearQuoteDifference(); return; }
+          const changed = lines.filter(row=>!before.lines.some(old=>old.every((v,i)=>v===row[i]))).map(row=>row[0]);
+          if (!changed.length && before.price===price) return;
+          this.clearQuoteDifference();
+          this.railChangedRows = changed;
+          if (before.price !== price) {
+            this.railDifference = '本次 '+(price>before.price?'+':'−')+this.railPrice.currency+
+              (Math.abs(price-before.price)/100).toFixed(2)+this.railPrice.suffix+(cycle?.name?' / '+cycle.name:'');
+          }
+          this.quoteDifferenceTimer=setTimeout(()=>this.clearQuoteDifference(),5000);
+        },
         applyRailData(p) {
+          // A supported frame echoes the last edit it received. A snapshot
+          // queued before a newer edit must not restore the previous price.
+          if (this.railEditSequence != null && p.editSequence !== this.railEditSequence) return;
+          if (p.editSequence === 0) this.railEditSequence = 0;
           this.railAvailability = p.availability || "ready";
+          this.railConfigStatus = p.configStatus || "";
           this.railLoading = !!this.railSubmission || this.railAvailability !== "ready";
-          if (p.couponApplied !== undefined) this.railCouponApplied = String(p.couponApplied || "");
+          // Native modules can briefly report empty cycles, defaults and an empty
+          // preview during a recalculation. Keep the last confirmed controls and
+          // details for this frame, withhold its payable total until the new quote.
+          if (this.railAvailability === "loading" && !this.railConfigStatus && this.railHasQuote) {
+            this.railPrice.calcText = '';
+            this.railPrice.originText = '';
+            this.clearQuoteDifference();
+            return;
+          }
+          this.railHasQuote = this.railAvailability === "ready";
+          if (p.couponApplied !== undefined) {
+            const applied = String(p.couponApplied || "");
+            if (this.quotePhone && (applied || this.railCoupon === this.railCouponApplied)) this.railCoupon = applied;
+            this.railCouponApplied = applied;
+          }
           this.railDurationRequired = p.durationRequired !== false;
-          if (Array.isArray(p.durations)) this.railDurations = p.durations;
+          this.railBillingType = p.billingType || '';
+          if (Array.isArray(p.durations) && (p.durations.length !== this.railDurations.length ||
+            p.durations.some((cycle, index) => !sameQuoteRecord(this.railDurations[index], cycle)))) this.railDurations = p.durations;
           if (p.current !== undefined && p.current !== null) {
             const duration = this.railDurations.find(d => String(d.id) === String(p.current));
             this.railDurationId = duration ? duration.id : "";
           } else {
             this.railDurationId = "";
           }
-          if (p.qty) this.railQty = {
+          if (p.qty) Object.assign(this.railQty, {
             allow: !!p.qty.allow,
             min: Number(p.qty.min) || 1,
             max: Number(p.qty.max) || 999,
             cur: Number(p.qty.cur) || 1,
-          };
+          });
           if (p.price) {
-            this.railPrice = {
+            Object.assign(this.railPrice, {
               currency: String(this.commonData.currency_prefix ?? p.price.currency ?? "¥"),
               suffix: String(this.commonData.currency_suffix ?? p.price.suffix ?? ""),
               calcText: String(p.price.calcText ?? ""),
               originText: String(p.price.originText ?? ""),
               hasDiscount: !!p.price.hasDiscount,
-            };
+            });
           }
-          // 当前配置明细（模块 preview / order-right 预览行）
-          if (Array.isArray(p.preview)) {
-            this.railPreview = p.preview.filter((it) => it && (it.name || it.value)).slice(0, 12);
-          }
+          if (this.railHasQuote && Array.isArray(p.preview)) this.railPreview = quoteDetails(this.railPreview, p.preview);
+          else if (!this.railHasQuote && this.railPreview.length) this.railPreview = [];
+          this.compareQuote(p);
         },
         railPost(type, extra) {
           if (!this.$refs.configPanel) return;
@@ -2194,26 +2712,68 @@
             }, extra || {}), window.location.origin);
           } catch (e) { }
         },
-        railSetDuration(id) {
+        requestRailQuote(type, extra = {}) {
+          if (type === "rail-set") this.embedDirty = true;
+          if (this.railEditSequence != null) extra.editSequence = ++this.railEditSequence;
           this.railLoading = true;
-          this.railPost("rail-set", { field: "duration", value: id });
+          this.railAvailability = 'loading';
+          this.railPrice.calcText = '';
+          this.railPrice.originText = '';
+          this.clearQuoteDifference();
+          this.railPost(type, extra);
+        },
+        railSetDuration(id) {
+          const cycle = this.railDurations.find(row => row.id === id);
+          this.requestRailQuote("rail-set", { field: "duration", value: id, cycleId: cycle?.cycleId });
         },
         railSetQty(val) {
-          this.railLoading = true;
-          this.railPost("rail-set", { field: "qty", value: val });
+          this.requestRailQuote("rail-set", { field: "qty", value: val });
+        },
+        resetPhoneQty() {
+          clearTimeout(this.phoneQtyTimer);
+          this.phoneQtyDraft = null;
+        },
+        editPhoneQty(value) {
+          if (!this.railQty.allow || this.railSubmission) return;
+          clearTimeout(this.phoneQtyTimer);
+          this.phoneQtyDraft = value;
+          this.embedDirty = true;
+          if (!this.phoneQtyInvalid) this.phoneQtyTimer = setTimeout(this.commitPhoneQty, 200);
+        },
+        commitPhoneQty() {
+          if (this.phoneQtyDraft === null || this.phoneQtyInvalid || this.railSubmission) return;
+          const value = Number(this.phoneQtyDraft);
+          this.resetPhoneQty();
+          if (this.railQty.allow && this.railQty.cur !== value) {
+            this.railQty.cur = value;
+            this.railSetQty(value);
+          }
+        },
+        stepPhoneQty(delta) {
+          const base = this.phoneQtyInvalid ? this.railQty.cur : Number(this.phoneQtyValue);
+          this.editPhoneQty(String(Math.max(this.railQty.min, Math.min(this.railQty.max, base + delta))));
+          this.commitPhoneQty();
+        },
+        pickPhoneCycle(cycle) {
+          if (this.railSubmission) return;
+          if (cycle.id !== this.railDurationId) {
+            this.railDurationId = cycle.id;
+            this.railSetDuration(cycle.id);
+          }
+          this.closeQuote();
         },
         railApplyCoupon() {
           const code = String(this.railCoupon || "").trim();
           if (!code || this.railCouponBusy) return;
+          this.phoneCouponMessage = "";
           this.railCouponBusy = true;
-          this.railLoading = true;
-          this.railPost("rail-set", { field: "coupon", value: code });
+          this.requestRailQuote("rail-set", { field: "coupon", value: code });
         },
         railRemoveCoupon() {
           if (this.railCouponBusy) return;
+          this.phoneCouponMessage = "";
           this.railCouponBusy = true;
-          this.railLoading = true;
-          this.railPost("rail-set", { field: "coupon-remove" });
+          this.requestRailQuote("rail-set", { field: "coupon-remove" });
         },
         clearRailSubmission() {
           clearTimeout(this.railSubmitTimer);
@@ -2230,7 +2790,7 @@
           }
         },
         submitRailAction(type) {
-          if (this.railLoading || this.railAvailability !== "ready") return;
+          if (!this.quotePurchasable) return;
           this.railLoading = true;
           const requestId = this.embedNonce + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
           this.railSubmission = { id: requestId, type };
@@ -2246,27 +2806,72 @@
           this.submitRailAction(this.isEditingCartItem ? "rail-save" : "rail-buy");
         },
 
-        // Measure the actual dock in every module/layout, including delayed
-        // quotes and coupon expansion. No UA or module-specific height guesses.
-        syncDockPadding() {
-          const dock = this.$el?.querySelector('.cl-rail-dock');
-          if (dock !== this.__dockElement) {
-            this.__dockObserver?.disconnect();
-            this.__dockElement = dock;
-            if (dock && typeof ResizeObserver !== 'undefined') {
-              this.__dockObserver = new ResizeObserver(() => this.syncDockPadding());
-              this.__dockObserver.observe(dock);
-            }
-          }
-          const height = dock && this.isMobileCart ? Math.ceil(dock.getBoundingClientRect().height) : 0;
-          this.$el?.style.setProperty('--cra1-cart-dock-height', height + 'px');
+        openQuote(sheet) {
+          const panel = this.$refs.quotePanel;
+          if (!this.quoteCompact || !panel || this.quoteOpen) return;
+          this.quoteSheet = sheet === "period" ? "period" : "fees";
+          this.phoneCouponMessage = "";
+          if (this.quotePhone) this.watchPhoneSheet(panel);
+          if (typeof panel.showModal === "function") panel.showModal();
+          else panel.setAttribute("open", "");
+          this.quoteOpen = true;
+          this.$nextTick(() => {
+            if (!this.quoteOpen) return;
+            const target = this.quoteSheet === "period" && (panel.querySelector("input:checked") || panel.querySelector("input[type=radio]"));
+            (target || panel.querySelector(".cq-close"))?.focus({ preventScroll: true });
+          });
         },
-        toggleCoupon() {
-          this.couponOpen = !this.couponOpen;
+        watchPhoneSheet(panel) {
+          const dock = this.$refs.phoneDock;
+          if (!dock) return;
+          const update = () => {
+            const viewport = window.visualViewport;
+            const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+            // Above the dock, or just above the keyboard while entering a coupon.
+            const bottom = Math.max(window.innerHeight - dock.getBoundingClientRect().top, window.innerHeight - visibleBottom, 0);
+            panel.style.setProperty("--cq-sheet-bottom", bottom + "px");
+            panel.style.setProperty("--cq-sheet-room", Math.max(0, window.innerHeight - bottom - (viewport?.offsetTop || 0) - 8) + "px");
+          };
+          update();
+          const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+          observer?.observe(dock);
+          window.visualViewport?.addEventListener("resize", update);
+          window.visualViewport?.addEventListener("scroll", update);
+          this.stopPhoneSheet = () => {
+            observer?.disconnect();
+            window.visualViewport?.removeEventListener("resize", update);
+            window.visualViewport?.removeEventListener("scroll", update);
+          };
+        },
+        closeQuote() {
+          if (!this.quoteOpen) return;
+          const panel = this.$refs.quotePanel;
+          if (typeof panel?.close === "function" && panel.open) panel.close();
+          else panel?.removeAttribute("open");
+          this.onQuoteClosed();
+        },
+        onQuoteClosed() {
+          if (!this.quoteOpen || this.$refs.quotePanel?.open) return;
+          this.quoteOpen = false;
+          this.stopPhoneSheet?.();
+          this.stopPhoneSheet = null;
+          const trigger = this.quoteSheet === "period" ? this.$refs.phonePeriodTrigger : this.$refs.quoteTrigger;
+          trigger?.focus({ preventScroll: true });
+        },
+        quoteEscape(event) {
+          const selector = this.$refs.quotePeriod;
+          if (selector?.visible) {
+            event.preventDefault();
+            event.stopPropagation();
+            selector.visible = false;
+            selector.focus();
+          } else if (this.quoteOpen) {
+            event.preventDefault();
+            this.closeQuote();
+          }
         },
         railRetryBridge() {
-          this.railLoading = true;
-          this.railPost(this.railAvailability === 'error' ? "rail-requote" : "rail-init");
+          this.requestRailQuote(this.railAvailability === 'error' ? "rail-requote" : "rail-init");
         },
         railConfirmAfterAdd() {
           this.$confirm(
@@ -2288,14 +2893,38 @@
             try { tm.getCartList(); } catch (e) { }
           }
         },
-        handlePopState() {
+        async handlePopState() {
+          const sequence = ++this.__cartPopSequence;
+          const previous = this.__cartEntry;
+          const url = window.location.href;
+          if (!previous || previous.url === url) return;
+          const before = new URL(previous.url);
+          const after = new URL(url);
+          const changesSelection = ["product_id", "fpg_id", "spg_id", "config", "change", "name"]
+            .some(key => before.searchParams.get(key) !== after.searchParams.get(key));
+          if (changesSelection && (this.embedDirty || this.entryCartEdit)) {
+            const discard = await this.discardSelectionDecision();
+            if (sequence !== this.__cartPopSequence || url !== window.location.href) return;
+            if (!discard) {
+              // Traverse back to the accepted entry so Forward and Back both remain usable.
+              const index = window.navigation?.currentEntry?.index;
+              const position = window.history.state?.cra1CartPosition;
+              const delta = Number.isInteger(previous.index) && Number.isInteger(index)
+                ? previous.index - index : previous.position - position;
+              if (Number.isInteger(delta) && delta !== 0) window.history.go(delta);
+              else this.recordCartEntry("replace", previous.url);
+              return;
+            }
+          }
+          this.recordCartEntry("replace", url);
+          if (!changesSelection) return;
           this.cartPickerOpen = false;
           const pid = this.getQuery("product_id") * 1 || 0;
           const fpg = this.getQuery("fpg_id") * 1 || 0;
           const spg = this.getQuery("spg_id") * 1 || 0;
           if (pid && pid !== this.selectedProductId) {
             const target = this.goodsList.find(x => Number(x.id) === pid && this.isSellable(x));
-            if (target && (!spg || spg === this.select_second_obj.id)) {
+            if (target && (!spg || spg === Number(this.select_second_obj.id)) && (!fpg || fpg === Number(this.select_first_obj.id))) {
               this.doSelectProduct(target, "replace"); return;
             }
             // A history entry can refer to another category or a later list page.
@@ -2315,44 +2944,94 @@
             this.setProductLinkIssue("");
             if (this.selectedProductId) this.resetProductSelection();
           }
-          if (fpg && fpg !== this.select_first_obj.id) {
+          if (!pid && fpg && spg) {
+            const groups = await this.browseFirstGroup(fpg);
+            if (sequence === this.__cartPopSequence && groups) return this.selectSecondType(spg, true, true);
+            return;
+          }
+          if (fpg && fpg !== Number(this.select_first_obj.id)) {
             this.selectFirstType(fpg, true);
-          } else if (spg && spg !== this.select_second_obj.id) {
+          } else if (spg && spg !== Number(this.select_second_obj.id)) {
             this.selectSecondType(spg, true);
+          } else if (!pid) {
+            this.applyDefaultSelection(this.goodsList);
           }
         },
         handleViewportChange() {
           this.$data.__viewportW = window.innerWidth;
-          this.$nextTick(this.needScroll);
+          if (!productPage) this.$nextTick(this.needScroll);
         },
         /* ================= 融合页结束 ================= */
         loadMoreProducts() {
-          if (!this.isNormal || this.goodSLoading || this.catalogError || this.scrollDisabled) return;
+          if (this.usesCatalogPages || !this.isNormal || this.goodSLoading || this.catalogError || this.scrollDisabled) return;
           this.goodsParmas.page++;
           return this.getProductGoodList();
         },
         // 滚动计算
         scrollBottom() {
-          if (this.isMobileCart || !this.isNormal) {
+          if (this.usesCatalogPages || !this.$refs.productGrid || !this.isNormal || !this.goodsList.length || this.goodSLoading || this.scrollDisabled || this.manualCatalogPage || this.catalogError) {
             return;
           }
           const scrollTop =
             document.documentElement.scrollTop || document.body.scrollTop;
           const clientHeight = document.documentElement.clientHeight;
           const scrollHeight = document.documentElement.scrollHeight;
-          if (scrollTop + clientHeight >= scrollHeight) this.loadMoreProducts();
+          const gridBottom = this.$refs.productGrid?.getBoundingClientRect().bottom;
+          if ((gridBottom >= 0 && gridBottom <= clientHeight + 1) || scrollTop + clientHeight >= scrollHeight - 1) this.loadMoreProducts();
         },
       },
       beforeDestroy() {
-        this.__cartDescription?.stop();
+        this._domainObserver?.disconnect();
+        this.resetPhoneQty();
+        clearTimeout(this.quoteDifferenceTimer);
+        this.goodsListRequestId++;
         this.resetDomainState(true);
         this.moduleSelectionRequestId++;
-        this.__dockObserver?.disconnect();
+        this.closeQuote();
         this.clearRailSubmission();
       },
       watch: {
-        cartDescriptionSelection() { this.refreshTopDescription(); },
-        isMobileCart(mobile) { if (!mobile) this.cartPickerOpen = false; },
+        domainPanelKey(key) {
+          ++this.domainCartRead;
+          this._domainObserver?.disconnect();
+          this._domainQuotes=null;
+          this.checkList=[]; this.carList=[]; this.domainCartRevision=''; this.domainCartError='';
+          this.domainCartSaving=false; this.isCarLoading=false;
+          if (key) this.getCarList();
+        },
+        catalogLayout(layout, previous) {
+          if (productPage || !this.isNormal || this.secondLoading || !this.select_second_obj.id) return;
+          const group = layout.mobile && this.goodsParmas.keywords ? "" : this.select_second_obj.id;
+          if (this.goodsParmas.limit === layout.size && this.goodsParmas.id === group && layout.mode === previous.mode) return;
+          this.goodsParmas.id = group;
+          this.goodsParmas.page = 1;
+          this.resetGoodsListState();
+          this.getProductGoodList();
+        },
+        desktopRailPeriod(inSidebar) { this.railPost("rail-period-location", {inSidebar}); },
+        quoteCompact() { this.closeQuote(); },
+        quotePhone() {
+          this.closeQuote();
+          this.commitPhoneQty();
+          this.resetPhoneQty();
+        },
+        isMobileCart(mobile) {
+          if (productPage) return;
+          this.$nextTick(this.placeStockEntry);
+          this.catalogGroupFolded = false;
+          this.browseRequestId++;
+          this.browseFirstId = 0;
+          this.browsePending = false;
+          this.browseFailed = false;
+          if (mobile) {
+            if (!this.goodSLoading) this.applyDefaultSelection(this.goodsList);
+          } else {
+            this.cartPickerOpen = false;
+            // Preserve a visitor's in-progress mobile configuration across a resize.
+            // Unedited automatic previews can be released when the wider catalogue appears.
+            if (this.selectedProduct && !this.embedDirty && !this.entryCartEdit && !this.getQuery("product_id")) this.resetProductSelection();
+          }
+        },
         "select_first_obj.id": function (val) {
           // User category changes reset selection in the explicit handlers.
           // Normalising an entry must preserve its product/configuration query.

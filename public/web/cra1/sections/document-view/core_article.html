@@ -9,7 +9,7 @@
 
                 <div x-cloak x-show="!loading && notFound" class="empty-state mt-8 py-20">{:cra1_content_value($data.cra1, 'core_article_copy.txt4', '文档不存在或已删除，可返回文档中心查找其他内容。')}</div>
 
-                <div x-cloak x-show="!loading && loadFailed" class="empty-state mt-8 py-20 text-center" role="status"><p>页面错误，请刷新重试</p></div>
+                <div x-cloak x-show="!loading && loadFailed" class="empty-state mt-8 py-20 text-center" role="status"><p>文档正文暂时无法加载。</p><button type="button" class="empty-link" @click="retry()">重新加载</button></div>
                 <div class="reading-layout mt-8" data-reading-layout data-toc-side="{if isset($data.cra1.article_toc_position) && $data.cra1.article_toc_position === 'left'}left{else /}right{/if}" x-cloak x-show="!loading && item">
                 <article data-reading-article class="glass-card p-6 md:p-10 cui-card">
                     <h2 class="text-2xl font-bold leading-snug text-ink md:text-3xl" x-text="item?.title"></h2>

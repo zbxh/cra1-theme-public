@@ -1,0 +1,127 @@
+[
+  {
+    "id": "banner",
+    "label": "活动推荐",
+    "visible": true,
+    "width": "full",
+    "styles": {
+      "standard": "默认样式"
+    }
+  },
+  {
+    "id": "todo",
+    "label": "待办事项",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "standard": "默认样式"
+    }
+  },
+  {
+    "id": "quick",
+    "label": "常用功能",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "standard": "图标宫格",
+      "list": "紧凑列表"
+    }
+  },
+  {
+    "id": "hosts",
+    "label": "我的产品",
+    "visible": true,
+    "width": "full",
+    "styles": {
+      "standard": "默认样式"
+    }
+  },
+  {
+    "id": "news",
+    "label": "文章时间轴",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "standard": "时间轴",
+      "list": "文章列表"
+    }
+  },
+  {
+    "id": "tickets",
+    "label": "我的工单",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "standard": "默认样式"
+    }
+  },
+  {
+    "id": "security",
+    "label": "账户安全",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "standard": "默认样式"
+    }
+  },
+  {
+    "id": "pins",
+    "label": "常用产品",
+    "visible": false,
+    "width": "half",
+    "styles": {
+      "cards": "摘要卡片",
+      "list": "紧凑列表"
+    }
+  },
+  {
+    "id": "renew",
+    "label": "续费日程",
+    "visible": false,
+    "width": "half",
+    "styles": {
+      "list": "日期列表",
+      "calendar": "月历"
+    }
+  },
+  {
+    "id": "finance",
+    "label": "财务摘要",
+    "visible": false,
+    "width": "half",
+    "styles": {
+      "summary": "数字摘要",
+      "orders": "最近待付订单"
+    }
+  },
+  {
+    "id": "links",
+    "label": "我的快捷入口",
+    "visible": false,
+    "width": "half",
+    "styles": {
+      "tiles": "图标宫格",
+      "list": "文字列表"
+    }
+  },
+  {
+    "id": "usage",
+    "label": "产品用量",
+    "visible": false,
+    "width": "half",
+    "styles": {
+      "bars": "进度条",
+      "list": "数值列表"
+    }
+  },
+  {
+    "id": "views",
+    "label": "我的产品筛选",
+    "visible": true,
+    "width": "half",
+    "styles": {
+      "list": "筛选列表",
+      "cards": "摘要卡片"
+    }
+  }
+]

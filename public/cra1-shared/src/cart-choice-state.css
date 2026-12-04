@@ -1,0 +1,74 @@
+/* One selected face for product options. The module owns selection and availability. */
+:where(.co-choice-field, .co-images, .cl-cart-storage, .cl-cart-image-tabs, dialog.co-image-sheet, [data-co-config-form],
+  body.cra1-cart-embed :is(.clm-drawer,.clm-dialog),
+  html[data-cra1-native-cart][data-cra1-native-styled] :is(.config-box > .content, [data-cra1-config-dialog])) {
+  --cc-paper:var(--cui-surface,#fff);
+  --cc-active:var(--cui-selection-mark,#414f55);
+  --cc-tint:#ebeded;
+  --cc-fill:linear-gradient(120deg,var(--cc-paper),var(--cc-tint));
+  --cc-ring:inset 0 0 0 .5px var(--cc-active);
+  @supports (color:color-mix(in srgb,black,white)) {
+    --cc-tint:color-mix(in srgb,var(--cc-active) 11%,var(--cc-paper));
+  }
+}
+
+:is([data-co-config-form], .co-choice-field, .co-images, .cl-cart-storage, .cl-cart-image-tabs, dialog.co-image-sheet,
+  body.cra1-cart-embed :is(.clm-drawer,.clm-dialog),
+  html[data-cra1-native-cart][data-cra1-native-styled] :is(.config-box > .content, [data-cra1-config-dialog])) {
+  & :is(
+    .co-option.is-selected, :is(.cl-cart-fixed-grid,.cl-cart-image-tabs) > button[aria-pressed="true"], .co-sheet-option[aria-pressed="true"],
+    .el-radio-button.is-active > .el-radio-button__inner, .el-checkbox-button.is-checked > .el-checkbox-button__inner,
+    :is(.el-radio,.el-checkbox).is-bordered.is-checked, .app-preset-select .el-radio.is-checked,
+    [data-co-phone-form] .el-radio-group > .el-radio.is-checked,
+    :is(.click-select,.level-options,.area-box .country,.area-box .city) > .item.com-active,
+    .level-options > .options-item.is-select, .type-cards > .type-card.active, .clm-seg > .seg-item.active,
+    :is(.cloud-box > .cloud-item,.image-ul > .image-item,.zg-plan,.zg-cat,.clm-model-item,.model-list > .model-item,.clm-option):is(.active,.selected,.checked,[aria-selected="true"]),
+    :is(.cl-config-tabs,.top-tab,.el-tabs:has(> .el-tabs__content .el-radio-button)) > .el-tabs__header .el-tabs__item.is-active,
+    button:is([role="radio"],[role="checkbox"]):is(.active,.com-active,.selected,[aria-checked="true"],[aria-pressed="true"]),
+    [role="radiogroup"] > [role="radio"][aria-checked="true"]:not(.el-radio,.el-radio-button,.van-radio),
+    label:has(> input[type="radio"]:checked):not(.el-radio,.el-radio-button),
+    :is(fieldset,[role="group"]) label:has(> input[type="checkbox"]:checked):not(.el-checkbox,.el-checkbox-button),
+    .co-model-table tr.el-table__row:has(.el-radio.is-checked:not(.is-disabled)), .line-spec-table tr.selected
+  ):not(:where(:disabled,[aria-disabled="true"],.disabled,.is-disabled,.is-unavailable,.com-dis,:has(> input:disabled),
+    .is-disabled *, .com-dis *, [aria-disabled="true"] *, fieldset:disabled *,
+    .cycle *, .zg-cycles *, .order-right *, .f-order *, .cq-summary *, [data-cra1-fit-quote] *)) {
+    /* Module CSS can load after the theme and Element sets inline styles on checked buttons. */
+    box-sizing:border-box;
+    border:1px solid var(--cc-active) !important;
+    border-radius:var(--cui-radius-control,4px) !important;
+    background:var(--cc-fill) !important;
+    color:var(--cui-ink,#262a2d) !important;
+    box-shadow:var(--cc-ring) !important;
+  }
+
+  /* Keep real radio/checkbox indicators, feature checks, stock badges and OS icons. */
+  & :is(.el-radio-button.is-active > .el-radio-button__inner,.click-select > .item.com-active,
+    .level-options > .item.com-active,.area-box :is(.country,.city) > .item.com-active,
+    .cloud-box > .cloud-item.active,.zg-plan.active):has(> i.el-icon-check):not(:where(.cycle *,.order-right *,.f-order *)) {
+    &::after { content:none !important; }
+    & > i.el-icon-check { display:none !important; }
+  }
+  & .cloud-box > .cloud-item.active:not(.disabled,.is-disabled,[aria-disabled="true"]) {
+    & > .tit, & > .top, & > .info-title, & > .inner > .top { background:transparent; color:var(--cui-ink,#262a2d); }
+    & .top > .des { color:var(--cui-muted,#4b585b); }
+  }
+  & :is(.cl-config-tabs,.top-tab,.el-tabs:has(> .el-tabs__content .el-radio-button)) > .el-tabs__header {
+    & .el-tabs__active-bar { visibility:hidden; }
+    & .el-tabs__item.is-active::after { content:none; }
+    & .el-tabs__item:not(.is-active) { box-sizing:border-box; border:1px solid transparent; }
+  }
+  /* Paint the single edge above the cells. A table row's own border is
+     inconsistently clipped at cell boundaries in desktop table layout. */
+  & :is(.co-model-table tr.el-table__row:has(.el-radio.is-checked:not(.is-disabled)),.line-spec-table tr.selected):not(.disabled,.is-disabled,[aria-disabled="true"]) {
+    position:relative;
+    border-color:transparent !important; box-shadow:none !important;
+    & > td { background:transparent !important; }
+    &::after {
+      content:""; position:absolute; inset:0; box-sizing:border-box; pointer-events:none;
+      border:1px solid var(--cc-active); border-radius:inherit; box-shadow:var(--cc-ring);
+    }
+  }
+  & :is(.co-model-table,.line-spec-table,.app-preset-select) .el-radio__input.is-checked:not(.is-disabled) > .el-radio__inner {
+    border-color:var(--cc-active); background:var(--cc-active);
+  }
+}

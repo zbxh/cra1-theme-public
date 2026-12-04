@@ -87,7 +87,7 @@ localStorage.setItem = function (key, newValue) {
         }
         // 先加载 content，完成后再加载 popover 数据，避免并发请求过多
         this.getList().then((loaded) => {
-          if (loaded && this.commonData.cart_change_product == 1) {
+          if (loaded && !this.isEmbed && this.commonData.cart_change_product == 1) {
             this.getGoodDetail(this.id);
           }
         });
@@ -207,7 +207,8 @@ localStorage.setItem = function (key, newValue) {
               $(host).html(config.content);
             } else {
               host.innerHTML=window.CRA1CartControls.transform(config.content,module);
-              await window.CRA1ModuleDeps.mountScripts(host);
+              await window.CRA1ModuleDeps.mountScripts(host, {preload:true});
+              await window.CRA1CartControls.waitForInitialSetup?.(host);
             }
             if (window.__CART_EMBED__ && this.isEmbed) window.__CART_EMBED__.markReady();
             this.content = config.content;
@@ -219,40 +220,38 @@ localStorage.setItem = function (key, newValue) {
         },
         handleCommand(id) {
           // 打开新页面 替换id
-          location.href = `/cart/goodsList.htm?product_id=${encodeURIComponent(id)}`;
+          location.href = `/cart/goods.htm?id=${encodeURIComponent(id)}`;
         },
         getGoodDetail(id) {
           return apiProductDetail({ id }).then((res) => {
             const data = res && res.data;
             if (!data || data.status !== 200 || !data.data || !data.data.product) return;
             this.productInfo = data.data.product;
-            this.getProductGroup_second(
-              this.productInfo.product_group_id_first
-            );
+            return this.getProductGroup_second(this.productInfo.product_group_id_first);
           }).catch(() => { /* Optional product switcher must not break loaded configuration. */ });
         },
         // 获取二级分类
         getProductGroup_second(id) {
-          productGroupSecond(id).then((res) => {
+          return productGroupSecond(id).then((res) => {
             this.secProductGroupList = res.data.data.list.map((item) => {
               item.goodsList = [];
               return item;
             });
-            this.getProductGoodList();
+            return this.getProductGoodList();
           });
         },
         // 获取商品列表
         getProductGoodList() {
-          this.secProductGroupList.forEach((item) => {
+          return Promise.all(this.secProductGroupList.map((item) => {
             const params = {
               page: 1,
               limit: 999999,
               id: item.id,
             };
-            productGoods(params).then((res) => {
-              item.goodsList = res.data.data.list;
-            });
-          });
+            return productGoods(params).then((res) => {
+              item.goodsList = Array.isArray(res.data?.data?.list) ? res.data.data.list : [];
+            }).catch(() => { item.goodsList = []; });
+          }));
         },
         // 每页展示数改变
         sizeChange(e) {
@@ -269,7 +268,7 @@ localStorage.setItem = function (key, newValue) {
         getCommonData() {
           try { this.commonData = JSON.parse(localStorage.getItem("common_set_before")) || {}; }
           catch (e) { this.commonData = {}; }
-          if (/^[1-9]\d*$/.test(String(this.id)) && this.commonData.cart_change_product == 1) {
+          if (!this.isEmbed && /^[1-9]\d*$/.test(String(this.id)) && this.commonData.cart_change_product == 1) {
             this.getGoodDetail(this.id);
           }
         },

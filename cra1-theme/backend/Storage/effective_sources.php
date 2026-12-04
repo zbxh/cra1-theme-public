@@ -168,10 +168,11 @@ trait EffectiveSources
         $fieldLabels = ['title'=>'标题','subtitle'=>'副标题','card_title'=>'商品区标题','tabs_title'=>'选配区标题',
             'show_desc'=>'显示分组说明','description'=>'说明','button_text'=>'按钮文字','button_target'=>'按钮地址',
             'enabled'=>'启用','product_id'=>'商品编号','default_open'=>'默认展开','desktop_columns'=>'桌面列数',
-            'tablet_columns'=>'平板列数','mobile_columns'=>'手机列数','rows_per_load'=>'每批行数','desc_max_lines'=>'说明最多行数',
+            'tablet_columns'=>'平板列数','mobile_columns'=>'手机列数','loading_mode'=>'商品加载方式','desktop_page_size'=>'PC 端每页商品数','mobile_page_size'=>'手机端每页商品数','rows_per_load'=>'旧版每批行数',
             'agree_text'=>'协议确认文案','success_title'=>'成功标题','cancel_title'=>'取消支付标题','pending_title'=>'待支付标题'];
         $blocks = [];
         $live = $effective['content'][$id] ?? [];
+        unset($live['grid']['desc_max_lines']);
         foreach (array_unique(array_merge(array_keys($live), array_keys($defaults))) as $key) {
             $values = [];
             foreach ($live[$key] ?? [] as $field=>$value) {
@@ -191,7 +192,7 @@ trait EffectiveSources
             }
             if ($key === 'card_sections') foreach ($values as $index=>&$value) {
                 $item = $live[$key][$index];
-                $value['value'] = (['image'=>'商品图片','name'=>'商品名称','description'=>'商品说明','price'=>'商品价格','button'=>'购买按钮'][$item['key']] ?? $item['key'])
+                $value['value'] = (['desc'=>'商品描述','tags'=>'专属标签','stock'=>'选配按钮左侧库存','promo'=>'活动信息','price'=>'价格/周期'][$item['key']] ?? $item['key'])
                     .' · '.($item['enabled'] ? '显示' : '隐藏');
             }
             unset($value);

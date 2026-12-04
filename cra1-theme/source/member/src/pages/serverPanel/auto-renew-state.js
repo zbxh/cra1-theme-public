@@ -2,7 +2,9 @@ const initialState = { phase: 'loading', enabled: null, target: null, error: '' 
 
 function requireSuccess(response) {
   if (Number(response?.status) !== 200) {
-    throw new Error(response?.msg || '服务器未能完成请求')
+    const error = new Error(response?.msg || '暂时无法确认自动续费状态')
+    error.status = Number(response?.status)
+    throw error
   }
 }
 
@@ -46,8 +48,8 @@ export function createAutoRenewController(api, onChange) {
       try {
         const response = await api.renewAutoStatus()
         if (!disposed) confirm(response, target)
-      } catch (error) {
-        update({ phase: 'error', error: '页面错误，请刷新重试' })
+      } catch {
+        update({ phase: 'error', error: '暂时无法确认自动续费是否开启。请重新查询状态。' })
       } finally {
         locked = false
       }
@@ -67,11 +69,14 @@ export function createAutoRenewController(api, onChange) {
         const confirmation = await api.renewAutoStatus()
         if (!disposed) confirm(confirmation, target)
       } catch (error) {
+        const fallback = '这次自动续费修改未生效，请查看当前状态。'
+        const rejected = error?.status >= 400 && error?.status < 500 && error.status !== 408
         update({
           phase: 'error',
           error: submitted
-            ? '设置已提交，但状态尚未确认。页面错误，请刷新重试'
-            : `自动续费设置未完成：${error.message || '页面错误，请刷新重试'}。请刷新页面后确认状态。`,
+            ? '自动续费设置已提交，请重新查询是否生效。'
+            : rejected ? globalThis.CRA1Shared?.Errors?.message(error, { fallback }) || fallback
+              : '暂时无法确认自动续费设置是否生效，请先查询当前状态。',
         })
       } finally {
         locked = false

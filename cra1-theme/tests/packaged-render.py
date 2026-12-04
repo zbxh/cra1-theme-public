@@ -17,6 +17,9 @@ with tempfile.TemporaryDirectory(prefix='cra1-packaged-render-') as tmp:
   file=a.native.joinpath(*rel.parts);data=file.read_bytes()
   if hashlib.sha256(data).hexdigest() not in [row['observed_sha256']]+row.get('verified_sha256',[]):raise RuntimeError('Native fixture differs from recorded input: '+row['path'])
   dest=root.joinpath(*rel.parts);dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+ # Panel rendering also reads the installed page template, outside the asset reference list.
+ panel=pathlib.Path('public/clientarea/template/pc/default/productdetail.php')
+ (root/panel).write_bytes((a.native/panel).read_bytes())
  (root/'runtime/cra1_theme').mkdir(parents=True)
  (root/'runtime/cra1_theme/config.json').write_text('{}')
  script=pathlib.Path(__file__).with_suffix('.php')

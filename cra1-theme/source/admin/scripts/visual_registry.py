@@ -31,8 +31,8 @@ def enrich(out, root):
     def visual(f, page=None):
         f = copy.deepcopy(f)
         key=f['key']; cols=f.get('cols',[])
-        if key not in ['cloud_menu_text', 'cloud_menu_aside_text']: f['hint']=''
-        if f['type']=='rows':
+        if key not in ['cloud_menu_text', 'cloud_menu_aside_text', 'show_footer_contact', 'float_items_text']: f['hint']=''
+        if f['type']=='rows' and key!='float_items_text':
             f['addLabel']='添加条目'
         if key=='header_support_json':
             f['visual']={'widget':'support-contacts'}

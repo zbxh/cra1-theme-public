@@ -31,7 +31,11 @@
     var read = shared.Access ? shared.Access.read() : shared.Request.request('/theme/access', { unauthorized: 'redirect' });
     // Only 401 means logged out. Existing page UI keeps handling other errors.
     pendingToken = token;
-    var current = read.catch(function () {}).then(function () { if (pending === current) pending = null; });
+    var current = read.then(function () {
+      if (force && shared.Access && token === shared.Request.getToken() && root.__CRA1_ACCESS__) {
+        root.dispatchEvent(new Event('cra1:access-refreshed'));
+      }
+    }, function () {}).then(function () { if (pending === current) pending = null; });
     pending = current;
     return pending;
   }

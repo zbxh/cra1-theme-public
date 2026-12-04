@@ -15,8 +15,8 @@ export function cn(...inputs) {
      响应统一为 { status, msg, data }，status=200 为成功
    系统页的 JWT 存在 localStorage.jwt（登录页写入），登录态由 Vue 外壳维护。
    ========================================================================== */
-export function api(path, { method = 'GET', body, params, signal, timeout } = {}) {
-  return request(path, { method, body, params, signal, timeout, unauthorized: 'redirect' }).catch(error => { if (window.CRA1Shared?.Runtime) error.message = window.CRA1Shared.Runtime.error(error); throw error })
+export function api(path, { method = 'GET', body, params, signal, timeout, orderCreation } = {}) {
+  return request(path, { method, body, params, signal, timeout, orderCreation, unauthorized: 'redirect' }).catch(error => { if (window.CRA1Shared?.Runtime) error.message = window.CRA1Shared.Runtime.error(error, { path, method, orderCreation }); throw error })
 }
 
 export const get = (path, params) => api(path, { params })
@@ -149,26 +149,7 @@ export function commonData() {
 export function adminSlug(){return ""}
 
 export function memberSnapshot() {
-  if (window.__CRA1_MEMBER_SNAPSHOT__) return Promise.resolve(window.__CRA1_MEMBER_SNAPSHOT__)
-  if (window.__CRA1_MEMBER_SNAPSHOT_PROMISE__) return window.__CRA1_MEMBER_SNAPSHOT_PROMISE__
-
-  window.__CRA1_MEMBER_SNAPSHOT_PROMISE__ = fetch(
-    '/cra1-shared/snapshot.php?domain=member',
-    { credentials: 'omit' }
-  )
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      const snap = j && j.status === 200 && j.data ? j.data : null
-      if (snap) {
-        window.__CRA1_MEMBER_SNAPSHOT__ = snap
-        try {
-          window.dispatchEvent(new CustomEvent('cra1:member-content', { detail: snap }))
-        } catch (e) { /* 事件不可用时忽略 */ }
-      }
-      return snap
-    })
-    .catch(() => null)
-  return window.__CRA1_MEMBER_SNAPSHOT_PROMISE__
+  return window.CRA1Shared.Runtime.memberSnapshot()
 }
 
 /**
@@ -185,6 +166,7 @@ export async function memberContentConfig({ fresh = false, signal } = {}) {
   const c = snap.content || {}
   return {
     content_refresh_after: snap.content_refresh_after,
+    home_layout: c.home_layout,
     product_list: {
       default: { enabled: 0, title: '', description: '', html: '', ...(c.product_list?.default || {}) },
       overrides: c.product_list?.overrides || {},

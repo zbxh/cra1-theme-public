@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import {
-  ShoppingCart, ExternalLink, AlertTriangle, ShieldCheck, Package,
+  ExternalLink, AlertTriangle, Package,
 } from 'lucide-react'
-import { PageHeader, Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card'
+import { PageHeader, Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Alert, EmptyState, Skeleton } from '../ui/feedback'
 import { get } from '../lib'
@@ -48,14 +48,14 @@ export default function ProductListFramePage() {
         const token = tokenRes.data?.token
         if (!url || !token) {
           setState('unavailable')
-          setReason('页面错误，请刷新重试')
+          setReason('暂时无法打开这个商品的订购页面。你可以从商品列表重新选择。')
           return
         }
         // 只允许 https，避免 token 在明文连接上泄露
         const base = String(url).replace(/\/+$/, '')
         if (!/^https:\/\//i.test(base)) {
           setState('unavailable')
-          setReason('暂时无法安全打开此商品，请联系工作人员。')
+          setReason('这个商品的订购页面暂时无法打开，如需帮助请联系客服。')
           return
         }
         setFrameUrl(
@@ -67,7 +67,7 @@ export default function ProductListFramePage() {
       .catch(() => {
         if (!alive) return
         setState('unavailable')
-        setReason('页面错误，请刷新重试')
+        setReason('暂时无法打开这个商品的订购页面。你可以从商品列表重新选择。')
       })
     return () => { alive = false }
   }, [id])
@@ -113,33 +113,10 @@ export default function ProductListFramePage() {
           <Card>
             <CardHeader>
               <CardTitle>继续选购商品</CardTitle>
-              <CardDescription>也可以从商品列表选择，或管理已购买的产品</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <ul className="space-y-3 text-[13px] leading-6 text-muted-foreground">
-                <li className="flex gap-3">
-                  <ShoppingCart className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span>
-                    请从商品列表选择需要的产品，再完成配置与订购。
-                  </span>
-                </li>
-                <li className="flex gap-3">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span>
-                    若当前商品持续无法打开，请联系工作人员协助处理。
-                  </span>
-                </li>
-                <li className="flex gap-3">
-                  <Package className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span>
-                    如需在本站直接购买，请从
-                    <a href="/cart/goodsList.htm" className="mx-1 text-brand hover:underline">商品列表</a>
-                    选择产品下单；已购买的产品可在
-                    <a href="/productList.htm" className="mx-1 text-brand hover:underline">我的产品</a>
-                    中管理。
-                  </span>
-                </li>
-              </ul>
+            <CardContent className="flex flex-wrap gap-3">
+              <a className="text-brand hover:underline" href="/cart/goodsList.htm">查看可购买的商品</a>
+              <Button permission="Host::list" variant="link" size="sm" onClick={() => location.assign('/productList.htm')}>查看已购买的产品</Button>
             </CardContent>
           </Card>
         </>

@@ -184,8 +184,9 @@ if (!function_exists('cra1_icon_url')) {
         return "";
     }
 
-    function cra1_render_page_modules($pageKey, $cra1, $pageData = null)
+    function cra1_render_page_modules($pageKey, $cra1, $pageData = null, &$renderedAnchors = null)
 {
+    $renderedAnchors = [];
     $cra1 = cra1_page_content_config((string)$pageKey, $cra1);
     $order = cra1_page_module_order($pageKey);
     if (!$order) {
@@ -257,7 +258,6 @@ if (!function_exists('cra1_icon_url')) {
         if ($tplDir === "") {
             continue;
         }
-        $idx++;
         $rendered = "";
         $bufferLevel=ob_get_level();
         try {
@@ -287,14 +287,16 @@ if (!function_exists('cra1_icon_url')) {
             if(cra1_admin_preview_document()!==null)throw $e;
             continue;
         }
-        if (trim($rendered) === "") {
-            continue; // 开关关闭等场景：不输出空壳
-        }
+        if (!cra1_module_has_content($rendered)) continue;
+        $idx++;
         // data-enter：模块入场动画类型（按模块形态分配，见 cra1_module_enter_type）
         $enter = function_exists('cra1_module_enter_type') ? cra1_module_enter_type($mid) : '';
         $hasAnchor = preg_match('~\bid\s*=\s*(["\x27])'.preg_quote($mid,'~').'\1~i', $rendered);
         $anchor = $hasAnchor ? '' : ' id="'.htmlspecialchars($mid).'"';
         if ($mid === $timelinePosition) $rendered = '<span class="section-alias" id="'.($mid === 'about_timeline' ? 'timeline_road' : 'about_timeline').'"></span>' . $rendered;
+        $renderedAnchors[$mid] = true;
+        preg_match_all('~\sid=(["\x27])([a-zA-Z0-9_-]+)\1~i', $rendered, $ids);
+        foreach ($ids[2] as $id) $renderedAnchors[$id] = true;
         $html .= "<div" . $anchor . " data-cra1-module=\"" . htmlspecialchars($mid) . "\" data-cra1-page=\"" . htmlspecialchars($pageKey) . "\""
             . " data-cra1-order=\"" . $idx . "\""
             . ($enter !== '' ? " data-enter=\"" . htmlspecialchars($enter) . "\"" : "")
@@ -441,7 +443,13 @@ function cra1_browser_config(array $config): array
             if($module==='pricing' && $visible) foreach(['home_products','home_product_groups','home_products_limit','home_products_mobile_limit','home_products_group'] as $key) if(isset($config[$key]))$result[$key]=$config[$key];
         }
     }
-    if ((string)($config['float_enable']??'0')==='1') $result['float_items']=$config['float_items']??[];
+    if ((string)($config['float_enable']??'0')==='1') {
+        // Keep the original public list for integrations. The footer renders the submenu itself.
+        $result['float_items'] = array_map(static function ($item) {
+            unset($item['children']);
+            return $item;
+        }, $config['float_items'] ?? []);
+    }
     return $result;
 }
 
@@ -527,8 +535,15 @@ function cra1_theme_derived_config(array $merged): array
         }
         $merged['nodes_lines'] = $__lines;
         $merged['panel_links']     = cra1_parse_pairs($merged['panel_links_text']);
-        $merged['float_items']     = cra1_parse_float_items($merged['float_items_text']);
+        $references = [];
         $merged['header_support']  = cra1_support_render_config($merged);
+        if (strpos((string)$merged['float_items_text'],'>') !== false) {
+            foreach (cra1_support_document($merged)['groups'] as $group) {
+                if (!$group['enabled']) continue;
+                foreach ($group['items'] as $contact) if ($contact['enabled']) $references[$contact['id']] = $contact;
+            }
+        }
+        $merged['float_items'] = cra1_parse_float_items($merged['float_items_text'], $references);
         $merged['solution_cards']  = cra1_parse_menu_lines($merged['sol_cards_text']);
         $merged['home_products']   = cra1_parse_home_products($merged['home_products_text']);
         // 分组顺序（前台筛选条用）；指定商品为空时该数组也为空，走「默认分组」自动展示
@@ -552,13 +567,11 @@ function cra1_theme_derived_config(array $merged): array
         }
         unset($fiKey, $fiItem);
 
-        /* 页脚视图预构建：所有条件在 PHP 侧解决，模板零 {if}/{foreach} 嵌套
-           （think-template 闭合标签配对在深层嵌套下会出现替换偏移错乱） */
+        // Build footer rows from the visible entries before the template allocates space.
         $merged['footer_promise_html'] = '';
         if ($merged['show_footer_promise'] == 1) {
             // 每条承诺独立图标：footer_promise_items_text 每行 = 文案|图标
-            $promiseHtml = '<div class="grid grid-cols-2 gap-4 border-b border-line py-7 md:grid-cols-4">';
-            $count = 0;
+            $promiseHtml = '';
             foreach (preg_split('/\r?\n/', (string) $merged['footer_promise_items_text']) as $line) {
                 list($hidden, $line) = cra1_line_hidden($line);
                 if ($hidden || $line === '') {
@@ -578,9 +591,10 @@ function cra1_theme_derived_config(array $merged): array
                     $iconHtml = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 5 6v5c0 4.5 2.7 7.8 7 10 4.3-2.2 7-5.5 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>';
                 }
                 $promiseHtml .= '<div class="flex items-center gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md" data-cra1-icon-label="' . htmlspecialchars($promiseText, ENT_QUOTES, 'UTF-8') . '"'.cra1_icon_row_attrs($line).' data-cra1-icon-fallback="security">' . $iconHtml . '</span><span class="text-sm font-medium text-ink">' . htmlspecialchars($promiseText) . '</span></div>';
-                $count++;
             }
-            $merged['footer_promise_html'] = $count > 0 ? $promiseHtml . '</div>' : '';
+            if ($promiseHtml !== '') {
+                $merged['footer_promise_html'] = '<div class="footer-promises border-b border-line py-7">' . $promiseHtml . '</div>';
+            }
         }
 
         // 按钮组（footer_cta / sol_hero_btn / sol_cta：每行 = 按钮文字|链接；行首 ! 隐藏）
@@ -598,8 +612,8 @@ function cra1_theme_derived_config(array $merged): array
         $merged['sol_cta_html'] = $btnHtmlFor($merged['sol_cta']);
 
         $merged['footer_cta_html'] = '';
-        if ($merged['show_footer_cta'] == 1) {
-            $btnHtml = '<div class="flex flex-wrap gap-2">';
+        if ($merged['show_footer_cta'] == 1 && $merged['footer_cta']) {
+            $btnHtml = '<div class="footer-cta flex flex-wrap gap-2">';
             foreach ($merged['footer_cta'] as $bi => $btn) {
                 $btnHtml .= '<a href="' . htmlspecialchars($btn['url'] ?: '/cart/goodsList.htm') . '"' . ($bi === 0 ? ' data-cui-button-glow="primary"' : '') . ' class="btn btn-sm ' . ($bi === 0 ? 'btn-gradient' : 'btn-outline') . ' px-4">' . htmlspecialchars($btn['name']) . '<span class="cui-arrow" data-cui-arrow aria-hidden="true">' . ($bi === 0 ? '→' : '↗') . '</span></a>';
             }
@@ -607,18 +621,25 @@ function cra1_theme_derived_config(array $merged): array
         }
 
         $merged['footer_menu_html'] = '';
+        $merged['footer_menu_columns'] = 0;
         if ($merged['show_footer_menu'] == 1) {
-            if (count($merged['footer_menu']) > 0) {
-                $menuHtml = '';
-                foreach ($merged['footer_menu'] as $group) {
-                    $menuHtml .= '<details class="footer-menu-group" open><summary class="text-sm font-semibold text-ink">' . htmlspecialchars($group['name']) . '<span aria-hidden="true"></span></summary><ul class="space-y-2 text-sm text-body">';
+            foreach ($merged['footer_menu'] as $group) {
+                $heading = htmlspecialchars($group['name']);
+                if ($group['children']) {
+                    $groupHtml = '<details class="footer-menu-group" open><summary class="text-sm font-semibold text-ink">' . $heading . '<span aria-hidden="true"></span></summary><ul class="space-y-2 text-sm text-body">';
                     foreach ($group['children'] as $item) {
                         $blank = !empty($item['blank']) ? ' target="_blank" rel="noopener"' : '';
-                        $menuHtml .= '<li><a href="' . htmlspecialchars($item['file_address']) . '"' . $blank . ' class="transition-colors duration-150 hover:text-brand">' . htmlspecialchars($item['name']) . '</a></li>';
+                        $groupHtml .= '<li><a href="' . htmlspecialchars($item['file_address']) . '"' . $blank . ' class="transition-colors duration-150 hover:text-brand">' . htmlspecialchars($item['name']) . '</a></li>';
                     }
-                    $menuHtml .= '</ul></details>';
+                    $groupHtml .= '</ul></details>';
+                } elseif ($group['file_address'] !== '' && $group['file_address'] !== '#') {
+                    $blank = !empty($group['blank']) ? ' target="_blank" rel="noopener"' : '';
+                    $groupHtml = '<a href="' . htmlspecialchars($group['file_address']) . '"' . $blank . ' class="footer-menu-link text-sm font-semibold text-ink transition-colors duration-150 hover:text-brand">' . $heading . '</a>';
+                } else {
+                    continue;
                 }
-                $merged['footer_menu_html'] = $menuHtml;
+                $merged['footer_menu_html'] .= $groupHtml;
+                $merged['footer_menu_columns']++;
             }
         }
 
@@ -865,7 +886,7 @@ if (!function_exists('cra1_page_hero_resolve')) {
      * @param string $pageKey 当前页 key（模板名，index → home）
      * @param array  $merged  合并后的配置
      */
-    function cra1_page_hero_resolve($pageKey, array $merged)
+    function cra1_page_hero_resolve($pageKey, array $merged, ?array $renderedAnchors = null)
     {
         $title = $desc = $b1 = $u1 = $b2 = $u2 = '';
         foreach (cra1_page_copy_lines((string) ($merged['page_hero_rows_text'] ?? ''), $pageKey) as $line) {
@@ -893,6 +914,12 @@ if (!function_exists('cra1_page_hero_resolve')) {
                 $$var = $legacy ? (string)($merged[$legacy] ?? $heroDefaults['defaults'][$column] ?? '') : (string)($heroDefaults['defaults'][$column] ?? '');
             }
         }
+        // Saving one row in an older theme also saved the default descriptions for other pages.
+        if ($pageKey === 'news-classify' && $desc === '按分类浏览新闻资讯，分类内容以接口返回数据为准。') {
+            $desc = '选择感兴趣的分类，查看相关新闻。';
+        } elseif ($pageKey === 'about' && $desc === '了解站点配置的企业信息、资质荣誉与合作案例。') {
+            $desc = '了解我们的企业信息、资质与合作案例。';
+        }
         $merged['page_hero_title'] = $title;
         $merged['page_hero_desc'] = $desc;
         $merged['page_hero_btn1_text'] = $b1;
@@ -900,12 +927,31 @@ if (!function_exists('cra1_page_hero_resolve')) {
         $merged['page_hero_btn2_text'] = $b2;
         $merged['page_hero_btn2_url'] = cra1_url_ok($u2) ? $u2 : '';
 
+        $actions = [];
+        if ($pageKey === 'solution') {
+            foreach (($merged['sol_hero_btn'] ?? []) as $item) {
+                if ($item['name'] !== '' && $item['url'] !== '') $actions[] = $item + ['primary' => !$actions, 'domain_submit' => false];
+            }
+        } else {
+            foreach ([1, 2] as $slot) {
+                $name = $merged["page_hero_btn{$slot}_text"];
+                $url = $merged["page_hero_btn{$slot}_url"];
+                if ($name === '' || $url === '') continue;
+                $actions[] = ['name' => $name, 'url' => $url, 'primary' => $slot === 1,
+                    'domain_submit' => $pageKey === 'domain_register' && $slot === 1 && !preg_match('~^(?:#|tel:|mailto:)~i', $url)];
+            }
+        }
+
         $anchors = [];
         $manifest = cra1_page_module_manifest();$known = [];$current = [];
         foreach ($manifest as $page) foreach ($page['modules'] ?? [] as $module) $known[$module['id']] = true;
         foreach ($manifest[$pageKey]['modules'] ?? [] as $module) $current[$module['id']] = true;
         $visibilityRaw = isset($merged['_theme_saved_fields']) ? array_intersect_key($merged, array_fill_keys(array_merge($merged['_theme_saved_fields'], ['page_module_visibility_json']), true)) : null;
-        foreach (cra1_page_copy_lines((string) ($merged['page_hero_anchor_text'] ?? ''), $pageKey) as $line) {
+        $lines = cra1_page_copy_lines((string) ($merged['page_hero_anchor_text'] ?? ''), $pageKey);
+        if (!$lines && !cra1_content_explicit($merged, 'page_hero_anchors')) {
+            $lines = cra1_page_copy_lines(\template\cra1\controller\Cra1::defaults()['page_hero_anchor_text'] ?? '', $pageKey);
+        }
+        foreach ($lines as $line) {
             list($hidden, $line) = cra1_line_hidden($line);
             if ($hidden || trim($line) === '') {
                 continue;
@@ -928,12 +974,17 @@ if (!function_exists('cra1_page_hero_resolve')) {
                 // Public navigation only includes modules supported and shown here.
                 // Unregistered historical anchors remain available for custom markup.
                 if (isset($known[$id]) && (!isset($current[$id]) || !cra1_module_visible($id, $pageKey, $merged, $visibilityRaw))) continue;
+                if ($renderedAnchors !== null && isset($current[$id]) && !isset($renderedAnchors[$id])) continue;
                 $anchors[] = ['name' => $name, 'anchor' => $id];
             }
             break;
         }
 
         $merged['page_hero_anchors'] = $anchors;
+        $merged['page_hero_actions'] = array_values(array_filter($actions, static function ($action) use ($current, $renderedAnchors) {
+            $id = substr($action['url'], 1);
+            return $action['url'][0] !== '#' || !isset($current[$id]) || $renderedAnchors === null || isset($renderedAnchors[$id]);
+        }));
         $merged['page_hero_art'] = cra1_presentation_hero((string)$pageKey);
         return $merged;
     }
@@ -1005,6 +1056,27 @@ if (!function_exists('cra1_home_cards_resolve')) {
                 }
             }
             $merged[$id] = $rows;
+        }
+        if ($pageKey === 'home') {
+            $merged['panel_links'] = array_values(array_filter($merged['panel_links'] ?? [], static function ($link) {
+                return $link['name'] !== '' && $link['url'] !== '';
+            }));
+            if (!$merged['cap_cards'] && !cra1_content_explicit($merged, 'cap_cards')) {
+                $legacy = [
+                    2 => ['高性能基础设施', '/dedicated.html', 'brand'],
+                    3 => ['服务与支持', '/service-guarantee.html', 'success'],
+                    4 => ['企业咨询', '/contact.html', 'warning'],
+                ];
+                foreach ($legacy as $i => [$title, $target, $tone]) {
+                    $url = cra1_content_value($merged, "cap{$i}_link", $target);
+                    $name = cra1_content_value($merged, "cap{$i}_title", $title);
+                    $desc = $merged["cap{$i}_desc"] ?? '';
+                    if ($url === '' || ($name === '' && $desc === '')) continue;
+                    $merged['cap_cards'][] = ['name' => $name, 'desc' => $desc, 'url' => $url, 'tone' => $tone,
+                        'icon_img' => $merged["cap{$i}_icon_url"] ?? '', 'icon_png' => $merged["cap{$i}_icon_png"] ?? 0,
+                        'icon_style_attrs' => '', 'legacy' => $i];
+                }
+            }
         }
         return $merged;
     }
@@ -1527,31 +1599,48 @@ if (!function_exists('cra1_parse_slides')) {
 
 if (!function_exists('cra1_parse_float_items')) {
 
-    /** 解析悬浮按钮多行文本：名称|链接|图标（图标可选：kefu/phone/qq/wechat，缺省为通用链接图标） */
-    function cra1_parse_float_items($text)
+    /** Rows keep the original name, URL, icon and legacy fourth column. A single > denotes a child. */
+    function cra1_parse_float_items($text, array $references = [])
     {
         $out = [];
+        $parent = null;
         foreach (preg_split('/\r?\n/', (string) $text) as $line) {
-            list($__hidden, $line) = cra1_line_hidden($line);
-            if ($__hidden || $line === '') {
-                continue;
+            [$hidden, $line] = cra1_line_hidden($line);
+            if ($line === '') continue;
+            $child = $line[0] === '>';
+            if (!$child) $parent = null;
+            if ($hidden || ($child && ($parent === null || substr($line, 0, 2) === '>>'))) continue;
+            $parsed = cra1_icon_row_parts($child ? substr($line, 1) : $line);
+            $p = $parsed['parts'];
+            $url = $p[1] ?? '';
+            $label = $p[0]; $copy = ''; $newWindow = true;
+            if ($child && !empty($p[8])) {
+                $contact = $references[$p[8]] ?? null;
+                if (!$contact) continue;
+                $action = cra1_support_action($contact);
+                $url = $action['href']; $copy = $action['copy']; $newWindow = $contact['newWindow'];
+                if ($label === '') $label = $contact['text'] !== '' ? $contact['text'] : $contact['value'];
             }
-            $p = cra1_icon_row_parts($line)['parts'];
-            if (!isset($p[0]) || $p[0] === '') {
-                continue;
+            if ($label === '' || !cra1_support_url($url)) continue;
+            $item = ['name'=>$label, 'url'=>$url, 'external'=>$newWindow && (bool) preg_match('~^https?://~i', $url),
+                     'icon'=>$p[2] ?? '', 'icon_style'=>$parsed['styles']['icon'] ?? null];
+            if ($child) {
+                $avatar = $p[6] ?? '';
+                $item['copy'] = $copy;
+                $item['avatar'] = preg_match('~^(?:/(?!/)|https?://)~i', $avatar) && cra1_support_url($avatar) ? $avatar : '';
+                $item['description'] = $p[5] ?? '';
+                $item['online'] = ($p[7] ?? '') === '1';
+                $out[$parent]['children'][] = $item;
+            } else {
+                if ($item['icon'] === '') $item['icon'] = 'link';
+                $item['children'] = [];
+                $out[] = $item;
+                if (($p[4] ?? '') === '1') $parent = count($out) - 1;
             }
-            $url = isset($p[1]) ? $p[1] : '';
-            if (!cra1_url_ok($url)) {
-                continue;
-            }
-            $out[] = [
-                'name' => $p[0],
-                'url'  => $url,
-                'icon' => isset($p[2]) && $p[2] !== '' ? $p[2] : 'link',
-                'icon_style'=>cra1_icon_row_style($line),
-            ];
         }
-        return $out;
+        return array_values(array_filter($out, static function ($item) {
+            return $item['url'] !== '' || $item['children'];
+        }));
     }
 }
 
@@ -1769,10 +1858,10 @@ add_hook('web_data_custom', function ($param) {
         $moduleData=$data;
         $moduleData['config']=cra1_system_display_config();
         $moduleData['url']=$param['url']??'';
-        $data['cra1']['page_modules_html'] = cra1_render_page_modules($pageKey, $config, $moduleData);
+        $data['cra1']['page_modules_html'] = cra1_render_page_modules($pageKey, $config, $moduleData, $renderedAnchors);
         // 页面页首（page-hero）：主模板（*.html 的 page-hero 区）也走配置驱动，
         // 必须注入到主模板的 $data.cra1（render_page_modules 里的解析只作用于模块子模板）
-        $data['cra1'] = cra1_page_hero_resolve($pageKey, $data['cra1']);
+        $data['cra1'] = cra1_page_hero_resolve($pageKey, $data['cra1'], $renderedAnchors);
         $data['cra1'] = cra1_home_cards_resolve($pageKey, $data['cra1']);
         // SEO 元信息：title/description/keywords/canonical/OG/JSON-LD 供 web_view_append 使用
         if (function_exists('cra1_seo_resolve_page')) {
@@ -2007,14 +2096,25 @@ add_hook('cart_view_append', function ($param) {
     if (!isset($titles[$tpl])) {
         return ['body'=>cra1_theme_code_html('cart')];
     }
+    $productName = '';
+    if (in_array($tpl, ['goods', 'goods_iframe', 'goods_embed'], true)) {
+        try {
+            $product = \CRA1\Theme\Compatibility\ModulePresentation::cartTarget($_GET['id'] ?? $_GET['product_id'] ?? null);
+            $productName = trim((string)($product['name'] ?? ''));
+        } catch (\Throwable $error) {
+            // Keep the page label if the installed product module cannot be resolved.
+        }
+    }
     $site = function_exists('configuration') ? trim((string) configuration('website_name')) : '';
     if ($site === '') {
         $site = '智简魔方v10业务系统';
     }
-    $page = $titles[$tpl];
+    $page = $productName !== '' ? $productName : $titles[$tpl];
     $full = ($page === $site) ? $site : ($page . '-' . $site);
     // 注入点同样是 body：head 的 str_replace 会被模板注释里的 </head> 干扰（见上一条钩子说明）
-    $js = '<script>(function(){try{var t=' . json_encode($full, JSON_UNESCAPED_UNICODE)
-        . ';if(document.title!==t)document.title=t;}catch(e){}})();</script>';
+    $flags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
+    $js = '<script>(function(){var t=' . json_encode($full, $flags) . ';if(document.title!==t)document.title=t;'
+        . ($productName === '' ? '' : 'document.documentElement.setAttribute("data-cra1-cart-product-name",'
+            . json_encode($productName, $flags) . ');') . '})();</script>';
     return ['body' => $js . cra1_theme_code_html('cart')];
 });

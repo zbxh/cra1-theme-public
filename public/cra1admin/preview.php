@@ -154,9 +154,15 @@ function cra1_render_editor_preview(string $root): void
     if ($domain === 'cart' && $name === 'goodslist') {
         $moduleTemplate = $root.'/public/plugins/server/idcsmart_common/template/cart/pc/default/goods.html';
         if (is_readable($moduleTemplate)) $boot['moduleHtml'] = file_get_contents($moduleTemplate);
-        $boot['cartDescription'] = \CRA1\Theme\Content\CartDescriptions::storefront(
-            $raw['content']['goodslist']['top_descriptions'] ?? [], $doc['cart_selection'] ?? [], time()
-        );
+        $data['cra1CatalogGrid'] = $snapshot['content']['goodslist']['grid'] ?? [];
+        $goods = $raw['content']['goodslist'] ?? [];
+        $positions = ($goods['copy']['show_desc'] ?? true) ? ['catalog', 'group'] : ['catalog'];
+        $now = time();
+        foreach ($positions as $position) {
+            $boot['cartDescriptions'][$position] = \CRA1\Theme\Content\CartDescriptions::storefront(
+                $goods['top_descriptions'] ?? [], $doc['cart_selection'] ?? [], $now, $position
+            );
+        }
     }
     $runtimeUrl=\CRA1\Theme\Release\Assets::url('shared','preview-runtime.js','/cra1-shared/preview-runtime.js',$root);
     $bootstrap='<script>window.__THEME_PREVIEW__='.json_encode($boot,15).';</script><script src="'.htmlspecialchars($runtimeUrl,ENT_QUOTES,'UTF-8').'"></script>';
@@ -175,7 +181,15 @@ function cra1_render_editor_preview(string $root): void
     $html=cra1_preview_inline_icons($root,$html,$data,$origin);
     $html=preg_replace_callback('~url\(\s*([\'\"]?)([^)\'\"]+)\1\s*\)~i',static function($m)use($root,$origin){$data=cra1_preview_icon_data($root,trim($m[2]),$origin);return $data!==''?'url('.$data.')':$m[0];},$html);
     $html=preg_replace('~<link\b[^>]*rel=[\"\']icon[\"\'][^>]*>~i','',$html);
-    $html=preg_replace_callback('~<link\b[^>]*rel=[\"\']stylesheet[\"\'][^>]*href=[\"\']([^\"\']+)[\"\'][^>]*>~i',static function($m)use($root,$origin){$css=cra1_preview_stylesheet($root,$m[1],$origin);return $css!==''?'<style>'.$css.'</style>':$m[0];},$html);
+    $memberPreviews=['home'=>'home','products'=>'productList','server'=>'productdetail','login'=>'login','regist'=>'regist'];
+    $memberStyle=$domain==='member' && isset($memberPreviews[$selected])
+        ? \CRA1\Theme\Release\Assets::url('shared','preview/member/'.$memberPreviews[$selected].'.css','',$root) : '';
+    $html=preg_replace_callback('~<link\b[^>]*rel=[\"\']stylesheet[\"\'][^>]*href=[\"\']([^\"\']+)[\"\'][^>]*>~i',static function($m)use($root,$origin,$memberStyle){
+        $path=(string)parse_url(html_entity_decode($m[1],ENT_QUOTES,'UTF-8'),PHP_URL_PATH);
+        $css=$memberStyle!=='' && preg_match('~/assets/css/app\.css$~D',$path) ? cra1_preview_stylesheet($root,$memberStyle,$origin) : '';
+        if($css==='')$css=cra1_preview_stylesheet($root,$m[1],$origin);
+        return $css!==''?'<style>'.$css.'</style>':$m[0];
+    },$html);
     $html=preg_replace_callback('~<script\b[^>]*src=[\"\']([^\"\']*/theme/)index\.js[^\"\']*[\"\'][^>]*>\s*</script>~i',static function($m)use($root,$origin){return '<style>'.cra1_preview_stylesheet($root,$m[1].'default/index.css',$origin).'</style>';},$html);
     // Preview React entries are bundled as classic scripts at build time so an opaque sandbox needs no CORS exceptions.
     $html=preg_replace_callback('~<script\b[^>]*type=[\"\']module[\"\'][^>]*src=[\"\']([^\"\']+)[\"\'][^>]*>\s*</script>~i',static function($m)use($root){
@@ -189,7 +203,7 @@ function cra1_render_editor_preview(string $root): void
     // Image requests must not provide a side channel to real business endpoints.
     // Permit exact external image paths already present in this draft; same-site
     // resources remain restricted to the public static prefixes above.
-    $images=cra1_preview_image_sources($html.($boot['cartDescription']['html']??''),$raw,$origin);
+    $images=cra1_preview_image_sources($html.implode('', array_column($boot['cartDescriptions'] ?? [], 'html')),$raw,$origin);
     $paths=['/web/cra1/releases/','/web/cra1/assets/','/clientarea/template/','/cart/template/','/home/template/','/upload/common/','/upload/cra1-theme/','/cra1-shared/releases/','/cra1-shared/icons/','/cra1-shared/preview-runtime.js'];
     // Include the plugin assets actually used by this draft, rather than every
     // installed plugin. Business API paths are never resource sources.

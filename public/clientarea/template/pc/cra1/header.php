@@ -6,7 +6,8 @@ if (\CRA1\Theme\Presentation\OfficialCart::ownsDocument(get_defined_vars())) {
 {/php}
 {php}
 require_once IDCSMART_ROOT . 'public/cra1-shared/runtime.php';
-$__cra1Page = basename((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '.htm');
+$__cra1Path = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+$__cra1Page = basename($__cra1Path, '.htm');
 $__cra1Runtime = CRA1ThemeRuntime::load($__cra1Page);
 {/php}
 <!DOCTYPE html>
@@ -116,6 +117,14 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $public_themes . '/u
 // These routes render native module templates directly, before any fragment loader.
 // Parser-ordered tags preserve native top-level const bindings and initialization.
 $__cra1NativeComponents=\CRA1\Theme\Compatibility\NativeComponents::forPath((string)($_SERVER['REQUEST_URI']??''));
+$__cra1Detail = in_array($__cra1Page, ['product_detail', 'productdetail'], true);
+if ($__cra1Detail || $__cra1Page === 'product_list' || in_array($__cra1Path, [
+    '/module/chinac_cloud_phone/chinac_phone_app.htm', '/module/chinac_cloud_phone/chinac_phone_live.htm',
+], true)) {
+    $viewAdapter = \CRA1\Theme\Release\Assets::url('shared', 'native-module-view.js');
+    if ($viewAdapter !== '') echo '<script src="'.htmlspecialchars($viewAdapter, ENT_QUOTES, 'UTF-8').'"></script>';
+    if ($__cra1Detail) echo \CRA1\Theme\Presentation\OfficialCart::resetAuthStyles($__shared);
+}
 if ($__cra1NativeComponents) echo '<script src="'.htmlspecialchars(cra1_theme_asset_url('native','js/native-capabilities.js','/clientarea/template/pc/cra1/js/native-capabilities.js'),ENT_QUOTES,'UTF-8').'"></script>';
 foreach ($__cra1NativeComponents as $__cra1Name=>$__cra1Relative) {
     $__cra1Source=\CRA1\Theme\Compatibility\NativeComponents::usesThemeAssets($__cra1Name)

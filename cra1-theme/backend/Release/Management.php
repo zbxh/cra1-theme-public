@@ -23,6 +23,7 @@ final class Management
             case 'check': $data=CustomerData::inspection(Inspector::inspect($root,['entry'=>$GLOBALS['SLUG']]));break;
             case 'diagnostics': $data=Diagnostics::collect($root,$GLOBALS['SLUG'],['https'=>!empty($GLOBALS['THEME_NETWORK']['https'])]);break;
             case 'history': $data=$updater->history();break;
+            case 'cleanup.retry': $data=$updater->retryCartCleanup((string)($p['history']??''));break;
             case 'online.settings.get': $data=(new OnlineUpdateSettings($root))->get();break;
             case 'online.settings.save': $data=(new OnlineUpdateSettings($root))->save((string)($p['github_prefix']??''));break;
             case 'modules.get': case 'modules.verify.get': case 'modules.save':

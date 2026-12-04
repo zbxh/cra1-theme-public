@@ -30,9 +30,9 @@
   }
   function url(path, id, address) {
     const value = new URL(address || window.location.href, window.location.href);
-    value.pathname = path;
-    for (const key of ['id', 'product_id', 'fpg_id', 'spg_id', 'view_html', 'embed', 'embed_nonce', 'standalone']) value.searchParams.delete(key);
-    value.searchParams.set(path === '/cart/goodsList.htm' ? 'product_id' : 'id', id);
+    value.pathname = path === '/cart/goodsList.htm' ? '/cart/goods.htm' : path;
+    for (const key of ['id', 'product_id', 'fpg_id', 'spg_id', 'view_html', 'embed', 'view_embed', 'embed_nonce', 'standalone', 'iframe_token', 'admin_order_mobile']) value.searchParams.delete(key);
+    value.searchParams.set('id', id);
     // Official module query parsers use decodeURIComponent, which leaves '+'.
     return value.pathname + value.search.replace(/\+/g, '%20') + value.hash;
   }

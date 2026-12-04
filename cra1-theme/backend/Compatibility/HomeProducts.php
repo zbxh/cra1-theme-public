@@ -39,8 +39,9 @@ final class HomeProducts
         $list=$payload['data']['list']??[];
         if ($visible !== null) $list=array_values(array_filter($list,static function(array $host)use($visible):bool{return in_array((int)($host['id']??0),$visible,true);}));
         $ids=array_values(array_filter(array_map('intval',array_column($list,'id'))));
-        $rows=$ids ? \think\facade\Db::name('host')->whereIn('id',$ids)->where('client_id',get_client_id())
-            ->field('id,suspend_type,change_billing_cycle_id,is_delete,end_grace_time')->select()->toArray() : [];
+        $rows=$ids ? \think\facade\Db::name('host')->alias('h')->leftJoin('server s','s.id=h.server_id')
+            ->whereIn('h.id',$ids)->where('h.client_id',get_client_id())
+            ->field('h.id,h.suspend_type,h.change_billing_cycle_id,h.is_delete,h.end_grace_time,s.module')->select()->toArray() : [];
         $map=array_column($rows,null,'id');
         foreach($list as &$host) {
             if (!isset($map[$host['id']])) { $host['is_delete']=1; continue; }

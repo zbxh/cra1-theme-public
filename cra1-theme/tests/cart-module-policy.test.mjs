@@ -24,7 +24,8 @@ test('native and integrated links preserve edit context, repeated values and fra
  const source='https://fixture.invalid/cart/goods_embed.htm?product_id=7&id=8&fpg_id=1&spg_id=2&embed=1&embed_nonce=old&standalone=1&change=true&name=A%20B&config=%7B%22x%22%3A%22a%2Bb%22%7D&tag=a&tag=b#network';
  for(const path of ['/cart/goods.htm','/cart/goodsList.htm']){
   const url=new URL(policy.url(path,7,source),'https://fixture.invalid');
-  assert.equal(url.pathname,path);assert.equal(url.searchParams.get(path.includes('goodsList')?'product_id':'id'),'7');
+  assert.equal(url.pathname,'/cart/goods.htm');assert.equal(url.searchParams.get('id'),'7');
+  assert.equal(url.searchParams.has('product_id'),false);
   for(const key of ['fpg_id','spg_id','embed','embed_nonce','standalone'])assert.equal(url.searchParams.has(key),false);
   assert.equal(url.searchParams.get('change'),'true');assert.equal(url.searchParams.get('name'),'A B');
   assert.equal(url.searchParams.get('config'),'{"x":"a+b"}');assert.deepEqual(url.searchParams.getAll('tag'),['a','b']);assert.equal(url.hash,'#network');

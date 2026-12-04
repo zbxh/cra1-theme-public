@@ -64,7 +64,9 @@ export function PageTargets({ value, onChange, pages }) {
     <div className="announcement-target-tools"><Input className="min-w-0 flex-1" aria-label="搜索显示页面" placeholder="搜索页面，例如：首页、工单、结算" value={search} onChange={event => setSearch(event.target.value)} /><Button variant="outline" size="sm" onClick={() => onChange(Object.fromEntries(Object.keys(THEMES).map(theme => [theme, { all: true, pages: [] }])))}>全选三个主题</Button><Button variant="ghost" size="sm" onClick={() => onChange(emptyTargets())}>清空</Button></div>
     {Object.entries(THEMES).map(([theme, label]) => {
       const target = value[theme] || { all: false, pages: [] }, allPages = pages.filter(page => page.theme === theme)
-      const shown = allPages.filter(page => !search || (label + page.category + page.label).includes(search))
+      const term = search.trim().toLowerCase()
+      const shown = allPages.filter(page => !term || [label, page.category, page.label, page.id, ...(page.paths || [])]
+        .some(value => String(value).toLowerCase().includes(term)))
       const categories = [...new Set(shown.map(page => page.category))]
       const missing = target.pages.filter(id => !allPages.some(page => page.id === id))
       return <details key={theme} open className="announcement-target-theme rounded-lg border border-line p-3"><summary className="cursor-pointer text-sm font-medium">{label}<span className="ml-2 text-xs font-normal text-muted-foreground">{target.all ? '全部页面（包含以后新增页面）' : `已选 ${target.pages.length} 页`}</span></summary>

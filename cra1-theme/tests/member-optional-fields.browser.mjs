@@ -22,17 +22,18 @@ const unavailable = { status: 400, message: '功能未授权', code: 'API_ERROR'
 const networkError = { status: 0, message: 'private upstream failure /internal/path', code: 'NETWORK_ERROR' }
 const fields = [{ id: 1, name: '使用用途', type: 'text', required: 1, value: '' }]
 
-async function fixture(kind, replies, customFields = true) {
+async function fixture(kind, replies, customFields = true, trafficModules = []) {
   const page = await browser.newPage()
   const errors = []; page.on('pageerror', error => errors.push(error.message))
   await page.route('**/*', route => route.request().isNavigationRequest()
     ? route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body><div id="app"></div></body></html>' })
     : route.abort())
   await page.goto('https://isolated.example/')
-  await page.evaluate(({ replies, customFields }) => {
+  await page.evaluate(({ replies, customFields, trafficModules }) => {
     window.calls = []; window.fieldReads = 0; window.saved = 0
     window.__CRA1_RUNTIME__ = {
       client_custom_fields: customFields,
+      traffic_modules: trafficModules,
       auth: { register: [{ type: 'email', code: false }], sales: { required: false, select: false } },
       common: { prohibit_user_information_changes: [9] },
     }
@@ -49,12 +50,17 @@ async function fixture(kind, replies, customFields = true) {
           return { status: 200, data: Object.hasOwn(reply, 'data') ? reply.data : { list: reply.list || [] } }
         }
         if (path === '/country') return { status: 200, data: { list: [] } }
+        if (path === '/account/traffic_warning') {
+          if (method === 'PUT') return {status:200}
+          if (options.params.module === 'mf_dcim' && !window.dcimReady) throw Error('temporary read failure')
+          return {status:200,data:{warning_switch:1,leave_percent:5}}
+        }
         if (path === '/register') throw new Error('隔离测试已接收注册提交')
         if (path === '/account' && method === 'PUT') { window.saved++; return { status: 200, data: {} } }
         throw new Error('Unexpected isolated request: ' + path)
       } },
     }
-  }, { replies, customFields })
+  }, { replies, customFields, trafficModules })
   await page.addScriptTag({ content: built.outputFiles[0].text })
   await page.evaluate(kind => window.renderForm(kind), kind)
   await page.locator(kind === 'profile' ? '#profile-name' : '#auth-account').waitFor()
@@ -158,6 +164,20 @@ try {
     check(await page.evaluate(() => window.fieldReads) === 0, `${kind}: installations without the extension make no extension request`)
     await page.close()
   }
+  const {page} = await fixture('profile',[],false,['mf_cloud','mf_dcim'])
+  await page.getByRole('alert').filter({hasText:'暂时无法读取服务器流量提醒'}).waitFor()
+  await page.locator('#traffic-mf_cloud').selectOption('15')
+  await page.evaluate(()=>{window.dcimReady=true})
+  await page.getByRole('button',{name:'重新加载',exact:true}).click()
+  await page.locator('#traffic-mf_dcim').waitFor()
+  check(await page.locator('#traffic-mf_cloud').inputValue()==='15','retrying another server type preserves an edited traffic threshold')
+  check(await page.locator('#traffic-mf_dcim').inputValue()==='5','the recovered reminder shows its saved threshold')
+  check(await page.evaluate(()=>window.calls.filter(x=>x.path==='/account/traffic_warning'&&x.method==='GET').length)===3,'one failed reminder retries independently')
+  await page.getByRole('button',{name:'保存流量提醒'}).first().click()
+  const writes=await page.evaluate(()=>window.calls.filter(x=>x.path==='/account/traffic_warning'&&x.method==='PUT'))
+  assert.deepEqual(writes.map(x=>x.body),[{module:'mf_cloud',warning_switch:1,leave_percent:15}])
+  check(writes.length===1,'only the explicitly saved module sends a change')
+  await page.close()
 } finally { await browser.close() }
 
 if (process.env.CRA1_OPTIONAL_FIELDS_REPORT) {

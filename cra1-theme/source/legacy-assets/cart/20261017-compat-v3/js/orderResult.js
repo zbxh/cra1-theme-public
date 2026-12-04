@@ -47,6 +47,8 @@
           orderId: null,
           order: null,
           orderLoaded: false,
+          orderUnavailable: false,
+          orderReading: false,
           orderStatus: "",
         };
       },
@@ -54,6 +56,10 @@
         view() {
           // URL is not proof that an order exists or that payment succeeded.
           if (!this.orderLoaded) return { status: 'pending', icon: 'el-icon-loading', title: '正在读取订单状态' };
+          if (this.orderUnavailable) return {
+            status: 'unknown', icon: 'el-icon-info', title: '找不到这笔订单，或当前账号无权查看',
+            description: '请确认正在使用下单时的账号，也可以到财务中心查看已有订单。'
+          };
           if (!this.order || !this.orderStatus) return {
             status: 'unknown', icon: 'el-icon-info', title: this.orderId ? '暂时无法确认订单状态' : '暂无可显示的订单',
             description: '请从财务中心查看订单，或继续浏览商品。'
@@ -102,8 +108,15 @@
           }).catch(() => { /* Order lookup remains available if display settings fail. */ });
         },
         getOrder() {
-          orderDetails(this.orderId)
+          if (this.orderReading || !this.orderId) return;
+          this.orderReading = true;
+          this.orderLoaded = false;
+          this.orderUnavailable = false;
+          this.order = null;
+          this.orderStatus = '';
+          return orderDetails(this.orderId)
             .then((res) => {
+              this.orderUnavailable = window.CRA1Shared.Checkout.isEmptyOrder(res?.data);
               if (res?.data?.status === 200 && res.data.data?.order && Number(res.data.data.order.id) === this.orderId) {
                 this.order = res.data.data.order;
                 this.orderStatus = this.order.status;
@@ -111,6 +124,7 @@
             })
             .catch(() => {})
             .finally(() => {
+              this.orderReading = false;
               this.orderLoaded = true;
             });
         },

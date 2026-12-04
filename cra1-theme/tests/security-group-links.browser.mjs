@@ -64,10 +64,6 @@ async function settled(page, fragment) {
   await page.waitForFunction(fragment => completed.some(url => url.includes(fragment)), fragment)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
-async function noRetry(page) {
-  assert.equal(await page.getByRole('button', { name: /重试|重新加载|刷新页面|重新读取/ }).count(), 0)
-  assert.doesNotMatch(await page.locator('body').innerText(), /SQLSTATE|private diagnostic/)
-}
 async function details(route, url) {
   if (url.pathname.endsWith('/7')) { await route.fulfill({ json: ok({ security_group: { id: 7, name: '示例安全组' } }) }); return true }
   return false
@@ -119,21 +115,26 @@ try {
 
   let readFails = true
   page = await open('/groups', route => route.fulfill({ status: readFails ? 503 : 200, json: readFails ? failure : ok({ list: [groups[0]], count: 1 }) }))
-  await page.getByRole('alert').filter({ hasText: '页面错误，请刷新重试' }).waitFor()
+  await page.getByRole('alert').filter({ hasText: '暂时无法读取安全组列表' }).waitFor()
   assert.equal(await page.getByText('还没有安全组', { exact: true }).count(), 0)
-  await noRetry(page)
-  readFails = false; await page.reload()
+  assert.doesNotMatch(await page.locator('body').innerText(), /SQLSTATE|private diagnostic/)
+  readFails = false; await page.getByRole('button',{name:'重新加载安全组'}).click()
   await page.getByText('示例安全组 1', { exact: true }).waitFor()
-  passed('group read failure shows only refresh guidance and browser refresh recovers')
+  passed('failed group list recovers in place')
   await page.close()
 
-  page = await open('/rules?id=7', (route, url) => route.fulfill({ status: url.pathname.endsWith('/7') ? 503 : 200, json: url.pathname.endsWith('/7') ? failure : ok({ list: [], count: 0 }) }))
-  await page.getByRole('alert').filter({ hasText: '页面错误，请刷新重试' }).waitFor()
+  readFails = true
+  page = await open('/rules?id=7', async (route, url) => {
+    if (url.pathname.endsWith('/7')) return readFails ? route.fulfill({status:503,json:failure}) : details(route,url)
+    return route.fulfill({json:ok({list:[],count:0})})
+  })
+  await page.getByRole('alert').filter({ hasText: '暂时无法读取这个安全组' }).waitFor()
   assert.equal(await page.getByText('安全组不存在', { exact: true }).count(), 0)
   assert.equal(await page.getByRole('button', { name: '添加规则', exact: true }).count(), 0)
-  await noRetry(page)
   await page.screenshot({ path: path.join(out, 'detail-error.png'), fullPage: true })
-  passed('503 detail is a page error, never a false missing group or an editable rule list')
+  readFails = false; await page.getByRole('button',{name:'重新加载安全组'}).click()
+  await page.getByText('没有入站规则',{exact:true}).waitFor()
+  passed('failed group detail recovers in place before rules become editable')
   await page.close()
 
   page = await open('/rules?id=7', (route, url) => route.fulfill({ json: ok(url.pathname.endsWith('/7') ? { security_group: {} } : { list: [], count: 0 }) }))
@@ -178,31 +179,71 @@ try {
   passed('direction change resets pagination atomically without requesting the old page')
   await page.close()
 
-  page = await open('/rules?id=7', async (route, url) => { if (!(await details(route, url))) await route.fulfill({ status: 503, json: failure }) })
-  await page.getByRole('alert').filter({ hasText: '页面错误，请刷新重试' }).waitFor()
-  await noRetry(page)
+  readFails = true
+  page = await open('/rules?id=7', async (route, url) => {
+    if (!(await details(route, url))) await route.fulfill(readFails ? {status:503,json:failure} : {json:ok({list:[],count:0})})
+  })
+  await page.getByRole('alert').filter({ hasText: '暂时无法读取入站规则' }).waitFor()
   assert.equal(await page.getByRole('button', { name: '添加规则', exact: true }).isDisabled(), true)
   assert.equal(await page.getByText('没有入站规则', { exact: true }).count(), 0)
-  passed('failed rule list has no retry button, false empty state or active add action')
+  readFails = false; await page.getByRole('button',{name:'重新加载规则'}).click()
+  await page.getByText('没有入站规则',{exact:true}).waitFor()
+  passed('failed rule list only becomes editable after a successful retry')
+  await page.close()
+
+  let responseCase = 'missing-group'
+  page = await open('/rules?id=7', (route,url) => {
+    let data = {}
+    if (url.pathname.endsWith('/7')) {
+      if (responseCase === 'wrong-group') data={security_group:{id:9}}
+      else if (responseCase !== 'missing-group') data={security_group:groups[6]}
+    } else if (responseCase === 'complete') data={list:[],count:0}
+    return route.fulfill({json:ok(data)})
+  })
+  const retryGroup = page.getByRole('button',{name:'重新加载安全组',exact:true})
+  await retryGroup.waitFor()
+  responseCase='wrong-group'
+  await retryGroup.click()
+  await retryGroup.waitFor()
+  assert.equal(await page.getByText('安全组不存在',{exact:true}).count(),0)
+  responseCase='incomplete-rules'
+  await retryGroup.click()
+  const retryRules = page.getByRole('button',{name:'重新加载规则',exact:true})
+  await retryRules.waitFor()
+  assert.ok(await page.getByRole('button',{name:'添加规则',exact:true}).isDisabled())
+  responseCase='complete'
+  await retryRules.click()
+  await page.getByText('没有入站规则',{exact:true}).waitFor()
+  passed('incomplete and mismatched group responses are recoverable and an incomplete rule list cannot be edited')
+  await page.close()
+
+  readFails=true
+  page = await open('/groups', route => route.fulfill({json:ok(readFails ? {} : {list:[groups[0]],count:1})}))
+  await page.getByRole('button',{name:'重新加载安全组'}).waitFor()
+  assert.equal(await page.getByText('还没有安全组',{exact:true}).count(),0)
+  readFails=false
+  await page.getByRole('button',{name:'重新加载安全组'}).click()
+  await page.getByText('示例安全组 1',{exact:true}).waitFor()
+  passed('a group response missing its list can be retried without showing an empty account')
   await page.close()
 
   for (const failedSource of ['product', 'page']) {
     const reads = { page: 0, product: 0 }
+    let catalogFails = true
     page = await open('/links', (route, url) => {
       const source = url.searchParams.get('r') === 'api.link-options' ? 'page' : 'product'
       reads[source]++
-      return source === failedSource ? route.abort() : route.fulfill({ json: ok(source === 'page' ? { pages: [{ label: '示例首页', url: '/' }] } : { groups: [], products: [{ id: 1, name: '示例商品', url: '/cart/goods.htm?id=1' }] }) })
+      return source === failedSource && catalogFails ? route.abort() : route.fulfill({ json: ok(source === 'page' ? { pages: [{ label: '示例首页', url: '/' }] } : { groups: [], products: [{ id: 1, name: '示例商品', url: '/cart/goods.htm?id=1' }] }) })
     })
     await page.getByRole('button', { name: '选择链接', exact: true }).click()
     if (failedSource === 'page') await page.getByRole('button', { name: '商品', exact: true }).click()
     await page.getByRole('button', { name: failedSource === 'product' ? '示例首页 /' : /示例商品/ }).waitFor()
     assert.equal(await page.getByRole('alert').count(), 0)
     await page.getByRole('button', { name: failedSource === 'product' ? '商品' : '主题页面', exact: true }).click()
-    await page.getByRole('alert').filter({ hasText: '页面错误，请刷新重试' }).waitFor()
-    await noRetry(page)
+    const retrySource = page.getByRole('alert').getByRole('button',{name:'重新读取'})
+    await retrySource.waitFor()
+    assert.doesNotMatch(await page.locator('body').innerText(), /SQLSTATE|private diagnostic/)
     assert.equal(await page.getByText(failedSource === 'product' ? '没有匹配的商品' : '没有匹配的页面', { exact: true }).count(), 0)
-    await page.getByRole('button', { name: '选择链接', exact: true }).click()
-    await page.getByRole('button', { name: '选择链接', exact: true }).click()
     assert.deepEqual(reads, { page: 1, product: 1 })
     await page.getByRole('button', { name: '自定义', exact: true }).click()
     assert.equal(await page.getByRole('alert').count(), 0)
@@ -211,7 +252,10 @@ try {
     await page.setViewportSize({ width: 390, height: 900 })
     await page.getByRole('button', { name: failedSource === 'product' ? '商品' : '主题页面', exact: true }).click()
     await page.screenshot({ path: path.join(out, 'links-' + failedSource + '-error-mobile.png'), fullPage: true })
-    passed(failedSource + ' catalog failure leaves the other catalog and manual URLs usable, without retry or diagnostic text')
+    catalogFails = false; await retrySource.click()
+    await page.getByRole('button',{name:failedSource==='product' ? /示例商品/ : '示例首页 /'}).waitFor()
+    assert.deepEqual(reads,{page:failedSource==='page'?2:1,product:failedSource==='product'?2:1})
+    passed(failedSource + ' catalog recovers independently, preserving the other catalog and manual links')
     await page.close()
   }
 

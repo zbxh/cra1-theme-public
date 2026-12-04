@@ -187,7 +187,7 @@ final class CRA1ThemeRuntime
             $auth = [];
         }
         unset($common['home_enforce_safe_method']);
-        return ['projection_version'=>2,'page'=>$page,'common'=>$common,'auth'=>$auth,'features'=>$features,'links'=>$links,'locale'=>$locale,'client_custom_fields'=>!empty($extra['client_custom_fields']),'app_presets'=>!empty($extra['app_presets']),'traffic_modules'=>$extra['traffic_modules'] ?? []];
+        return ['projection_version'=>2,'page'=>$page,'common'=>$common,'auth'=>$auth,'features'=>$features,'links'=>$links,'locale'=>$locale,'client_custom_fields'=>!empty($extra['client_custom_fields']),'app_presets'=>!empty($extra['app_presets']),'traffic_modules'=>$extra['traffic_modules'] ?? [], 'usage_modules'=>$extra['usage_modules'] ?? []];
     }
 
     public static function load(string $page): array
@@ -213,7 +213,7 @@ final class CRA1ThemeRuntime
             if ($support!==null) $s['theme_header_support']=$support;
             if (!empty($s['system_logo'])) $s['system_logo'] = config('idcsmart.system_logo_url').$s['system_logo'];
             $plugins = \CRA1\Theme\Compatibility\Capabilities::attempt('plugins', static function(){return \think\facade\Db::name('plugin')->where('module','addon')->where('status',1)->field('id,name,status')->select()->toArray();}, []);
-            $extra = ['feedback_type'=>$extraFeedback['list'] ?? [],'languages'=>\CRA1\Theme\Compatibility\Capabilities::attempt('languages',static function(){return function_exists('lang_list') ? lang_list('home') : [];},[])];
+            $extra = ['feedback_type'=>$extraFeedback['list'] ?? null,'languages'=>\CRA1\Theme\Compatibility\Capabilities::attempt('languages',static function(){return function_exists('lang_list') ? lang_list('home') : [];},[])];
             foreach ($plugins as $p) {
                 if (strtolower($p['name']) === 'clientcustomfield') $extra['client_custom_fields'] = true;
                 if (strtolower($p['name']) === 'idcsmartcertification') {
@@ -233,6 +233,7 @@ final class CRA1ThemeRuntime
             if ($page==='regist') foreach ($pluginConfig as $h) { $sale=$h['data']['idcsmart_sale'] ?? []; if (($h['status'] ?? 0)===200 && isset($sale['register_hide_sale']) && (int)$sale['register_hide_sale']===0) $extra['sales']=['required'=>false,'select'=>(int)($sale['register_select_sale'] ?? 0)===1,'list'=>array_map(static function($r){return array_intersect_key($r,array_flip(['sale_number','name']));},$sale['sales'] ?? [])]; }
             
             foreach (['mf_cloud','mf_dcim'] as $module) if (\CRA1\Theme\Compatibility\Capabilities::module($module, ['detail'])) $extra['traffic_modules'][] = $module;
+            if ($page === 'home' && \CRA1\Theme\Compatibility\Capabilities::module('mf_cloud', ['flowDetail'])) $extra['usage_modules'] = ['mf_cloud'];
             $extra['app_presets'] = \CRA1\Theme\Compatibility\Capabilities::appPresets();
             $projection = self::project($s,$plugins,$page,$extra);
             if (in_array($page, ['login','regist','forget','oauth'], true)) {

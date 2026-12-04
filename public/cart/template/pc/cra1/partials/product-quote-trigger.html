@@ -1,0 +1,53 @@
+<div v-if="selectedProduct && quotePhone && railState !== 'fallback'" ref="phoneDock" v-phone-dock-size class="cq-dock cq-phone-dock" aria-label="价格计算器">
+  <div class="cq-phone-settings">
+    <button v-if="railDurationRequired" type="button" class="cq-phone-period" ref="phonePeriodTrigger" aria-haspopup="dialog"
+      aria-controls="cra1-product-quote" :aria-expanded="String(quoteOpen && quoteSheet === 'period')"
+      :disabled="!railDurations.length || !!railSubmission" @click="openQuote('period')">
+      <span class="cq-caption">购买周期</span><b>{{ phoneCycleLabel }}</b><i class="el-icon-arrow-up" aria-hidden="true"></i>
+    </button>
+    <span v-else class="cq-phone-period"><span class="cq-caption">计费方式</span><b>{{ phoneCycleLabel }}</b></span>
+    <div class="cq-phone-quantity">
+      <label v-if="railQty.allow" for="cra1-phone-qty" class="cq-caption">数量</label><span v-else class="cq-caption">数量</span>
+      <div v-if="railQty.allow" class="cq-stepper">
+        <button type="button" aria-label="减少购买数量" :disabled="!!railSubmission || (!phoneQtyInvalid && Number(phoneQtyValue) <= railQty.min)" @click="stepPhoneQty(-1)">−</button>
+        <input id="cra1-phone-qty" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="购买数量"
+          :value="phoneQtyValue" :disabled="!!railSubmission" :aria-invalid="String(phoneQtyInvalid)" :aria-describedby="phoneQtyInvalid ? 'cra1-phone-qty-error' : null"
+          @input="editPhoneQty($event.target.value)" @change="commitPhoneQty" @keydown.enter.prevent="$event.target.blur()">
+        <button type="button" aria-label="增加购买数量" :disabled="!!railSubmission || (!phoneQtyInvalid && Number(phoneQtyValue) >= railQty.max)" @click="stepPhoneQty(1)">+</button>
+      </div>
+      <b v-else class="cq-fixed-quantity">{{ railState === 'bridged' ? railQty.cur : '—' }}</b>
+    </div>
+  </div>
+  <p v-if="phoneQtyInvalid" id="cra1-phone-qty-error" class="cq-qty-error" role="alert">购买数量请填 {{ railQty.min }} 到 {{ railQty.max }} 之间的整数。</p>
+  <div class="cq-phone-checkout" :class="{'cq-long-price': phoneAmountText.length > 10}">
+    <button type="button" ref="quoteTrigger" class="cq-trigger" aria-haspopup="dialog" aria-controls="cra1-product-quote"
+      :aria-expanded="String(quoteOpen && quoteSheet === 'fees')" :aria-label="'应付金额 ' + phoneAmountText + '，查看费用明细'" @click="openQuote('fees')">
+      <span class="cq-dock-amount"><strong v-if="phoneQuoteReady" :style="{'--cq-price-length': phoneAmountText.length}">{{ phoneAmountText }}</strong><span v-else>{{ phoneAmountText }}</span></span>
+      <span class="cq-dock-detail">{{ railPrice.hasDiscount ? (railCouponApplied ? '已优惠 · 明细' : '明细与优惠') : '费用明细' }}<i class="el-icon-arrow-up" aria-hidden="true"></i></span>
+    </button>
+    <button v-if="!isEditingCartItem" type="button" class="cq-phone-add" :aria-label="lang.add_cart || '加入购物车'" :disabled="!quotePurchasable" @click="railAddCart">
+      <span class="cq-add-full">{{ lang.add_cart || '加入购物车' }}</span><span class="cq-add-short" aria-hidden="true">加购</span>
+    </button>
+    <button type="button" class="cui-button cui-button--primary cq-dock-buy" :aria-label="phoneBuyLabel" :disabled="!quotePurchasable" @click="railPrimaryAction">
+      <span class="cq-buy-full">{{ phoneBuyLabel }}</span><span class="cq-buy-short" aria-hidden="true">{{ railSubmission && railSubmission.type !== 'rail-add' ? '提交中' : isEditingCartItem ? '保存' : '购买' }}</span>
+    </button>
+  </div>
+</div>
+<div v-else-if="selectedProduct && quoteCompact" class="cq-dock">
+  <template v-if="railState !== 'fallback'">
+    <button type="button" ref="quoteTrigger" class="cq-trigger" aria-haspopup="dialog" aria-controls="cra1-product-quote"
+      :aria-expanded="String(quoteOpen)" @click="openQuote">
+      <span class="cq-dock-amount">
+        <small>应付金额</small>
+        <strong v-if="railAvailability === 'ready'">{{ railPrice.currency }}{{ railPrice.calcText }}{{ railPrice.suffix }}</strong>
+        <span v-else>{{ railAvailability === 'error' ? '报价失败' : railAvailability === 'unavailable' ? '暂无可用周期' : railAvailability === 'select-period' ? '请选择周期' : '正在计算…' }}</span>
+      </span>
+      <span class="cq-dock-detail">明细<i class="el-icon-arrow-up" aria-hidden="true"></i></span>
+    </button>
+    <button type="button" class="cui-button cui-button--primary cq-dock-buy" data-cui-button-glow="primary"
+      :disabled="!quotePurchasable || !!railSubmission" @click="railPrimaryAction">
+      {{ railSubmission ? '正在提交…' : isEditingCartItem ? '保存修改' : (lang.product_buy_now || '立即购买') }}
+    </button>
+  </template>
+  <button v-else type="button" class="cq-trigger" @click="focusNativePurchase">查看模块报价与订购<i class="el-icon-arrow-right" aria-hidden="true"></i></button>
+</div>

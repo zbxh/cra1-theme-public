@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { FileText, ExternalLink, ArrowLeft, Calendar, Tag } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
 import { Badge, Alert, EmptyState, Skeleton } from '../ui/feedback'
 import { get, formatDateTime } from '../lib'
+import { useRead } from '../lib/use-read'
 
 /**
  * 协议 / 帮助文档详情（agreement.htm?id=）
@@ -16,30 +17,28 @@ import { get, formatDateTime } from '../lib'
  * agreement.htm），但当前主题把它挂在外壳里以便阅读时仍能导航。
  *
  * 注意：这个接口是公开的，未登录也能调用，所以即使在登录态失效时页面也应能
- * 正常展示内容；错误处理只针对 id 缺失与文档不存在两种情况。
+ * 正常展示内容。插件以空对象表示未公开的文档。
  */
 export default function AgreementPage() {
   const id = new URLSearchParams(location.search).get('id') || ''
-  const [docs, setDocs] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!id) { setLoading(false); return }
-    let active = true
-    setDocs(null)
-    setLoading(true)
-    setError('')
-    get(`/help/${id}`)
-      .then((res) => { if (active) setDocs(res.data?.help || null) })
-      .catch((e) => { if (active) setError(e.message) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [id])
+  const { data: docs, loading, error, retry } = useRead(async () => {
+    const { data } = await get(`/help/${encodeURIComponent(id)}`)
+    const help = data?.help
+    if (!help || typeof help !== 'object') throw new Error('暂时无法打开这篇文档。')
+    if (!Object.keys(help).length) return null
+    if (Array.isArray(help) || Number(help.id) !== Number(id)) throw new Error('暂时无法打开这篇文档。')
+    return help
+  }, [id], Boolean(id))
+  const hasPreviousPage = window.history.length > 1 && document.referrer.startsWith(window.location.origin + '/')
+  const returnLabel = hasPreviousPage ? '返回上一页' : '返回首页'
+  function returnToSite() {
+    if (hasPreviousPage) window.history.back()
+    else window.location.href = '/'
+  }
 
   useEffect(() => {
     const site = String(window.__CRA1_PAGE__?.website_name || '').trim()
-    const title = !id ? '缺少文档参数'
+    const title = !id ? '请选择要查看的文档'
       : loading ? '协议与文档'
       : error ? '文档加载失败'
       : docs?.id ? String(docs.title || '').trim() || '未命名文档'
@@ -52,8 +51,8 @@ export default function AgreementPage() {
       <EmptyWrapper>
         <EmptyState
           icon={FileText}
-          title="缺少文档参数"
-          description="请从页脚的服务条款或隐私政策入口打开文档。"
+          title="请选择要查看的文档"
+          description="可返回首页，从帮助文档、服务条款或隐私政策中选择。"
           action={<Button size="sm" onClick={() => { window.location.href = '/' }}>返回首页</Button>}
         />
       </EmptyWrapper>
@@ -75,7 +74,10 @@ export default function AgreementPage() {
   }
 
   if (error) {
-    return <EmptyWrapper><Alert tone="error">文档加载失败：{error}</Alert></EmptyWrapper>
+    return <EmptyWrapper><Alert tone="error">
+      <p>暂时无法打开这篇文档。</p>
+      <Button size="sm" variant="outline" className="mt-2" onClick={retry}>重新加载文档</Button>
+    </Alert></EmptyWrapper>
   }
 
   if (!docs || !docs.id) {
@@ -85,7 +87,7 @@ export default function AgreementPage() {
           icon={FileText}
           title="文档不存在或已下架"
           description="该协议/帮助文档可能已被删除，或尚未对外公开。"
-          action={<Button size="sm" onClick={() => window.history.back()}>返回上一页</Button>}
+          action={<Button size="sm" onClick={returnToSite}>{returnLabel}</Button>}
         />
       </EmptyWrapper>
     )
@@ -116,8 +118,8 @@ export default function AgreementPage() {
                 )}
               </div>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => window.history.back()}>
-              <ArrowLeft className="size-3.5" />返回
+            <Button variant="ghost" size="sm" onClick={returnToSite}>
+              <ArrowLeft className="size-3.5" />{returnLabel}
             </Button>
           </div>
         </CardHeader>

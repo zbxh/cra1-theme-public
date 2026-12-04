@@ -74,7 +74,7 @@ export default function NewsViewPage() {
   }
 
   if (error && !doc) {
-    return <Wrapper><Alert tone="error">页面错误，请刷新重试</Alert></Wrapper>
+    return <Wrapper><Alert tone="error">文章正文暂时无法加载。<Button size="sm" variant="link" onClick={() => setAttempt(n => n + 1)}>重新加载</Button></Alert></Wrapper>
   }
 
   if (!doc) {

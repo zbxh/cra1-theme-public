@@ -6,12 +6,16 @@ $cache = sys_get_temp_dir().'/cra1-native-nav-'.bin2hex(random_bytes(6));
 define('CRA1_THEME_ROOT', $root);
 function runtime_path() { return $GLOBALS['cache'].'/'; }
 function view_tpl_replace($content, $data, $name = '') { return $content; }
+function configuration($key) { return $key === 'home_no_login_pages' ? '/fixture-public.htm' : ''; }
 require $root.'/vendor/autoload.php';
 require $root.'/cra1-theme/backend/Diagnostics.php';
 require $root.'/cra1-theme/backend/Failure.php';
 require $root.'/cra1-theme/backend/Files.php';
 require $root.'/cra1-theme/backend/Release/Assets.php';
+require $root.'/cra1-theme/backend/Compatibility/ModulePresentation.php';
+require $root.'/cra1-theme/backend/Content/CartDescriptions.php';
 require $root.'/cra1-theme/backend/Presentation/OfficialCart.php';
+use CRA1\Theme\Compatibility\ModulePresentation;
 use CRA1\Theme\Presentation\OfficialCart;
 $checks = 0;
 function navCheck($ok, string $message): void { if (!$ok) throw new RuntimeException($message); $GLOBALS['checks']++; }
@@ -27,7 +31,10 @@ $data = ['template_catalog'=>'clientarea','themes'=>'pc/default','public_themes'
 try {
     $nativeGoods = nativePart('goods', $data);
     $goods = OfficialCart::render('goods', $data);
-    navCheck(substr($goods, -strlen($nativeGoods)) === $nativeGoods, 'native business template remains identical');
+    $viewScript = \CRA1\Theme\Release\Assets::url('shared', 'native-module-view.js');
+    $headScript = '<script src="'.htmlspecialchars($viewScript, ENT_QUOTES, 'UTF-8').'"></script>';
+    $bodyWithNativeHead = str_replace($headScript.'</head>', '</head>', $goods);
+    navCheck(substr($bodyWithNativeHead, -strlen($nativeGoods)) === $nativeGoods, 'native business template remains identical around the theme head script');
     navCheck(strpos($goods, 'product_id') < strpos($goods, '/cart/template/pc/default/js/goods.js'), 'legacy links normalize before native scripts');
     $original = nativePart('footer', $data); $adapted = navFooter($original);
     navCheck($adapted !== null, 'installed footer accepts CRA1 navigation');
@@ -45,9 +52,9 @@ try {
     navCheck(strpos(navFooter($single), "nonce='x'") !== false, 'native attributes retained');
     navCheck(navFooter(str_replace('topMenu.js', 'unknown.js', $original)) === null, 'unrecognized footer keeps complete native navigation');
     navCheck(navFooter($original."<script src='/components/topMenu/topMenu.js'></script>") === null, 'duplicate declarations do not produce mixed navigation');
-    $cart=OfficialCart::cartDocument($data, true, false);
+    $cart=OfficialCart::cartDocument($data, true, ModulePresentation::OFFICIAL);
     navCheck(strpos($cart, '/cart/template/pc/default/js/goods.js') !== false, 'native mobile cascade keeps the installed cart loader');
-    navCheck(strpos($cart, 'native-cart-navigation') === false && OfficialCart::fullOfficialCart(), 'complete cart does not load CRA1 navigation');
+    navCheck(strpos($cart, 'native-cart-navigation') === false && OfficialCart::cartMode() === ModulePresentation::OFFICIAL, 'complete cart does not load CRA1 navigation');
     navCheck(strpos($cart, 'product_id') < strpos($cart, '/cart/template/pc/default/js/goods.js'), 'legacy product ID normalized before the native loader');
     $viewportFixture = "<head><meta content='maximum-scale=1.0, width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover, minimum-scale=1.0' name='viewport'><meta name='description' content='user-scalable=no'></head><body>原生选配</body>";
     $zoomableFixture = "<head><meta content=' width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'><meta name='description' content='user-scalable=no'></head><body>原生选配</body>";
@@ -56,9 +63,9 @@ try {
     navCheck(strpos($cart, 'user-scalable=no') === false, 'the installed official cart document allows zoom in the CRA1 cart shell');
     $header = $allowZoom->invoke(null, nativePart('header', $data));
     navCheck(strpos($header, 'name="viewport"') !== false && strpos($header, 'user-scalable=no') === false, 'the official header fragment allows zoom before the body is rendered');
-    $panel=OfficialCart::panelDocument($data, true, false);
+    $panel=OfficialCart::panelDocument($data, true, ModulePresentation::OFFICIAL);
     navCheck(strpos($panel, '/clientarea/template/pc/default/js/productdetail.js') !== false, 'official panel loads the installed host view loader');
-    navCheck(strpos($panel, 'native-cart-navigation') === false && OfficialCart::handlesPanel() && !OfficialCart::panelUsesCRA1(), 'complete panel does not load CRA1 navigation');
+    navCheck(strpos($panel, 'native-cart-navigation') === false && OfficialCart::panelMode() === ModulePresentation::OFFICIAL, 'complete panel does not load CRA1 navigation');
     navCheck(strpos($panel, '.product_detail.template:first-child:not([v-cloak])') !== false, 'the mounted native panel stays visible');
     navCheck(strpos($panel, 'user-scalable=no') === false, 'the native control-panel document allows zoom');
     $adaptedPanel=navFooter($panel);

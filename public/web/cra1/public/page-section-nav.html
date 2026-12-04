@@ -1,0 +1,9 @@
+{if !empty($data.cra1.page_hero_anchors)}
+<nav class="anchor-nav border-y border-base-200 bg-white/70" aria-label="页面导航" x-data="pageSections">
+    <div class="container-page">
+        {foreach $data.cra1.page_hero_anchors as $anchor}
+        <a href="#{$anchor.anchor}" :class="active === $el.hash.slice(1) ? 'text-primary' : ''" :aria-current="active === $el.hash.slice(1) ? 'location' : null">{$anchor.name}</a>
+        {/foreach}
+    </div>
+</nav>
+{/if}

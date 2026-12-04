@@ -349,6 +349,24 @@
     options = options || {}
     var signal=options.signal, enabled=options.enabled || function(){return true}
     var scripts=Array.from(host.querySelectorAll('script')).filter(executableScript),lifecycle=lateLifecycle(signal)
+    const hints = [];
+    if (options.preload && !options.fetchScripts) {
+      const seen = new Set();
+      for (const node of scripts) {
+        const src = node.getAttribute('src');
+        if (!src || node.type === 'module' || component(src) || !enabled(src)) continue;
+        const url = new URL(src, document.baseURI);
+        if (url.origin !== location.origin || !url.pathname.startsWith('/plugins/') || !url.pathname.endsWith('.js') || seen.has(url.href)) continue;
+        seen.add(url.href);
+        const link = document.createElement('link');
+        link.rel = 'preload'; link.as = 'script'; link.href = url.href;
+        for (const name of ['crossorigin','integrity','referrerpolicy','nonce']) {
+          if (node.hasAttribute(name)) link.setAttribute(name, node.getAttribute(name));
+        }
+        document.head.appendChild(link);
+        hints.push(link);
+      }
+    }
     try {
     // Executable nodes must not be compiled by Vue. Data/template nodes stay.
     scripts.forEach(function(node){node.remove()})
@@ -382,7 +400,7 @@
       await execute(node,!!source && !!options.once && options.once(source))
     }
     lifecycle.replay()
-    } finally { lifecycle.restore() }
+    } finally { lifecycle.restore(); hints.forEach(link => link.remove()) }
     async function execute(old, once) {
       var src=old.getAttribute('src')||'',type=(old.type||'').trim().toLowerCase()
       if(!executableScript(old))return

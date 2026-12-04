@@ -101,15 +101,27 @@ $rules = CartDescriptions::normalize([
     'product'=>[54=>['mode'=>'custom', 'html'=>'<cra1-timed start="2027-01-01T09:00" end="2027-01-01T10:00"><p>商品说明</p></cra1-timed>']],
 ], true);
 $selection = ['first'=>32, 'second'=>43, 'product'=>54];
-$hidden = CartDescriptions::project($rules, $selection, $start - 1);
-check($hidden['mode'] === 'hide' && $hidden['html'] === '' && $hidden['next_change'] === $start, 'future product falls through to terminal hide');
-check(CartDescriptions::project($rules, $selection, $start)['scope'] === 'product', 'active product takes precedence over a hidden group');
-check(CartDescriptions::project($rules, $selection, $start + 3600)['mode'] === 'hide', 'expired product falls through again');
-check(CartDescriptions::project($rules, ['first'=>32], $start)['scope'] === 'first', 'first group overrides global');
-check(CartDescriptions::project($rules, ['first'=>33], $start)['scope'] === 'global', 'unconfigured group falls through to global');
-check(CartDescriptions::storefront($rules, $selection, $start - 1) === [
-    'mode'=>'hide', 'html'=>'', 'refresh_after'=>1,
-], 'storefront and draft preview expose only the effective projection and refresh delay');
+$hidden = CartDescriptions::project($rules, $selection, $start - 1, 'group');
+check($hidden['mode'] === 'hide' && $hidden['html'] === '' && $hidden['next_change'] === null, 'hidden group is independent of product schedule');
+check(CartDescriptions::project($rules, $selection, $start, 'product')['scope'] === 'product', 'active product is visible even with a hidden group');
+check(CartDescriptions::project($rules, $selection, $start + 3600, 'product')['mode'] === 'none', 'expired product leaves configuration empty');
+check(CartDescriptions::project($rules, $selection, $start, 'catalog')['scope'] === 'first', 'list header ignores second and product rules');
+check(CartDescriptions::project($rules, ['first'=>33], $start, 'catalog')['scope'] === 'global', 'unconfigured first group uses global');
+check(CartDescriptions::project($rules, ['first'=>32, 'second'=>41], $start, 'group')['mode'] === 'none', 'unconfigured second group ignores ancestors');
+check(CartDescriptions::project($rules, [], $start, 'product')['mode'] === 'none', 'invalid or hidden product selection has no fallback');
+check(CartDescriptions::storefront($rules, $selection, $start - 1, 'product') === [
+    'mode'=>'none', 'html'=>'', 'refresh_after'=>1,
+], 'upcoming product remains hidden and schedules its own refresh');
+$listRules = CartDescriptions::withPreview($rules, 'second', 43, 'custom', '<p>此组说明</p>');
+check(CartDescriptions::project($listRules, $selection, $start, 'catalog')['html'] === '<p>一级说明</p>'
+    && CartDescriptions::project($listRules, $selection, $start, 'group')['html'] === '<p>此组说明</p>', 'catalogue header and group contents coexist');
+check(CartDescriptions::affectedProducts($rules, $listRules, [$selection], $start, false) === 0, 'disabled group does not affect the visible list');
+$timedFirst = CartDescriptions::withPreview($listRules, 'first', 32, 'custom', $rules['product'][54]['html']);
+check(CartDescriptions::project($timedFirst, $selection, $start - 1, 'catalog')['scope'] === 'global'
+    && CartDescriptions::project($timedFirst, $selection, $start - 1, 'catalog')['next_change'] === $start, 'future first-group content falls back to global until its boundary');
+$listRules = CartDescriptions::withPreview($listRules, 'first', 32, 'hide', '');
+check(CartDescriptions::project($listRules, $selection, $start, 'catalog')['mode'] === 'hide'
+    && CartDescriptions::project($listRules, $selection, $start, 'group')['scope'] === 'second', 'hidden list header leaves group content visible');
 $unmatched = 0;
 $mapped = CartDescriptions::remap($rules, [
     'first'=>[32=>['计算']], 'second'=>[43=>['计算','入门']], 'product'=>[54=>['计算','入门','样例']],
@@ -128,17 +140,17 @@ $shared['product'][55] = ['ref'=>$ref];
 $shared = CartDescriptions::normalize($shared, true);
 check(!isset($shared['shared'][$unused]) && count($shared['shared']) === 1, 'unused shared bodies are pruned');
 check(CartDescriptions::normalize($shared, true) === $shared, 'shared bindings round-trip with existing inline rules');
-check(CartDescriptions::project($shared, ['first'=>31, 'second'=>44, 'product'=>55], $start)['scope'] === 'product', 'linked binding keeps its own priority');
-check(CartDescriptions::project($shared, ['first'=>31, 'product'=>56], $start)['scope'] === 'first', 'shared group also covers new products');
+check(CartDescriptions::project($shared, ['first'=>31, 'second'=>44, 'product'=>55], $start, 'product')['scope'] === 'product', 'linked product resolves in its own placement');
+check(CartDescriptions::project($shared, ['first'=>31, 'product'=>56], $start, 'product')['mode'] === 'none', 'shared first group does not leak to unbound products');
 $preview = CartDescriptions::withPreview($shared, 'first', 31, 'custom', '<p>草稿说明</p>');
-check(CartDescriptions::project($preview, ['first'=>31, 'product'=>55], $start)['html'] === '<p>草稿说明</p>', 'draft shared edit is shown through a more specific binding');
-check(CartDescriptions::project($preview, $selection, $start - 1)['mode'] === 'hide', 'preview keeps the independent hide rule');
+check(CartDescriptions::project($preview, ['first'=>31, 'product'=>55], $start, 'product')['html'] === '<p>草稿说明</p>', 'draft shared edit is shown through the product binding');
+check(CartDescriptions::project($preview, $selection, $start - 1, 'group')['mode'] === 'hide', 'preview keeps the independent group hide rule');
 check(CartDescriptions::affectedProducts($shared, $preview, [
     ['first'=>31, 'second'=>44, 'product'=>55], ['first'=>31, 'product'=>56], $selection,
 ], $start) === 2, 'impact counts each visible product once despite overlapping shared bindings');
 $preview = CartDescriptions::withPreview($preview, 'second', 44, 'custom', $rules['product'][54]['html']);
-check(CartDescriptions::project($preview, ['first'=>31, 'second'=>44, 'product'=>55], $start - 1)['next_change'] === $start,
-    'inactive shared timed content falls through and preserves refresh time');
+check(CartDescriptions::project($preview, ['first'=>31, 'second'=>44, 'product'=>55], $start - 1, 'group')['next_change'] === $start,
+    'linked timed group schedules its own refresh');
 $unmatched = 0;
 $remapped = CartDescriptions::remap($shared, [
     'first'=>[31=>['组 A']], 'product'=>[55=>['组 A','商品 A']],

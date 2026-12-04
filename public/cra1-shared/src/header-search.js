@@ -195,7 +195,7 @@
           } else if (source.key === 'products') {
             item.description = [row.product_group_name_first, row.product_group_name_second].filter(Boolean).join(' / ');
             var productSummary = summaryText(row.description); if (productSummary) item.summary = productSummary;
-            item.url = '/cart/goodsList.htm?product_id=' + id;
+            item.url = '/cart/goods.htm?id=' + id;
           } else if (options.context !== 'website' && Number.isSafeInteger(Number(source.pluginId)) && Number(source.pluginId) > 0) {
             item.description = [row.category || source.label, articleDate(row.create_time)].filter(Boolean).join(' · ');
             item.url = '/plugin/' + Number(source.pluginId) + '/' + (source.key === 'help' ? 'helpTotal' : 'news_detail') + '.htm?id=' + id;

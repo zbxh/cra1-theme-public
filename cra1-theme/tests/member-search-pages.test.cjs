@@ -151,6 +151,24 @@ test('website fallback can resolve plugin availability from projected links', as
   assert.equal((await f.api.search('工单'))[0].url, '/plugin/81/ticket.htm')
 })
 
+test('a recovered snapshot replaces the fallback directory without a reload', async () => {
+  const f = fixture({ menu: [{ name: '临时系统菜单', url: 'finance.htm' }] })
+  let reads = 0
+  f.env.CustomEvent = CustomEvent
+  f.env.dispatchEvent = () => true
+  f.env.fetch = async () => {
+    if (++reads <= 2) return { ok: false, status: 503 }
+    return { ok: true, json: async () => ({ status: 200, data: sidebar({ name: '商家设置菜单', url: 'finance.htm' }) }) }
+  }
+  assert.equal((await f.api.search('临时系统菜单'))[0].title, '临时系统菜单')
+  assert.equal(reads, 2)
+  const recovered = await Promise.all([f.env.CRA1Shared.Runtime.memberSnapshot(), f.env.CRA1Shared.Runtime.memberSnapshot()])
+  assert.equal(recovered[0], recovered[1])
+  assert.equal((await f.api.search('商家设置菜单'))[0].title, '商家设置菜单')
+  assert.equal((await f.api.search('临时系统菜单')).length, 0)
+  assert.equal(reads, 3)
+})
+
 test('foreign links, sensitive URLs, placeholders and parameterless details stay out', async () => {
   const f = fixture({ snapshot: sidebar(...[
     'https://other.invalid/account.htm', 'account.htm?token=private', '#', '/',

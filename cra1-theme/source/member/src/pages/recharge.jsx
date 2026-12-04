@@ -1,16 +1,17 @@
-import {pluginLink} from '../lib'
+import { definiteOrderRejection } from './serverPanel/order-guard'
+import { useRead } from '../lib/use-read'
 import {useAccess} from '../ui/access'
 import { PaymentLogo } from '../ui/payment-logo'
 import { sharedReady } from '../shared'
 import { useState, useEffect, useRef } from 'react'
-import { Wallet, ShieldCheck, ArrowRight, RefreshCw, Check, Banknote, Smartphone, Landmark, CircleDollarSign } from 'lucide-react'
+import { Wallet, ShieldCheck, ArrowRight, RefreshCw, Check } from 'lucide-react'
 import { PageHeader, Card, CardContent } from '../ui/card'
 import { Button } from '../ui/button'
 import { Input, Field } from '../ui/input'
 import { Alert, EmptyState, Skeleton } from '../ui/feedback'
 import { useToast } from '../ui/toast'
 import { cn } from '../ui/utils'
-import { get, post, put, formatMoney, featureFlags, featureFlagsReady, commonData } from '../lib'
+import { get, api, formatMoney, featureFlags, featureFlagsReady, pluginLink } from '../lib'
 
 /**
  * 余额充值（/recharge.htm，专门页面）· 大厂费用中心式双栏布局
@@ -33,14 +34,9 @@ export default function RechargePage() {
   const {can} = useAccess()
   const permitted=can('Pay::recharge')
   const [feat, setFeat] = useState(() => featureFlags())
-  const [account, setAccount] = useState(null)
-  const [certError,setCertError]=useState(''),[loadError,setLoadError]=useState('')
   const submitLock=useRef(false)
-  const [cert, setCert] = useState(null)          // /certification/info（登录态实名状态）
-  const [gateways, setGateways] = useState([])
-  const [gateway, setGateway] = useState('')
+  const [selectedGateway, setGateway] = useState('')
   const [amount, setAmount] = useState('')
-  const [customFocus, setCustomFocus] = useState(false) // 自定义输入激活时预设卡退选
   const [orderId, setOrderId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [creationUnknown, setCreationUnknown] = useState(false)
@@ -51,48 +47,50 @@ export default function RechargePage() {
     return () => { alive = false }
   }, [])
 
-  useEffect(() => {
-    if (!permitted || !feat.ready || !feat.recharge_open) return
-    get(can('Account::index') ? '/account' : '/index')
-      .then((res) => setAccount(res.data?.account || null))
-      .catch(e => setLoadError(e.message))
-    get('/gateway')
-      .then((res) => {
-        const list = (res.data?.list || []).filter((g) => g.name && g.name !== 'credit')
-        setGateways(list)
-        setGateway((g) => g || list[0]?.name || '')
-      })
-      .catch(e => setLoadError(e.message))
-  }, [feat.ready, feat.recharge_open])
-
-  // 充值需实名：拉用户实时实名状态（仅在后台要求实名时才有意义）
-  const needCertRule = !!(feat.certification?.recharge_need)
-  useEffect(() => {
-    if (!permitted || !feat.ready || !feat.recharge_open || !needCertRule) return
-    get('/certification/info')
-      .then((res) => setCert(res.data || null))
-      .catch(e => {setCertError(e.message);setCert(null)})
-  }, [feat.ready, needCertRule])
-
-  const needCert = !!(needCertRule && cert && !cert.is_certification)
-  const certChecking = !!(needCertRule && cert === null && !certError)
+  const open = permitted && feat.ready && !!feat.recharge_open
+  const accountPath = can('Account::index') ? '/account' : '/index'
+  const balance = useRead(async () => {
+    const reply = await get(accountPath)
+    const credit = reply.data?.account?.credit
+    if (credit == null || String(credit).trim() === '' || !Number.isFinite(Number(credit))) throw new Error('余额暂时无法显示')
+    return credit
+  }, [accountPath], open)
+  const methods = useRead(async () => {
+    const reply = await get('/gateway')
+    if (!Array.isArray(reply.data?.list)) throw new Error('支付方式暂时无法加载')
+    return reply.data.list.filter(item => item?.name && item.name !== 'credit')
+  }, [], open)
+  const gateways = methods.data || []
+  const selGateway = gateways.find(item => item.name === selectedGateway) || gateways[0]
+  const gateway = selGateway?.name || ''
+  const needCertRule = Number(feat.certification?.recharge_need) === 1
+  const certification = useRead(async () => {
+    const reply = await get('/certification/info')
+    const value = reply.data?.is_certification
+    if (![true, false, 1, 0, '1', '0'].includes(value)) throw new Error('暂时无法确认你的实名状态')
+    return Number(value) === 1
+  }, [], open && needCertRule)
+  const needCert = needCertRule && certification.data === false
+  const certChecking = needCertRule && !certification.error && certification.data === null
+  const certLink = pluginLink('certification')
+  const certUrl = certLink && window.CRA1Shared?.Access?.canUrl(certLink) ? certLink : ''
+  const canCheckOrders = can('Order::list')
+  const canPay = can('Pay::pay') && can('Order::index')
 
   const min = Number(feat.recharge_min) || 0
   const max = Number(feat.recharge_max) || 0
   const payAmount = Number(amount) || 0
-  const selGateway = gateways.find((g) => g.name === gateway) || null
-  const limitHint = min || max
-    ? `单笔限额：${min ? `${formatMoney(min)}` : '无'} ~ ${max ? `${formatMoney(max)}` : '无'}`
-    : ''
+  const limitHint = min && max ? `每次可充值 ${formatMoney(min)} 至 ${formatMoney(max)}`
+    : min ? `每次至少充值 ${formatMoney(min)}` : max ? `每次最多充值 ${formatMoney(max)}` : ''
 
   function pickPreset(v) {
     setAmount(String(v))
-    setCustomFocus(false)
   }
 
   async function submit() {
-    if(orderId){try{(await sharedReady()).Payments.navigate({orderId,operation:'recharge',gateway})}catch(e){toast('订单已创建，请从财务中心继续支付','warning')}return}
-    if (submitLock.current || busy || creationUnknown || loadError || certError || !feat.ready || !feat.recharge_open || certChecking || needCert) return
+    if (!open || !canPay) return
+    if(orderId){try{(await sharedReady()).Payments.navigate({orderId,operation:'recharge',gateway})}catch(e){toast('收银台暂时无法打开，请再点一次「继续支付当前订单」。','warning')}return}
+    if (submitLock.current || busy || creationUnknown || methods.error || certification.error || certChecking || needCert) return
     const amt = Number(amount)
     if (!Number.isFinite(amt) || amt <= 0 || !/^\d+(?:\.\d{1,2})?$/.test(amount.trim())) return toast('请输入正确的充值金额', 'error')
     if (min && amt < min) return toast(`单笔最低充值 ${formatMoney(min)}`, 'error')
@@ -101,26 +99,28 @@ export default function RechargePage() {
     submitLock.current=true;setBusy(true)
     let created = false
     try {
-      const res = await post('/recharge', { amount: amt, gateway })
+      const res = await api('/recharge', { method: 'POST', body: { amount: amt, gateway }, orderCreation: true })
       const id = res.data?.id
-      if (!id) throw new Error(res.msg || '创建充值订单失败')
+      if (!/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) throw new Error('暂时无法确认充值订单是否已创建')
       setOrderId(id)
       created = true
       ;(await sharedReady()).Payments.navigate({orderId:id,operation:'recharge',gateway})
     } catch (err) {
-      if(!created && (!err.status || err.status >= 500 || err.code === 'BAD_RESPONSE'))setCreationUnknown(true)
+      if(!created && !definiteOrderRejection(err))setCreationUnknown(true)
       else toast(created ? '充值订单已创建，请继续支付当前订单' : err.message, 'error')
     } finally {
       submitLock.current=false;setBusy(false)
     }
   }
 
-  if(!permitted)return <EmptyState title="当前页面暂不可用"/>
+  if(!permitted)return <EmptyState title="当前账号没有充值权限"/>
   return (
     <div className="space-y-4">
       {orderId&&<Alert>充值订单已创建。若未打开收银台，可点击下方按钮继续支付。</Alert>}
-      {creationUnknown&&<Alert tone="warning">暂时无法确认充值订单是否已创建。请先查看订单列表，避免重复充值。<Button variant="link" onClick={()=>location.assign('/finance.htm')}>查看订单</Button></Alert>}
-      {(loadError||certError)&&<Alert tone="error">页面错误，请刷新重试</Alert>}
+      {creationUnknown && <Alert tone="warning">
+        {canCheckOrders ? '暂时无法确认充值订单是否已创建。请先查看订单，避免重复充值。' : '暂时无法确认充值订单是否已创建。请联系主账号或客服核对，避免重复充值。'}
+        {canCheckOrders && <Button variant="link" onClick={() => location.assign('/finance.htm?tab=orders')}>查看订单</Button>}
+      </Alert>}
       <PageHeader
         title="余额充值"
         description="为账户余额充值，可用于支付订单与续费"
@@ -135,29 +135,31 @@ export default function RechargePage() {
           <CardContent className="p-5">
             <EmptyState
               icon={Wallet}
-              title="当前页面暂不可用"
+              title={feat.unavailable ? '充值页面暂时无法打开，请刷新重试' : '当前暂不支持余额充值'}
             />
           </CardContent>
         </Card>
       ) : (
         <>
-          {/* 实名认证引导（后台要求充值实名且当前未实名） */}
+          {!canPay && <Alert tone="warning">当前账号没有完成付款所需的权限。如需充值，请联系主账号。</Alert>}
+          {needCertRule && certification.error && <Alert tone="warning">
+            暂时无法确认你的实名状态。<Button size="sm" variant="link" onClick={certification.retry}>重新核对实名状态</Button>
+          </Alert>}
           {needCert && (
             <Alert tone="warning">
               <div className="flex flex-wrap items-center gap-2">
                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                <span>根据平台规定，充值前需先完成实名认证。</span>
-                <Button size="sm" variant="outline"
-                        onClick={() => { window.location.href = pluginLink('certification') }}>
+                <span>充值前需要完成实名认证。{!certUrl && '如需帮助，请联系客服。'}</span>
+                {certUrl && <Button size="sm" variant="outline" onClick={() => location.assign(certUrl)}>
                   去实名认证<ArrowRight className="size-3.5" />
-                </Button>
+                </Button>}
               </div>
             </Alert>
           )}
           {certChecking && (
             <Alert tone="default">
               <span className="inline-flex items-center gap-2">
-                <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />正在校验实名状态…
+                <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />正在核对你的实名状态…
               </span>
             </Alert>
           )}
@@ -207,7 +209,6 @@ export default function RechargePage() {
                         <Input value={amount} inputMode="decimal"
                                placeholder={`请输入金额（${formatMoney(min || 0.01)} 起）`}
                                disabled={needCert || certChecking}
-                               onFocus={() => setCustomFocus(true)}
                                onChange={(e) => setAmount(e.target.value)} />
                       </Field>
                     </div>
@@ -217,8 +218,14 @@ export default function RechargePage() {
                 <Card>
                   <CardContent className="p-5">
                     <p className="text-[14px] font-semibold text-ink">支付方式</p>
-                    {gateways.length === 0 ? (
-                      <p className="mt-3 text-[13px] text-muted-foreground">暂无可用支付方式，请联系管理员配置支付网关</p>
+                    {methods.error ? (
+                      <Alert tone="warning" className="mt-3"><span>支付方式暂时无法加载。</span>
+                        <Button size="sm" variant="link" onClick={methods.retry}>重新加载支付方式</Button>
+                      </Alert>
+                    ) : methods.data === null ? (
+                      <p role="status" className="mt-3 text-[13px] text-muted-foreground">正在加载支付方式…</p>
+                    ) : gateways.length === 0 ? (
+                      <p role="status" className="mt-3 text-[13px] text-muted-foreground">当前没有可用的充值方式，请稍后再来或联系客服。</p>
                     ) : (
                       <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="支付方式">
                         {gateways.map((g) => {
@@ -271,7 +278,7 @@ export default function RechargePage() {
                     <dl className="mt-4 space-y-3 text-[13px]">
                       <div className="flex items-center justify-between gap-3">
                         <dt className="text-muted-foreground">当前余额</dt>
-                        <dd className="font-medium tabular-nums text-ink">{formatMoney(account?.credit)}</dd>
+                        <dd className="font-medium tabular-nums text-ink">{balance.data === null ? '—' : formatMoney(balance.data)}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <dt className="text-muted-foreground">支付方式</dt>
@@ -288,12 +295,15 @@ export default function RechargePage() {
                         </div>
                       </div>
                     </dl>
-                    <Button data-cui-button-glow="primary" className="mt-4 w-full" permission="Pay::recharge" disabled={busy || creationUnknown || !!loadError || !!certError || needCert || certChecking || !payAmount || !gateway}
+                    {balance.error && <p role="status" className="mt-3 text-xs text-muted-foreground">
+                      余额暂时无法显示。<Button size="sm" variant="link" onClick={balance.retry}>重新加载余额</Button>
+                    </p>}
+                    <Button data-cui-button-glow="primary" className="mt-4 w-full" permission="Pay::recharge" disabled={busy || creationUnknown || !canPay || (!orderId && (needCert || certChecking || !!certification.error || !payAmount || !gateway))}
                             onClick={submit}>
                       {busy ? '创建中…' : orderId ? '继续支付当前订单' : (needCert ? '实名认证后可充值' : '立即充值')}
                     </Button>
                     <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                      充值实时到账，可用于支付订单、续费与升级；支付遇到问题可联系客服处理。
+                      {can('Account::creditList') ? '付款后可在财务中心查看余额明细。' : '付款后可查看账户余额。'}遇到付款问题，可联系客服核对。
                     </p>
                   </CardContent>
                 </Card>

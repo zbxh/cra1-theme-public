@@ -8775,6 +8775,36 @@
           "controlLabels": []
         },
         {
+          "key": "show_footer_contact",
+          "label": "显示页脚联系栏",
+          "controlLabels": []
+        },
+        {
+          "key": "footer_contact_title",
+          "label": "联系栏标题",
+          "controlLabels": []
+        },
+        {
+          "key": "footer_contact_name",
+          "label": "企业或联系人名称",
+          "controlLabels": []
+        },
+        {
+          "key": "footer_contact_phone",
+          "label": "联系电话",
+          "controlLabels": []
+        },
+        {
+          "key": "footer_contact_email",
+          "label": "联系邮箱",
+          "controlLabels": []
+        },
+        {
+          "key": "footer_qrcode_url",
+          "label": "客服二维码图片",
+          "controlLabels": []
+        },
+        {
           "key": "show_footer_bottom",
           "label": "显示底部信息行",
           "controlLabels": []
@@ -8795,11 +8825,6 @@
           "controlLabels": []
         },
         {
-          "key": "footer_qrcode_url",
-          "label": "客服二维码图片",
-          "controlLabels": []
-        },
-        {
           "key": "copy_footer_text",
           "label": "页脚公共文案",
           "controlLabels": []
@@ -8816,11 +8841,16 @@
         "footer_links_text",
         "show_footer_menu",
         "footer_menu_text",
+        "show_footer_contact",
+        "footer_contact_title",
+        "footer_contact_name",
+        "footer_contact_phone",
+        "footer_contact_email",
+        "footer_qrcode_url",
         "show_footer_bottom",
         "footer_icp_text",
         "footer_icp_url",
         "footer_copyright_text",
-        "footer_qrcode_url",
         "copy_footer_text"
       ]
     },
@@ -10090,7 +10120,8 @@
         "home_todo",
         "home_news",
         "home_security",
-        "home_banner"
+        "home_banner",
+        "home_layout"
       ],
       "fields": []
     },
@@ -27659,6 +27690,41 @@
       {
         "editor": "reading",
         "part": "site-reading",
+        "via": "field"
+      }
+    ],
+    "show_footer_contact": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_title": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_name": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_phone": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
+        "via": "field"
+      }
+    ],
+    "footer_contact_email": [
+      {
+        "editor": "footer",
+        "part": "site-footer",
         "via": "field"
       }
     ]

@@ -53,7 +53,7 @@
     captchaPromise = (async function () {
       if (!root.jQuery) await new Promise(function (resolve, reject) {
         var script = el('script', '', { src: '/clientarea/template/pc/default/js/common/jquery.mini.js' });
-        script.onload = resolve; script.onerror = function () { script.remove(); reject(new Error('验证组件加载失败，请重试')); }; root.document.head.appendChild(script);
+        script.onload = resolve; script.onerror = function () { script.remove(); reject(new Error('暂时无法显示图形验证码，请重新验证')); }; root.document.head.appendChild(script);
       });
       if (options.signal && options.signal.aborted) return null;
       var response = await shared.Request.request('/captcha', { securityHandled: true });
@@ -92,12 +92,12 @@
               await new Promise(function (loaded, failed) {
                 pendingScript = script; script.async = false; script.src = original.src;
                 script.onload = function () { pendingScript = null; loaded(); };
-                script.onerror = function () { pendingScript = null; failed(new Error('验证组件加载失败，请重试')); };
+                script.onerror = function () { pendingScript = null; failed(new Error('暂时无法显示图形验证码，请重新验证')); };
                 original.replaceWith(script);
               });
             } else { script.textContent = original.textContent; original.replaceWith(script); }
           }
-        })().catch(function () { finish(null, new Error('验证组件加载失败，请重试')); });
+        })().catch(function () { finish(null, new Error('暂时无法显示图形验证码，请重新验证')); });
       });
     })();
     captchaPromise.finally(function () { captchaPromise = null; }).catch(function () {});

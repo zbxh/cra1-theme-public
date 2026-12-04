@@ -9,6 +9,8 @@ import { usePageTab } from './usePageTab'
 import { completeHostDisplayData, findProductCategory, hostCardTitle, hostDisplayFields, loadCategoryHosts, productListSources } from '../lib/product-config'
 import { memberProductNavigation } from '../lib/member-navigation'
 import { loadProductCardSummaries, productCardPrice, productCardSpecs, productNetwork, productPageNumbers, productSystemIcon, projectServerCard } from '../lib/product-card-data'
+import SavedProductFilters from './saved-product-filters'
+import {useMemberWorkspace} from '../lib/member-workspace'
 import ProductQuickActions from './product-quick-actions'
 import { CopyText } from '../ui/copy-text'
 import { productActionRequest } from '../lib/product-action-client'
@@ -25,6 +27,13 @@ const TABS = [...STANDARD_TABS, { value: 'deleted', label: '已删除' }]
 const TAB_VALUES = TABS.map(t => t.value)
 const VISIBLE_TAB_VALUES = STANDARD_TABS.map(t => t.value)
 const readCategoryKey = () => new URLSearchParams(location.search).get('cloud_menu') || new URLSearchParams(location.search).get('m') || 'all'
+
+function listScroller(card) {
+  for(let el=card?.parentElement;el && el!==document.body;el=el.parentElement){
+    if(['auto','scroll'].includes(getComputedStyle(el).overflowY) && el.scrollHeight>el.clientHeight)return el
+  }
+  return document.scrollingElement
+}
 
 function useProductListConfig() {
   const [config, setConfig] = useState(null)
@@ -186,6 +195,72 @@ export default function ProductListPage() {
   const [pinFeedback, setPinFeedback] = useState(null)
   const [pendingPin, setPendingPin] = useState(null)
   const pinRequest = useRef(false)
+  const personal=useMemberWorkspace()
+  const restore=useRef(null), lastCard=useRef(null), restoredActor=useRef('')
+  const loadedQuery=useRef('')
+  const queryKey=JSON.stringify([categoryKey,tab,keywords,onlyPinned,page,limit])
+  function detachView(){
+    const url=new URL(location.href)
+    url.searchParams.delete('view')
+    const {cra1Products,...rest}=history.state||{}
+    history.replaceState(rest,'',url)
+    restore.current=null
+  }
+  function applySelection(f) {
+    const nextTab=tabs.some(t=>t.value===f.tab)?f.tab:DEFAULT_TAB
+    if(f.tab==='deleted' && nextTab!==f.tab)setPinFeedback({message:'站点已关闭「已删除」分类，现已显示当前产品。'})
+    const url=new URL(location.href)
+    url.searchParams.delete('m')
+    if(f.category&&f.category!=='all')url.searchParams.set('cloud_menu',f.category)
+    else url.searchParams.delete('cloud_menu')
+    if(f.id){url.searchParams.set('view',f.id);restore.current=null}
+    setCategoryKey(f.category||'all');setSearch(f.keywords||'');setKeywords(f.keywords||'')
+    setOnlyPinned(!!f.pinned);setPage(Math.max(1,Number(f.page)||1))
+    if([6,9,12].includes(f.limit))setLimit(f.limit)
+    if(nextTab===DEFAULT_TAB)url.searchParams.delete('tab');else url.searchParams.set('tab',nextTab)
+    history.replaceState(history.state,'',url);setTab(nextTab)
+  }
+  useEffect(()=>{
+    const data=personal.data
+    if(!data||restoredActor.current===data.actor)return
+    restoredActor.current=data.actor
+    const entry=history.state?.cra1Products
+    const requested=new URLSearchParams(location.search).get('view')
+    const view = requested && data.filters.find(f=>f.id===requested)
+    const matchingEntry = entry?.actor===data.actor && (!requested || (view &&
+      entry.category===view.category && entry.tab===view.tab && String(entry.keywords || '').trim()===view.keywords && entry.pinned===view.pinned))
+    const selected=matchingEntry ? entry : view
+    if(selected){restore.current=entry===selected?entry:null;applySelection(selected)}
+    else if(requested){detachView();setPinFeedback({message:'该筛选已删除或不属于当前账号。'})}
+  },[personal.data?.actor])
+  useEffect(()=>{
+    if(!personal.data)return
+    function remember(){
+      const cards=[...document.querySelectorAll('[data-host-id]')]
+      const card=cards.find(c=>c.dataset.hostId===lastCard.current)||cards.find(c=>c.getBoundingClientRect().bottom>0)
+      history.replaceState({...history.state,cra1Products:{actor:personal.data.actor,category:categoryKey,tab,keywords:search,pinned:onlyPinned,page,limit,card:card?.dataset.hostId,offset:card?.getBoundingClientRect().top,y:listScroller(card)?.scrollTop??window.scrollY}},'')
+    }
+    function rememberCard(e){const card=e.target.closest?.('[data-host-id]');if(card){lastCard.current=card.dataset.hostId;remember()}}
+    document.addEventListener('click',rememberCard,true);window.addEventListener('pagehide',remember)
+    return ()=>{document.removeEventListener('click',rememberCard,true);window.removeEventListener('pagehide',remember)}
+  },[personal.data?.actor,categoryKey,tab,search,onlyPinned,page,limit])
+  useEffect(()=>{
+    if(loading||!restore.current||loadedQuery.current!==queryKey)return
+    const entry=restore.current
+    const frame=requestAnimationFrame(()=>{
+      const card=[...document.querySelectorAll('[data-host-id]')].find(c=>c.dataset.hostId===entry.card)
+      if(card){
+        card.scrollIntoView({block:'start',behavior:'instant'})
+        const scroller=listScroller(card)
+        if(scroller)scroller.scrollTop+=card.getBoundingClientRect().top-(Number(entry.offset)||0)
+      }else if(Number.isFinite(entry.y)){
+        const scroller=listScroller(document.querySelector('[data-host-id]')||document.querySelector('.cra1-products'))
+        if(scroller)scroller.scrollTop=entry.y
+      }
+      restore.current=null
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[loading,rows,queryKey])
   const pinFocus = useRef(null)
   const filterPinButton = useRef(null)
 
@@ -259,6 +334,7 @@ export default function ProductListPage() {
         if (page > maxPage) { setPage(maxPage); return }
         const list = await completeHostDisplayData(read, data.list, category)
         if (controller.signal.aborted) return
+        loadedQuery.current=queryKey
         setRows(list); setTotal(Number(data.count)); setLoading(false)
         loadProductCardSummaries(read, list, fields, {
           isCancelled: () => controller.signal.aborted,
@@ -290,6 +366,7 @@ export default function ProductListPage() {
   }
 
   const changeCategory = key => {
+    detachView()
     setCategoryKey(key); setPage(1)
     const url = new URL(location.href)
     url.searchParams.delete('m')
@@ -297,7 +374,7 @@ export default function ProductListPage() {
     else url.searchParams.set('cloud_menu', key)
     window.history.pushState({}, '', url)
   }
-  const changeTab = value => { setTab(value); setPage(1) }
+  const changeTab = value => { detachView(); setTab(value); setPage(1) }
   const reset = () => { setSearch(''); setKeywords(''); setOnlyPinned(false); changeCategory('all'); setTab(DEFAULT_TAB) }
   const pages = Math.max(1, Math.ceil(total / limit)), start = (page - 1) * limit
   const hasSummaryFailure = rows.some(h => h.card_summary_failed)
@@ -319,8 +396,17 @@ export default function ProductListPage() {
           </a>}
         </>} />
       {intro?.html && <Card><CardContent className="cra1-rich-text cra1-content-document p-4 text-[13px] leading-6 text-body" dangerouslySetInnerHTML={{ __html: intro.html }} /></Card>}
+      <SavedProductFilters workspace={personal}
+        current={{category:categoryKey,tab,keywords:search.trim(),pinned:onlyPinned}}
+        describe={f=>{
+          const group = f.category === 'all' || overviewAliases.includes(f.category) ? '全部分类'
+            : findProductCategory(categories || [], f.category)?.name || (categories === null ? '分类读取中' : '分类不可用')
+          const status = f.tab==='deleted' && !showDeleted ? '已删除（站点已关闭）' : TABS.find(t=>t.value===f.tab)?.label || '当前产品'
+          return [group, status, f.keywords ? '关键词「'+f.keywords+'」' : '全部关键词', f.pinned ? '仅置顶' : '不限置顶'].join(' · ')
+        }}
+        onApply={applySelection} onDelete={id=>{if(new URLSearchParams(location.search).get('view')===id)detachView()}} />
       {categoryError && <Alert tone="warning">{categoryError}</Alert>}
-      {missingCategory && !categoryError && <Alert tone="warning">该导航已不存在，请重新选择产品分类。</Alert>}
+      {missingCategory && !categoryError && <Alert tone="warning">此产品分类已不可用，请选择其他分类。</Alert>}
       <section className="cui-card cra1-products__filters" aria-label="产品筛选">
         {categories?.length > 0 && <div className="cra1-products__filter-row">
           <span className="cra1-products__filter-label">产品分类</span>
@@ -334,9 +420,9 @@ export default function ProductListPage() {
           <div className="cra1-products__statuses" role="group" aria-label="产品状态">
             {tabs.map(t => <button key={t.value} type="button" className="cra1-products__status" data-status={t.value} aria-pressed={tab === t.value} onClick={() => changeTab(t.value)}>{t.label}{counts && <small>{counts[t.value]}</small>}</button>)}
           </div>
-          <label className="cra1-products__search"><Search aria-hidden="true" /><input type="search" aria-label="搜索产品" value={search} onChange={e => setSearch(e.target.value)} placeholder="搜索产品、配置、地区或备注" /></label>
+          <label className="cra1-products__search"><Search aria-hidden="true" /><input type="search" aria-label="搜索产品" value={search} onChange={e => {detachView();setSearch(e.target.value)}} placeholder="搜索产品、配置、地区或备注" /></label>
           <Button ref={filterPinButton} type="button" size="sm" variant={onlyPinned ? 'secondary' : 'outline'} aria-pressed={onlyPinned}
-            disabled={!pinsAvailable && !onlyPinned} onClick={() => { setOnlyPinned(value => !value); setPage(1) }}>
+            disabled={!pinsAvailable && !onlyPinned} onClick={() => { detachView();setOnlyPinned(value => !value); setPage(1) }}>
             <Pin aria-hidden="true" />只看置顶
           </Button>
         </div>
@@ -354,7 +440,7 @@ export default function ProductListPage() {
         <span>产品列表暂时无法读取。</span> <Button type="button" size="sm" variant="outline" onClick={() => setRefresh(n => n + 1)}>重新加载</Button>
       </Alert>
         : loading ? <div className="cra1-products__grid" aria-label="产品加载中" aria-busy="true">{Array.from({ length: limit }).map((_, i) => <Skeleton key={i} className="h-[220px] rounded-2xl" />)}</div>
-          : rows.length === 0 ? <div className="cra1-products__empty"><EmptyState icon={Package} title={onlyPinned ? '没有符合条件的置顶产品' : keywords ? '没有符合条件的产品' : tab === 'deleted' ? '没有已删除的产品' : '暂无产品'} description={onlyPinned ? '可取消筛选，或打开产品的更多操作将它置顶。' : keywords ? '试试名称、IP、客户备注，或“Ubuntu 香港 100Mbps”。' : tab === 'deleted' ? '此分类下没有已删除的产品。' : '当前分类及状态下没有产品。'} action={<div className="cra1-products__empty-actions"><Button size="sm" variant="outline" onClick={reset}>清除筛选</Button>{!onlyPinned && !keywords && tab !== 'deleted' && <Button size="sm" onClick={() => { window.location.href = '/cart/goodsList.htm' }}>浏览产品</Button>}</div>} /></div>
+          : rows.length === 0 ? <div className="cra1-products__empty"><EmptyState icon={Package} title={onlyPinned ? '没有符合条件的置顶产品' : keywords ? '没有符合条件的产品' : tab === 'deleted' ? '没有已删除的产品' : '暂无产品'} description={onlyPinned ? '可取消筛选，或打开产品的更多操作将它置顶。' : keywords ? '试试产品名称、IP、你填写的备注，或“Ubuntu 香港 100Mbps”。' : tab === 'deleted' ? '此分类下没有已删除的产品。' : '当前分类及状态下没有产品。'} action={<div className="cra1-products__empty-actions"><Button size="sm" variant="outline" onClick={reset}>清除筛选</Button>{!onlyPinned && !keywords && tab !== 'deleted' && <Button size="sm" onClick={() => { window.location.href = '/cart/goodsList.htm' }}>浏览产品</Button>}</div>} /></div>
             : <div className="cra1-products__grid" role="list" aria-label="产品卡片">{rows.map(h => <HostCard key={h.id} host={h} fields={fields} onOperation={onHostOperation} ticketEntry={ticketEntry}
               pinsAvailable={pinsAvailable && h.status !== 'Deleted' && h.status !== 'Cancelled'} pendingPin={pendingPin !== null} onPin={changePin} />)}</div>}
       {!error && <footer className="cra1-products__pagination" aria-label="产品列表分页">

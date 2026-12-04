@@ -252,6 +252,7 @@ export function GroupRulesPage() {
   const [group, setGroup] = useState(null)
   const [groupChecked, setGroupChecked] = useState(false)  // 详情是否已确认（区分「加载中」与「不存在」）
   const [groupError, setGroupError] = useState('')
+  const [groupAttempt, setGroupAttempt] = useState(0)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -275,12 +276,15 @@ export function GroupRulesPage() {
       .then((res) => {
         if (!alive) return
         const g = res.data?.security_group
-        setGroup(g && g.id ? g : null)
+        if (!g || typeof g !== 'object') throw new Error('暂时无法读取这个安全组。')
+        if (!Object.keys(g).length) { setGroup(null); return }
+        if (Array.isArray(g) || Number(g.id) !== Number(groupId)) throw new Error('暂时无法读取这个安全组。')
+        setGroup(g)
       })
-      .catch(() => { if (alive) setGroupError('页面错误，请刷新重试') })
+      .catch(() => { if (alive) setGroupError('暂时无法读取这个安全组。') })
       .finally(() => { if (alive) setGroupChecked(true) })
     return () => { alive = false }
-  }, [groupId])
+  }, [groupId, groupAttempt])
 
   const load = useCallback(() => {
     if (!groupId) return
@@ -291,13 +295,15 @@ export function GroupRulesPage() {
     get(`/security_group/${groupId}/rule`, { page, limit, direction })
       .then((res) => {
         if (current !== requestId.current) return
-        const count = Number(res.data?.count) || 0
+        const rules = res.data?.list
+        if (!Array.isArray(rules)) throw new Error('暂时无法读取安全组规则。')
+        const count = Number(res.data.count) || rules.length
         const lastPage = Math.max(1, Math.ceil(count / limit))
         setTotal(count)
         if (page > lastPage) { ++requestId.current; setPage(lastPage); return }
-        setRows(res.data?.list || [])
+        setRows(rules)
       })
-      .catch(() => { if (current === requestId.current) setError('页面错误，请刷新重试') })
+      .catch(() => { if (current === requestId.current) setError(direction === 'in' ? '暂时无法读取入站规则。' : '暂时无法读取出站规则。') })
       .finally(() => { if (current === requestId.current) setLoading(false) })
   }, [groupId, page, limit, direction])
 
@@ -370,8 +376,8 @@ export function GroupRulesPage() {
           <CardContent className="p-5">
             <EmptyState
               icon={ShieldCheck}
-              title="缺少安全组 ID"
-              description="请从「安全组」列表中选择一个安全组进入。"
+              title="请选择要查看的安全组"
+              description="在安全组列表中选择一个分组，即可查看入站和出站规则。"
               action={<Button size="sm" onClick={() => { window.location.href = '/security_group.htm' }}>
                 前往安全组
               </Button>}
@@ -386,7 +392,7 @@ export function GroupRulesPage() {
     return <>
       <PageHeader title="安全组规则" description="配置入站与出站访问策略" />
       <Card><CardContent className="p-5">
-        {groupError ? <Alert tone="error">{groupError}</Alert> : <Skeleton className="h-48" />}
+        {groupError ? <Alert tone="error">{groupError}<Button size="sm" variant="outline" className="ml-2" onClick={() => setGroupAttempt(n => n + 1)}>重新加载安全组</Button></Alert> : <Skeleton className="h-48" />}
       </CardContent></Card>
     </>
   }
@@ -484,7 +490,7 @@ export function GroupRulesPage() {
 
       <Card>
         <CardContent className="p-5">
-          {error ? <Alert tone="error">{error}</Alert> : <DataTable
+          {error ? <Alert tone="error">{error}<Button size="sm" variant="outline" className="ml-2" onClick={load}>重新加载规则</Button></Alert> : <DataTable
             columns={columns}
             rows={rows}
             loading={loading}

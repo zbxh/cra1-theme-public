@@ -1,0 +1,101 @@
+<div v-if="selectedProduct" class="cq-layout" :class="{'cq-with-summary': railState !== 'fallback', 'cq-compact': quoteCompact}">
+  <div class="cq-options">
+  <template v-if="standaloneProductPage">
+    <header class="cq-product-heading" ref="productHeading"><h1>{{ cartPageName }}</h1></header>
+    <section v-cart-description:product="selectedProduct.id" class="cra1-cart-top-description cra1-content-document"
+      aria-label="商品说明" data-cra1-cart-product-description hidden></section>
+  </template>
+  <section class="cq-configuration" ref="configPanel" aria-label="商品选配" :aria-busy="String(configState === 'loading')">
+    <header class="cq-heading"><i class="el-icon-set-up" aria-hidden="true"></i><h2>商品选配</h2></header>
+    <p class="cq-frame-status" v-if="configState === 'loading'" role="status">正在加载选配项…</p>
+    <div class="cq-frame-status" v-else-if="configState === 'error'" role="alert">
+      <p>{{ configErrorText || '商品配置暂时无法加载。' }}</p>
+      <button type="button" class="cq-secondary" @click="reloadConfig">重试</button>
+      <a :href="nativeConfigHref()">打开备用选配页</a>
+    </div>
+    <iframe v-if="embedSrc" :key="embedSrc" :src="embedSrc" data-cra1-cart-catalog class="cl-config-frame cq-frame"
+      :class="{'is-loading': configState === 'loading'}" :style="configState === 'ready' ? { height: frameHeight + 'px' } : {}"
+      :title="selectedProduct.name + ' 配置'" referrerpolicy="same-origin" @load="onFrameLoad"></iframe>
+  </section>
+  </div>
+  <component v-cra1-quote-fit :key="selectedProduct.id" v-if="railState !== 'fallback'" :is="quoteCompact ? 'dialog' : 'aside'" ref="quotePanel" id="cra1-product-quote"
+    class="cq-summary" :class="{'cq-phone-sheet': quotePhone}" aria-labelledby="cra1-quote-title" @cancel.prevent="closeQuote" @close="onQuoteClosed"
+    @click.self="closeQuote" @keydown.esc.capture="quoteEscape">
+    <div class="cq-card">
+      <header class="cq-heading">
+        <i v-if="!quotePhone" class="el-icon-tickets" aria-hidden="true"></i><h2 id="cra1-quote-title">{{ quotePhone ? (quoteSheet === 'period' ? '选择购买周期' : '费用明细') : '价格计算器' }}</h2>
+        <button v-if="quoteCompact" type="button" class="cq-close" :aria-label="quotePhone ? '关闭' : '关闭价格计算器'" @click="closeQuote"><i class="el-icon-close" aria-hidden="true"></i></button>
+      </header>
+      <div v-if="quotePhone && quoteSheet === 'period'" class="cq-period-picker">
+        <div class="cq-period-columns" aria-hidden="true"><span>周期</span><span>单份月均参考</span><span>本期应付</span></div>
+        <div role="radiogroup" aria-labelledby="cra1-quote-title" class="cq-period-list">
+          <label v-for="row in phoneCycleRows" :key="row.id" class="cq-cycle-option">
+            <span class="cq-cycle-name"><input type="radio" name="cra1-phone-cycle" :value="row.id" :checked="row.id === railDurationId"
+              :disabled="!!railSubmission" @change="pickPhoneCycle(row)"><span>{{ row.name }}</span></span>
+            <span class="cq-cycle-month">{{ row.monthly || '—' }}</span>
+            <span class="cq-cycle-total" :class="{'cq-cycle-priced': row.payable}">{{ row.payable || (row.id === railDurationId ? phoneAmountText : '选后报价') }}</span>
+          </label>
+        </div>
+        <p v-if="!railDurations.length" class="cq-muted" role="status">{{ railStatusText }}</p>
+      </div>
+      <div v-else class="cq-fields">
+        <section class="cq-details" :aria-labelledby="quotePhone ? 'cra1-quote-title' : 'cra1-quote-detail-title'">
+          <h3 v-if="!quotePhone" id="cra1-quote-detail-title">费用明细</h3>
+          <p v-if="quotePhone && phoneQtyDraft !== null" class="cq-muted" role="status">{{ phoneQtyInvalid ? '请先填写有效的购买数量。' : '正在更新费用明细…' }}</p>
+          <dl v-if="railPreview.length || railDiscountText" id="cra1-quote-lines" data-cra1-fee-list>
+            <div v-for="line in railPreview" :key="line.key" class="cq-detail-line" :class="{'cq-changed': railChangedRows.includes(line.name)}">
+              <dt>{{ line.name }}<span v-if="line.value">{{ line.value }}</span></dt><dd v-if="line.price">{{ line.price }}</dd>
+            </div>
+            <div v-if="railDiscountText" class="cq-detail-line"><dt>优惠合计</dt><dd>−{{ railPrice.currency }}{{ railDiscountText }}{{ railPrice.suffix }}</dd></div>
+          </dl>
+          <p v-else class="cq-muted">{{ railAvailability === 'ready' ? '当前报价未提供分项明细。' : '费用明细随所选配置更新。' }}</p>
+          <button v-if="!quoteCompact" type="button" class="cq-details-toggle" data-cra1-fee-toggle hidden
+            aria-controls="cra1-quote-lines" aria-expanded="false">查看全部明细</button>
+        </section>
+        <div v-if="!quotePhone && railDurationRequired" class="cq-field">
+          <label for="cra1-quote-period">购买周期</label>
+          <el-select id="cra1-quote-period" ref="quotePeriod" v-model="railDurationId" size="small" popper-class="cq-period-menu"
+            :popper-append-to-body="!quoteCompact" placeholder="选择周期" :disabled="!railDurations.length || !!railSubmission"
+            @change="railSetDuration">
+            <el-option v-for="cycle in railDurations" :key="cycle.id" :value="cycle.id" :label="cycle.name"></el-option>
+          </el-select>
+        </div>
+        <div v-else-if="!quoteCompact && desktopRailPeriod" class="cq-field">
+          <span>计费方式</span><strong>{{ phoneCycleLabel }}</strong>
+        </div>
+        <div v-if="!quotePhone && railQty.allow" class="cq-field">
+          <label for="cra1-quote-quantity">购买数量</label>
+          <el-input-number id="cra1-quote-quantity" v-model="railQty.cur" size="small" :min="railQty.min" :max="railQty.max"
+            :disabled="!!railSubmission" @change="railSetQty"></el-input-number>
+        </div>
+        <div v-if="railPrice.hasDiscount" class="cq-coupon">
+          <label for="cra1-quote-coupon">{{ lang.coupon_code || '优惠码' }}</label>
+          <div class="cq-coupon-entry">
+            <el-input id="cra1-quote-coupon" v-model="railCoupon" size="small" :placeholder="lang.coupon_input || '请输入优惠码'"
+            :disabled="railCouponBusy || !!railCouponApplied || !!railSubmission" @input="embedDirty = true; phoneCouponMessage = ''" @keyup.enter.native="railApplyCoupon"></el-input>
+            <el-button size="small" :loading="railCouponBusy" :disabled="!!railSubmission || (quotePhone && !railCouponApplied && !railCoupon.trim())" @click="railCouponApplied ? railRemoveCoupon() : railApplyCoupon()">{{ railCouponApplied ? '移除' : (quotePhone ? '使用' : (lang.exchange || '兑换')) }}</el-button>
+          </div>
+          <p v-if="quotePhone && phoneCouponMessage" class="cq-coupon-feedback" role="status">{{ phoneCouponMessage }}</p>
+        </div>
+      </div>
+      <footer v-if="!quotePhone || quoteSheet === 'fees'" class="cq-checkout">
+        <p v-if="railAvailability !== 'ready'" class="cq-muted" role="status">{{ railStatusText }}
+          <button type="button" v-if="railAvailability === 'error'" class="cq-retry" @click="configState === 'error' ? reloadConfig() : railRetryBridge()">重试</button>
+        </p>
+        <small v-if="railDifference && railAvailability === 'ready'" class="cq-muted" role="status">{{ railDifference }}</small>
+        <div class="cq-payable">
+          <span>应付金额</span>
+          <div v-if="railAvailability === 'ready' && (!quotePhone || phoneQuoteReady)" class="cq-price">
+            <del v-if="railPrice.originText && railPrice.originText !== railPrice.calcText">{{ railPrice.currency }}{{ railPrice.originText }}{{ railPrice.suffix }}</del>
+            <strong>{{ railPrice.currency }}{{ railPrice.calcText }}{{ railPrice.suffix }}</strong>
+          </div>
+          <span v-else class="cq-pending">待计算</span>
+        </div>
+        <div v-if="!quotePhone" class="cq-actions">
+          <button v-if="!isEditingCartItem" type="button" class="cq-secondary" :disabled="!quotePurchasable" @click="railAddCart">{{ lang.add_cart || '加入购物车' }}</button>
+          <button type="button" class="cui-button cui-button--primary cq-primary" data-cui-button-glow="primary" :disabled="!quotePurchasable" @click="railPrimaryAction">{{ isEditingCartItem ? '保存修改' : (lang.product_buy_now || '立即购买') }}</button>
+        </div>
+      </footer>
+    </div>
+  </component>
+</div>

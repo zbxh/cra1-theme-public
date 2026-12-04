@@ -20,6 +20,7 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $themes . '/componen
   // 优先使用 CRA1 自有的业务适配组件；其余只读系统组件仍由相对链接复用。
   window.__CRA1_SHARED_BASE__ = "/{$template_catalog}/template/{$__shared}/";
 </script>
+{php}if (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) !== '/cart/goods_embed.htm') {{/php}
 <script src="/{$template_catalog}/template/{$__shared}/components/preSalesService/preSalesService.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/components/preSalesService/preSalesService.js')}"></script>
 <script src="/{$template_catalog}/template/{$__themeComps}/components/coinActive/coinActive.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__themeComps . '/components/coinActive/coinActive.js')}"></script>
 <script src="/{$template_catalog}/template/{$__themeComps}/components/clientLevelDialog/clientLevelDialog.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__themeComps . '/components/clientLevelDialog/clientLevelDialog.js')}"></script>
@@ -31,6 +32,7 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $themes . '/componen
      见 js/module-deps.js 顶部说明。 -->
 <!-- 工单提交助手（主题层增强，仅 addTicket 页生效；依赖快照由 asideMenu 加载） -->
 <script src="{:cra1_theme_asset_url('member', 'js/ticket-assist.js', '/clientarea/template/pc/cra1/releases/20261017-member-auth-v2/js/ticket-assist.js')}"></script>
+{php}}{/php}
 {php}if (\CRA1\Theme\Compatibility\NativeComponents::forPath((string)($_SERVER['REQUEST_URI']??''))) {{/php}
 <script src="{:cra1_theme_asset_url('native', 'js/native-page.js', '/clientarea/template/pc/cra1/js/native-page.js')}"></script>
 {php}}{/php}

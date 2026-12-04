@@ -93,8 +93,9 @@ function WebsiteSources({ data, navigate, id }) {
   </div>
 }
 
-export default function EffectiveSources({ domain, id, dirty, revision, navigate, onEditMenu, onEditProduct }) {
+export default function EffectiveSources({ domain, id, dirty, revision, navigate, onEditMenu, onEditProduct, reveal }) {
   const [open,setOpen] = useState(false)
+  useEffect(()=>{if(reveal)setOpen(true)},[reveal])
   const [request,setRequest] = useState(0)
   const [result,setResult] = useState(null)
   const [error,setError] = useState('')
@@ -113,7 +114,7 @@ export default function EffectiveSources({ domain, id, dirty, revision, navigate
     return ()=>controller.abort()
   },[domain,id,open,request,revision])
   const theme = result?.theme
-  return <details className="advanced-details rounded-lg border border-line bg-surface px-4 py-3" onToggle={event=>setOpen(event.currentTarget.open)}>
+  return <details open={open} className="advanced-details rounded-lg border border-line bg-surface px-4 py-3" onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary><span className="inline-flex items-center gap-2"><ListTree className="size-4" aria-hidden="true"/>页面生效来源</span></summary>
     {open && <div className="space-y-3 pt-3">
       {dirty && <Alert tone="info">当前有未保存修改。这里核对前台读取的内容。</Alert>}

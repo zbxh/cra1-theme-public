@@ -10,8 +10,70 @@
   }
   function canonical(value) {
     if(Array.isArray(value))return value.map(canonical);
-    if(value&&typeof value==='object'){var next={};Object.keys(value).sort().forEach(function(k){next[k]=canonical(value[k]);});return next;}
+    if(value&&typeof value==='object'){var next=Object.create(null);Object.keys(value).sort().forEach(function(k){next[k]=canonical(value[k]);});return next;}
     return value;
+  }
+  // V10 sends numeric amounts or decimal strings. A missing amount is never a free quote.
+  function quoteAmount(value) {
+    if (typeof value === 'string') {
+      value = value.trim();
+      if (!/^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return null;
+    } else if (typeof value !== 'number') {
+      return null;
+    }
+    const amount = Number(value);
+    return Number.isFinite(amount) && amount >= 0 ? amount : null;
+  }
+
+  function usageRates(info, common, labels) {
+    if (info.host_billing_cycle !== 'on_demand') return [];
+    const currency = amount => (common.currency_prefix || '') + amount + (common.currency_suffix || '');
+    const rate = (amount, digits, label) => ({
+      label,
+      display: amount === null ? '价格待确认' : currency(amount.toFixed(digits)),
+    });
+    const rates = [
+      rate(quoteAmount(info.base_price), 2, labels.demand_text1 || '配置费'),
+      rate(quoteAmount(info.base_renew_price), 4, '/' + (labels.demand_text2 || '小时')),
+    ];
+    const flow = quoteAmount(info.base_on_demand_flow_price);
+    if (flow !== null && flow > 0) rates.push(rate(flow, 4, '/GB'));
+    return rates;
+  }
+
+  function isEmptyOrder(response) {
+    const order = response?.data?.order;
+    return Number(response?.status) === 200 && order !== null && typeof order === 'object' &&
+      !Array.isArray(order) && Object.keys(order).length === 0;
+  }
+
+  function loadCartQuotes(rows, quoteRow, isCurrent) {
+    let nextIndex = 0;
+    async function loadNext() {
+      while (nextIndex < rows.length && isCurrent()) {
+        const row = rows[nextIndex++];
+        await quoteRow(row);
+      }
+    }
+    const workers = Math.min(6, rows.length);
+    return Promise.all(Array.from({length: workers}, loadNext));
+  }
+
+  // Store a digest only. Module options and custom fields can contain private values.
+  function cartSelection(rows, positions, intent) {
+    const owner = account();
+    if (!owner || !intent || !Array.isArray(rows) || !Array.isArray(positions) || !positions.length) return null;
+    const selected = [], seen = new Set();
+    for (const position of positions) {
+      if (!Number.isSafeInteger(position) || position < 0 || seen.has(position)) return null;
+      const row = rows[position];
+      if (!row || !/^[1-9]\d*$/.test(String(row.product_id)) || !/^[1-9]\d*$/.test(String(row.qty))) return null;
+      const id = Number(row.product_id), qty = Number(row.qty);
+      if (!Number.isSafeInteger(id) || !Number.isSafeInteger(qty)) return null;
+      seen.add(position);
+      selected.push([position, id, qty, row.config_options ?? {}, row.customfield ?? {}, row.self_defined_field ?? {}]);
+    }
+    return shared.CheckoutHash(JSON.stringify(canonical([owner, intent, selected])));
   }
   function uncertain() { var e=new Error('暂时无法确认下单结果，请先到财务中心查看是否已生成订单，避免重复下单。');e.code='CHECKOUT_UNCERTAIN';e.uncertain=true;return e; }
   function read(key) { var raw=root.localStorage.getItem(key);if(!raw)return null;var r=JSON.parse(raw);if(!r||!['pending','unknown','created'].includes(r.state)||!r.attempt)throw uncertain();return r; }
@@ -77,6 +139,16 @@
       // Web Locks serializes tabs. Storage-only browsers also verify ownership
       // after yielding before any business request leaves the browser.
       if(!root.navigator?.locks){await new Promise(function(r){root.setTimeout(r,60);});if(read(key)?.attempt!==attempt)throw uncertain();}
+      if (options.beforeSend) {
+        try {
+          await options.beforeSend();
+          if (token !== shared.Request.getToken() || read(key)?.attempt !== attempt) throw uncertain();
+        } catch (error) {
+          // The order request has not been sent. A failed cart read can be retried.
+          forget(receipt);
+          throw error;
+        }
+      }
       try{
         if(token!==shared.Request.getToken())throw uncertain();
         var response=await send(),body=response?.data,id=body?.data?.order_id;
@@ -91,5 +163,18 @@
     if(root.navigator?.locks)return root.navigator.locks.request(lock,run);
     return run();
   }
-  shared.Checkout={submit:submit};
+  let domainScript;
+  function domainCart() {
+    if (shared.DomainCart) return Promise.resolve(shared.DomainCart);
+    if (!domainScript) domainScript = new Promise((resolve,reject) => {
+      const script = root.document.createElement('script');
+      script.src = (root.__CRA1_PAYMENT_BASE__ || '/clientarea/template/pc/cra1').replace(/\/$/, '') + '/js/domain-cart.js';
+      const fail = () => { domainScript=null; script.remove(); reject(new Error('域名购物车暂时无法打开，请重试。')); };
+      script.onload = () => shared.DomainCart ? resolve(shared.DomainCart) : fail();
+      script.onerror = fail;
+      root.document.head.appendChild(script);
+    });
+    return domainScript;
+  }
+  shared.Checkout={isEmptyOrder:isEmptyOrder,domainCart:domainCart,owner:account,definite:definite,submit:submit,cartSelection:cartSelection,quoteAmount:quoteAmount,usageRates:usageRates,loadCartQuotes:loadCartQuotes};
 })(window);

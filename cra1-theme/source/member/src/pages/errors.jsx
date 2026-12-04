@@ -63,7 +63,7 @@ export function NetworkErrorPage() {
       icon={WifiOff}
       code="ERR"
       title="网络连接异常"
-      description="页面错误，请刷新重试"
+      description="暂时无法连接。请检查网络，恢复连接后返回控制台。"
       secondary={<Button variant="outline" onClick={() => { window.location.href = '/home.htm' }}>返回控制台</Button>}
     />
   )

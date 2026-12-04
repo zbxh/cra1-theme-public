@@ -31,14 +31,23 @@ const hash=createRequire(new URL('package.json',member))('esbuild').buildSync({e
 const modules = ['errors.js', 'request.js', 'runtime.js', 'i18n.js', 'payments.js', 'checkout.js', 'security.js', 'ui.js', 'notification-session.js', 'content.js', 'cart-description.js', 'announcements.js', 'notification-center.js', 'avatar.js', 'search-match.js', 'member-search-pages.js', 'header-search.js', 'header-actions.js', 'ambient.js', 'business-icons.js', 'icon-style.js', 'motion.js', 'ui-effects.js']
 fs.writeFileSync(path.join(output, 'cra1-shared.js'), banner + modules.map(file=>file==='i18n.js'?read(file).replace('__CRA1_TRANSLATIONS__',read('translations.json')):file==='checkout.js'?hash+'\n'+read(file):read(file)).join('\n') + '\n' + read('context.js') + '\n' + read('session.js') + '\n' + read('styles.js').replace('__CRA1_LEGACY_CLASSES__',JSON.stringify(JSON.parse(read('aliases.json')))))
 fs.writeFileSync(path.join(output, 'announcements-preview.js'), banner + read('ui.js') + '\n' + read('content.js') + '\n' + read('announcements.js'))
+// A CRA1 domain selection can return to the official registration form under a different member theme.
+fs.writeFileSync(path.join(output, 'domain-native-checkout.js'), banner +
+  ['errors.js','request.js','runtime.js'].map(read).join('\n') + '\n' + hash + '\n' + read('checkout.js'))
+// The native cart body can be rendered under a different member theme.
+fs.writeFileSync(path.join(output, 'cart-description.js'), banner + read('content.js') + '\n' + read('cart-description.js'))
+fs.writeFileSync(path.join(output, 'cart-description.css'), banner + read('content.css'))
 // Native fallback templates keep their business UI and need only this small guard.
 fs.writeFileSync(path.join(output, 'member-session.js'), banner + read('errors.js') + '\n' + read('request.js') + '\n' + read('context.js') + '\n' + read('session.js'))
 // Standalone third-party carts and panels keep installed V10 business scripts, Axios,
 // jQuery, rem scaling and component loading. Only navigation uses this bundle.
-const navigationModules = ['errors.js', 'request.js', 'context.js', 'runtime.js', 'ui.js', 'notification-session.js', 'content.js', 'cart-description.js', 'native-cart-categories.js', 'announcements.js', 'avatar.js', 'search-match.js', 'member-search-pages.js', 'header-search.js', 'header-actions.js', 'icon-style.js', 'ui-effects.js', 'native-cart-context.js']
+const navigationModules = ['errors.js', 'request.js', 'context.js', 'runtime.js', 'ui.js', 'notification-session.js', 'content.js', 'cart-description.js', 'announcements.js', 'avatar.js', 'search-match.js', 'member-search-pages.js', 'header-search.js', 'header-actions.js', 'icon-style.js', 'ui-effects.js', 'native-cart-context.js']
 fs.writeFileSync(path.join(output, 'native-cart-navigation.js'), banner + navigationModules.map(read).join('\n'))
-for (const asset of ['native-cart-feedback.js', 'native-cart-feedback.css']) {
-  fs.writeFileSync(path.join(output, asset), banner + read(asset))
+for (const asset of ['cart-edit-guard.js', 'product-switcher.js', 'product-switcher.css', 'admin-order-frame.js', 'native-cart-feedback.js', 'native-cart-feedback.css', 'native-module-style.css',
+  'native-module-view.js', 'native-cart-mobile.css', 'native-resetAuth.css']) {
+  const supplements = {'product-switcher.css':['cart-menu-label.css'],'native-module-style.css':['cart-config-choices.css','cart-choice-state.css']}[asset] || []
+  const prefix = {'native-cart-feedback.js':'cart-initial-read.js','native-module-view.js':'cart-quote-fit.js','native-module-style.css':'cart-quote-fit.css'}[asset]
+  fs.writeFileSync(path.join(output, asset), banner + (prefix ? read(prefix) + '\n' : '') + read(asset) + supplements.map(name => '\n' + read(name)).join(''))
 }
 // Derive the shell from the same maintained navigation styles, never the
 // member/module layout overrides. Filter each selector, including mixed rules.
@@ -77,7 +86,7 @@ const navigationRoots = ':where(.cra1-header,.cra1-aside,.cra1-notices-host,.cra
 fs.writeFileSync(path.join(output, 'native-cart-navigation.css'), banner + read('tokens.css') + '\n' + navigationShell.toString() + '\n'
   + navigationCss(read('components.css'), navigationRoots) + '\n'
   + ['content.css', 'announcements.css', 'header-search.css', 'user-panel.css', 'header-support.css', 'header-actions.css'].map(file => navigationCss(read(file))).join('\n') + '\n'
-  + read('cart-categories.css') + '\n' + read('native-cart.css') + '\n' + read('ui-effects.css'))
+  + read('native-cart.css') + '\n' + read('ui-effects.css'))
 const componentCss = read('components.css')
 // The independent admin login needs the palette without front-end components.
 fs.writeFileSync(path.join(output, 'tokens.css'), banner + read('tokens.css'))

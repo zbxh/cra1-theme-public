@@ -116,6 +116,11 @@ final class Updater
             $check=$this->preflight($archive);
             if(!hash_equals($check['sha256'],$expectedDigest))throw new \RuntimeException('候选包与已确认预检不一致');
             if(!$check['can_apply'])throw new \RuntimeException(implode('；',array_slice($check['blockers'],0,5)));
+            $active=Files::json($this->dir.'/current.json',true);
+            if(!empty($active['history']) && is_file($this->dir.'/history/'.basename($active['history']).'/cart-cleanup.json')){
+                $cleanup=CartAssetCleanup::finish($this->root,$active['history']);
+                if(($cleanup['state']??null)!=='complete')throw new \RuntimeException('上一次更新的购物车清理尚未完成：'.($cleanup['reason']??'请查看备份与回退。'));
+            }
             $id=$check['manifest']['release'];$backup=$this->dir.'/history/'.$id.'-'.bin2hex(random_bytes(5));
             $stage=$this->dir.'/staging/'.bin2hex(random_bytes(16));$prepared=false;$phase='解包并校验文件';
             try{
@@ -175,6 +180,8 @@ final class Updater
                 // Candidate migration runs only in the write transaction, after its files
                 // passed verification. Read-only preflight never initializes user data.
                 $phase='迁移通知数据';self::migrateAnnouncements($this->root,$check['manifest']);
+                $phase='备份旧购物车文件';
+                $hasCartCleanup=CartAssetCleanup::prepare($this->root,$check['manifest'],basename($backup));
                 $phase='刷新页面缓存';ThemeCache::refresh($this->root,$check['manifest'],$this->entry);
                 $current=['release'=>$id,'manifest'=>$check['manifest'],'security_epoch'=>$check['manifest']['security_epoch']??1,'archive_sha256'=>$expectedDigest,'installed_at'=>time(),'history'=>basename($backup),'previous_release'=>$previous['release']??null];
                 if(isset($check['manifest']['backend_root']))$current['backend_root']=$check['manifest']['backend_root'];
@@ -183,7 +190,12 @@ final class Updater
                 $journal['state']='complete';Files::putJson($backup.'/journal.json',$journal,0600);
                 if(!unlink($this->dir.'/pending.json'))throw new \RuntimeException('无法清理更新恢复记录，请检查运行目录权限');
                 $prepared=false;
-                return ['release'=>$id,'history'=>basename($backup),'files'=>count($journal['files']),'preserved'=>['主配置','账号','密钥','媒体','页面覆盖','草稿'],'rollback_available'=>true];
+                $summary=null;
+                if($hasCartCleanup){
+                    try{$summary=CartAssetCleanup::finish($this->root,basename($backup));}
+                    catch(\Throwable $error){$this->reportFailure($error,'清理旧购物车文件');$summary=['state'=>'pending','reason'=>\CRA1\Theme\Diagnostics::reason($error,$this->root)];}
+                }
+                return ['release'=>$id,'history'=>basename($backup),'files'=>count($journal['files']),'preserved'=>['主配置','账号','密钥','媒体','页面覆盖','草稿'],'rollback_available'=>true,'cart_cleanup'=>$summary];
             }catch(\Throwable $e){
                 $reference=$this->reportFailure($e,$phase);
                 $reason=\CRA1\Theme\Diagnostics::reason($e,$this->root);
@@ -236,6 +248,7 @@ final class Updater
     private function restore(array $journal,bool $protectChanges,bool $retainSecurity): void
     {
         $this->validateJournal($journal,$protectChanges,$retainSecurity);
+        CartAssetCleanup::restore($this->root,$journal['backup']);
         foreach(array_reverse($journal['files'],true) as $path=>$row){
             if($row['before']===$row['after'])continue;
             if($retainSecurity&&(self::retainedOnRollback($path)||$path==='runtime/cra1_theme/native-reference-copies.json'))continue;
@@ -303,7 +316,21 @@ final class Updater
     {
         $out=[];
         foreach(glob($this->dir.'/history/*/journal.json')?:[] as $file){$j=Files::json($file);$row=['id'=>basename(dirname($file)),'release'=>$j['release'],'created_at'=>$j['created_at'],'state'=>$j['state']];if(isset($j['version']))$row['version']=$j['version'];if(isset($j['release_channel']))$row['release_channel']=$j['release_channel'];$out[]=$row;}
-        return ['current'=>CustomerData::current(Files::json($this->dir.'/current.json',true)),'history'=>$out,'interrupted'=>is_file($this->dir.'/pending.json')];
+        $current=CustomerData::current(Files::json($this->dir.'/current.json',true));
+        $summary=null;
+        if(!empty($current['history']))$summary=CartAssetCleanup::summary($this->dir.'/history/'.basename($current['history']));
+        return ['current'=>$current,'history'=>$out,'interrupted'=>is_file($this->dir.'/pending.json'),'cart_cleanup'=>$summary];
+    }
+    public function retryCartCleanup(string $history): array
+    {
+        return Files::locked($this->dir.'/update.lock',function()use($history){
+            $current=Files::json($this->dir.'/current.json',true);
+            if(($current['history']??'')!==$history || is_file($this->dir.'/pending.json'))throw new \RuntimeException('主题更新状态已变化，请刷新备份记录。');
+            $result=CartAssetCleanup::finish($this->root,$history);
+            if(!$result)throw new \RuntimeException('当前更新没有待清理的购物车文件。');
+            if($result['state']!=='complete')throw new \RuntimeException($result['reason']);
+            return $result;
+        });
     }
     private function checkWriteParent(string $target,array &$permissions): void
     {

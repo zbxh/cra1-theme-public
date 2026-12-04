@@ -27,4 +27,22 @@ foreach([
 $config=cra1_theme_config();
 if(($config['cap1_title']??'')!=='未保存的预览文案')throw new RuntimeException('The preview uses the unsaved configuration, not site storage');
 $checks++;
+$legacyNews='按分类浏览新闻资讯，分类内容以接口返回数据为准。';
+foreach([$legacyNews=>'选择感兴趣的分类，查看相关新闻。','自定义简介'=>'自定义简介',''=>''] as $original=>$expected) {
+    $saved=['page_hero_rows_text'=>'news-classify|新闻|'.$original,'_page_explicit_fields'=>['page_hero_rows_text']];
+    if (cra1_page_hero_resolve('news-classify',$saved)['page_hero_desc']!==$expected) throw new RuntimeException('Saved news descriptions preserve customer copy and empty values');
+    $checks++;
+}
+$key='copy_core_form_text';
+$legacy="txt3|请选择建议类型\ntxt4|暂无可用反馈类型\ntxt5|已收到\ntxt6|简称\ntxt9|选填联系方式";
+$saved=[$key=>$legacy,'_page_explicit_fields'=>[$key]];
+$map=cra1_copy_effective_map('feedback','core_form',$saved);
+foreach(['txt1'=>'请选择建议类型','txt2'=>'当前暂不支持在线反馈。如需帮助，请联系客服。','txt3'=>'已收到','txt4'=>'简称','contact_label'=>'选填联系方式'] as $field=>$expected) {
+    if ($map[$field]!==$expected) throw new RuntimeException('Legacy feedback fields render in their original positions');
+    $checks++;
+}
+$saved[$key]="txt2|请提交服务工单\ntxt4|";
+$map=cra1_copy_effective_map('feedback','core_form',$saved);
+if($map['txt2']!=='请提交服务工单' || $map['txt4']!=='')throw new RuntimeException('Custom feedback actions and blank prompts are preserved');
+$checks++;
 echo json_encode(['status'=>'passed','checks'=>$checks,'production_writes'=>0]).PHP_EOL;

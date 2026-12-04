@@ -94,6 +94,8 @@ final class MemberNavigationOptions
     private static function language(string $file): array
     {
         if (!is_readable($file)) return [];
+        // Encoded translation stubs terminate the request when their loader is absent.
+        if (!extension_loaded('ionCube Loader') && stripos((string)file_get_contents($file, false, null, 0, 256), 'ionCube Loader') !== false) return [];
         try {
             $language = require $file;
             return is_array($language) ? $language : [];

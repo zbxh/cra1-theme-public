@@ -35,7 +35,39 @@
       return u.origin===root.location.origin?u.pathname+u.search+u.hash:u.href;
     }
   };
+  // The Vue shell, React pages and native cart share this public configuration.
+  function memberSnapshot(remember) {
+    if (root.__CRA1_MEMBER_SNAPSHOT__) return Promise.resolve(root.__CRA1_MEMBER_SNAPSHOT__);
+    if (root.__CRA1_MEMBER_SNAPSHOT_PROMISE__) return root.__CRA1_MEMBER_SNAPSHOT_PROMISE__;
+    async function read(retry) {
+      var controller = new AbortController(), timer = root.setTimeout(function () { controller.abort(); }, 5000);
+      try {
+        var response = await root.fetch('/cra1-shared/snapshot.php?domain=member', { credentials: 'omit', cache: 'no-store', signal: controller.signal });
+        var payload = response.ok ? await response.json() : null;
+        if (payload && payload.status === 200 && payload.data) return payload.data;
+        var status = Number(payload ? payload.status : response.status);
+        if (!(status >= 500 || status === 429)) return null;
+      } catch (error) {
+        // A disconnected or timed-out read can recover on the next attempt.
+      } finally {
+        root.clearTimeout(timer);
+      }
+      return retry ? read(false) : null;
+    }
+    var pending = read(true).then(function (snapshot) {
+      if (snapshot && remember !== false) {
+        root.__CRA1_MEMBER_SNAPSHOT__ = snapshot;
+        root.dispatchEvent(new CustomEvent('cra1:member-content', { detail: snapshot }));
+      }
+      return snapshot;
+    }).finally(function () {
+      if (root.__CRA1_MEMBER_SNAPSHOT_PROMISE__ === pending) delete root.__CRA1_MEMBER_SNAPSHOT_PROMISE__;
+    });
+    root.__CRA1_MEMBER_SNAPSHOT_PROMISE__ = pending;
+    return pending;
+  }
   shared.Runtime = {
+    memberSnapshot: memberSnapshot,
     context: function () { return root.__CRA1_RUNTIME__ || context; },
     common: function () { return filterCommon(this.context().common || {}); },
     money: function (value, digits) {
@@ -51,7 +83,8 @@
   // Native module pages own /common and its cache, including third-party fields.
   // Navigation can use the theme projection without changing that contract.
   var element = root.document.documentElement;
-  if (!element.hasAttribute('data-cra1-native-cart') && !element.hasAttribute('data-cra1-native-panel')) {
+  if (!element.hasAttribute('data-cra1-native-cart') && !element.hasAttribute('data-cra1-native-panel') &&
+      !root.document.currentScript?.hasAttribute('data-cra1-domain-registration')) {
   try {
     var old = JSON.parse(root.localStorage.getItem('common_set_before') || '{}');
     root.localStorage.setItem('common_set_before', JSON.stringify(context.common ? filterCommon(context.common) : filterCommon(old)));

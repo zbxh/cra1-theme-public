@@ -23,6 +23,10 @@ function fixture(query='') {
     domainSearch:async params=>{calls.push({api:'search',...params});return response([{name:params.domain+params.suffix,avail:1}])},
     domainPrice:async params=>{calls.push({api:'price',...params});return response([{buyyear:1,buyprice:'20.00'}])},
     domainBatch:async params=>{calls.push({api:'batch',...params});return response({avail:[],unavail:[],fail:[]})}};
+  window.CRA1Shared={Request:{request:async (_url,{params})=>(await env.domainPrice(params)).data}};
+  for (const path of ['public/cra1-shared/src/checkout.js','public/clientarea/template/pc/cra1/js/domain-cart.js']) {
+    vm.runInNewContext(fs.readFileSync(new URL('../../'+path,import.meta.url),'utf8'),env);
+  }
   vm.runInNewContext(source,env);
   page.select_first_obj.id=1;page.select_second_obj={id:2,type:'domain'};
   page.domainInput=new URLSearchParams(query).get('domain')||'';page.host_id=7;
@@ -136,8 +140,8 @@ test('a new initialisation supersedes an older read without duplicate auto queri
 });
 test('price failures do not leave spinners, pretend free prices, or leak service errors',async()=>{
   const f=fixture('?domain=fixture&suffix=.cn');f.env.domainPrice=async()=>{throw Error('private')};
-  await f.page.getSuffix();await settle();assert.equal(f.page.domainList[0].showPrice,'—');assert.equal(f.page.domainList[0].priceLoading,false);
-  assert.match(f.warnings.join(''),/重新查询/);assert.doesNotMatch(f.warnings.join(''),/private/);
+  await f.page.getSuffix();await settle();assert.equal(f.page.domainList[0].showPrice,'价格待确认');assert.equal(f.page.domainList[0].priceLoading,false);
+  assert.match(f.warnings.join(''),/重试报价/);assert.doesNotMatch(f.warnings.join(''),/private/);
 });
 test('batch uses the unchanged native read contract, settles failure, and ignores previous category data',async()=>{
   const f=fixture();await f.page.getSuffix();f.page.textarea2='fixture.cn\nfixture.com';
@@ -148,4 +152,40 @@ test('batch uses the unchanged native read contract, settles failure, and ignore
   f.page.resetDomainState(true);f.page.select_second_obj={id:9,type:'normal'};
   resolve(response({avail:[{name:'late.cn'}],unavail:[],fail:[]}));await pending;
   assert.equal(f.page.availList.length,0);assert.equal(f.page.batchLoading,false);
+});
+
+test('overlapping searches keep every wanted quote and skip abandoned queued names', async () => {
+  const f=fixture(), requests=[], waiting=[];
+  let oldView=true, active=0, peak=0;
+  f.env.domainPrice=async ({name})=>{
+    requests.push(name);
+    active++;
+    peak=Math.max(peak,active);
+    await new Promise(resolve=>waiting.push(resolve));
+    active--;
+    return response([{buyyear:1,buyprice:'0.00'}]);
+  };
+  const quote=f.env.window.CRA1Shared.DomainCart.quotes(7);
+  const old=['a','b','c','d','abandoned','e','f'].map(name=>quote(name,()=>oldView));
+  oldView=false;
+  const latest=['b','e','f','g','g'].map(name=>quote(name,()=>true));
+  assert.deepEqual(requests,['a','b','c','d']);
+  while(waiting.length){waiting.splice(0).forEach(resolve=>resolve());await settle();}
+  const results=await Promise.all(latest);
+  await Promise.all(old);
+  assert.equal(peak,4);
+  assert.deepEqual(requests,['a','b','c','d','e','f','g']);
+  assert.ok(results.every(rows=>rows[0].buyprice==='0.00'));
+  await quote('g',()=>true);
+  assert.equal(requests.length,7);
+});
+
+test('both domain year selectors send one registration and preserve module fields', () => {
+  const api=fixture().env.window.CRA1Shared.DomainCart;
+  const row={positions:4,product_id:12,qty:2,config_options:{domain:'sample.example',year:1,registry_choice:'x'},
+    customfield:{is_domain:1,tag:'y'},self_defined_field:{extra:'z'}};
+  const body=api.yearChange(row,2);
+  assert.deepEqual(JSON.parse(JSON.stringify(body)),{position:4,product_id:12,qty:1,
+    config_options:{domain:'sample.example',year:2,registry_choice:'x'},customfield:row.customfield,self_defined_field:row.self_defined_field});
+  assert.equal(row.qty,2);
 });

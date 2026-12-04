@@ -29,7 +29,7 @@ import { normalizeFlowPackets, defaultFlowPacketType, flowPacketDisabled, flowPa
 import { reinstallImages } from '../../lib/product-operations'
 import { randomPassword } from './password'
 import { useDialogRead } from './use-dialog-read'
-import { createDiskOrderGuard, definiteOrderRejection, diskOrderScope, validQuoteAmount } from './order-guard'
+import { createDiskOrderGuard, definiteOrderRejection, diskOrderScope, imageOrderGuard, validQuoteAmount } from './order-guard'
 import { releaseLocalValue, releaseTimestamp, releaseTimeText } from './auto-release-time'
 
 /**
@@ -51,9 +51,9 @@ function FieldError({ msg }) {
   return <p className="mt-1 text-xs text-danger" role="alert">{msg}</p>
 }
 
-function DialogReadError({ onRetry }) {
+function DialogReadError({ children, onRetry }) {
   return <Alert tone="error">
-    页面错误，请刷新重试
+    {children}<Button type="button" variant="outline" size="sm" className="ml-2" onClick={onRetry}>重新加载</Button>
   </Alert>
 }
 
@@ -516,54 +516,56 @@ function RescueDialog({ api, close, mode, refreshStatus }) {
 /* ---------------- 手动续费（自动续费由面板内的状态开关负责） ---------------- */
 function RenewDialog({ api, close, onOpenPay, onOpDone, renewData }) {
   const toast = useToast()
-  const [cycles, setCycles] = useState(null)
   const [sel, setSel] = useState('')
   const [promo, setPromo] = useState('')
   const [busy, setBusy] = useState(false)
-
-  const [forbidden, setForbidden] = useState(false)
-
-  useEffect(() => {
-    const request = renewData ? Promise.resolve({ data: renewData }) : api.renewPage()
-    request.then((r) => {
-      /* C1：renew_forbidden=1 禁止续费（原版 renewDialog.js:205/364 弹窗内拦截） */
-      setForbidden(Number(r.data?.renew_forbidden || 0) === 1)
-      const list = r.data?.host || []
-      setCycles(list)
-      const cur = list.find((c) => c.max_renew) || list[0]
-      if (cur) setSel(cur.billing_cycle)
-    }).catch((e) => toast(e.message, 'error'))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const [attempt, setAttempt] = useState(0)
+  const [uncertain, setUncertain] = useState(false)
+  const sending = useRef(false)
+  const quote = useDialogRead(async () => {
+    const data = renewData && attempt === 0 ? renewData : (await api.renewPage()).data
+    if (Number(data?.renew_forbidden) === 1) return { forbidden: true, cycles: [] }
+    if (!Array.isArray(data?.host)) throw Error('续费周期暂时无法加载')
+    const cycles = data.host.filter(row => row && (typeof row.billing_cycle === 'string' || Number.isFinite(row.billing_cycle))
+      && String(row.billing_cycle).trim() && validQuoteAmount(row.price))
+    if (!cycles.length && data.host.length) throw Error('续费价格暂时无法加载')
+    return { cycles, partial: cycles.length !== data.host.length }
+  }, [api, renewData, attempt])
+  const cycles = quote.data?.cycles || []
+  const selected = cycles.find(row => row.billing_cycle === sel)
+    || cycles.find(row => Number(row.max_renew) === 1) || cycles[0]
+  const retry = () => setAttempt(value => value + 1)
 
   const submit = async () => {
-    if (forbidden) {
-      toast('该实例当前不允许续费，请联系客服了解详情', 'warning')
-      return
-    }
+    if (!selected || quote.data?.forbidden || sending.current || uncertain) return
+    sending.current = true
     setBusy(true)
     try {
-      const body = { billing_cycle: sel }
+      const body = { billing_cycle: selected.billing_cycle }
       if (promo) body.customfield = { promo_code: [promo] }
       const r = await api.renew(body)
       const orderId = r.data?.id || r.data?.order_id
-      if (orderId && !isPaymentPaid(r)) {
+      if (isPaymentPaid(r)) {
+        onOpDone?.()
+        toast('续费成功', 'success')
+        close()
+      } else if (/^[1-9]\d*$/.test(String(orderId)) && Number.isSafeInteger(Number(orderId))) {
         close()
         onOpenPay?.(orderId)
       } else {
-        onOpDone?.()
-        toast('续费操作已提交', 'success')
-        close()
+        setUncertain(true)
       }
     } catch (e) {
-      toast(e.message, e.needOpPass ? 'warning' : 'error')
+      if (definiteOrderRejection(e) || e.needOpPass) toast(e.message, e.needOpPass ? 'warning' : 'error')
+      else setUncertain(true)
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
 
   return (
-    <Dialog open onOpenChange={(v) => !v && close()}>
+    <Dialog open onOpenChange={(v) => !v && !sending.current && close()}>
       <DialogContent className="w-[min(92vw,420px)]">
         <DialogHeader>
           <DialogTitle>续费实例</DialogTitle>
@@ -571,27 +573,28 @@ function RenewDialog({ api, close, onOpenPay, onOpDone, renewData }) {
             选择续费周期，提交后生成续费订单。
           </DialogDescription>
         </DialogHeader>
-        {forbidden ? (
-          <Alert tone="warning" className="text-xs">该实例当前不允许续费，请联系客服了解详情。</Alert>
-        ) : null}
-
-        {cycles === null ? (
+        {quote.data?.forbidden ? (
+          <Alert tone="warning">该实例当前不支持续费。如需帮助，请联系客服。</Alert>
+        ) : quote.error ? (
+          <Alert tone="error">暂时无法显示续费周期和价格。<Button variant="outline" size="sm" onClick={retry}>重新加载周期</Button></Alert>
+        ) : quote.loading ? (
           <Skeleton className="h-24 w-full" />
         ) : cycles.length === 0 ? (
           <EmptyState title="该实例暂不可续费" />
         ) : (
           <div className="space-y-3">
+            {quote.data?.partial && <Alert tone="warning">部分周期的价格暂时无法显示。<Button variant="outline" size="sm" onClick={retry} disabled={busy || uncertain}>重新加载周期</Button></Alert>}
             <div className="space-y-1.5">
               {cycles.map((c) => (
                 <ChoiceButton
                   key={c.billing_cycle}
                   type="button"
                   onClick={() => setSel(c.billing_cycle)}
-                  selected={sel === c.billing_cycle} className="flex w-full items-center justify-between"
+                  selected={selected?.billing_cycle === c.billing_cycle} disabled={busy || uncertain} className="flex w-full items-center justify-between"
                 >
                   <span className="text-ink">
                     {c.name_show || c.billing_cycle}
-                    {c.max_renew ? <Badge tone="default" className="ml-2">当前</Badge> : null}
+                    {Number(c.max_renew) === 1 ? <Badge tone="default" className="ml-2">当前</Badge> : null}
                   </span>
                   <span className="tabular-nums text-ink">{formatMoney(c.price)}</span>
                 </ChoiceButton>
@@ -610,9 +613,11 @@ function RenewDialog({ api, close, onOpenPay, onOpDone, renewData }) {
           </div>
         )}
 
+        {uncertain && <Alert tone="warning">暂时无法确认续费结果。请先核对订单或联系客服，再决定是否重新续费。</Alert>}
         <DialogFooter>
-          <Button variant="outline" onClick={close}>取消</Button>
-          <Button onClick={submit} disabled={busy || forbidden || !sel || !cycles?.length}>
+          <Button variant="outline" onClick={close} disabled={busy}>取消</Button>
+          {uncertain && <Button permission="Order::list" onClick={() => window.location.assign('/finance.htm?tab=orders')}>查看订单</Button>}
+          <Button onClick={submit} disabled={busy || uncertain || !selected || quote.data?.forbidden}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
             提交续费
           </Button>
@@ -631,13 +636,24 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
   const [imageType, setImageType] = useState('public') // public | market
   const [images, setImages] = useState(null)
   const [imageError, setImageError] = useState('')
+  const [imageAttempt, setImageAttempt] = useState(0)
   const [imageId, setImageId] = useState(cloud?.image?.id || 0)
   const [imageQuote, setImageQuote] = useState(null)
   const [quoteAttempt, setQuoteAttempt] = useState(0)
   const [imageBuying, setImageBuying] = useState(false)
   const [imagePayment, setImagePayment] = useState(null)
   const preset=useReinstallPreset({hostId:host.id,imageId,enabled:module==='mf_cloud' && !!window.__CRA1_RUNTIME__?.app_presets})
-  const imageOrders = useRef(new Map())
+  const localImageOrders = useRef(new Map())
+  const token = window.CRA1Shared?.Request?.getToken?.() || ''
+  const guard = useMemo(() => imageOrderGuard(token, module, host.id, imageId, localImageOrders.current), [token, module, host.id, imageId])
+  const [, refreshReceipt] = useState(0)
+  useEffect(() => {
+    const sync = event => { if (event.detail === guard?.key) refreshReceipt(n => n + 1) }
+    window.addEventListener('cra1:image-order-updated', sync)
+    return () => window.removeEventListener('cra1:image-order-updated', sync)
+  }, [guard])
+  let imageReceipt
+  try { imageReceipt = guard?.read() } catch { imageReceipt = {state:'unknown'} }
   const imageRequest = useRef(0)
   /* 当前选中镜像（含初始镜像），用于判定 Windows 与端口默认值 */
   const selectedImage = useMemo(
@@ -691,9 +707,9 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
       .then((r) => {
         if (!controller.signal.aborted) setImages(reinstallImages(r.data?.list))
       })
-      .catch(err => { if (!controller.signal.aborted) { setImages([]); setImageError(err.message || '镜像读取失败，请重试') } })
+      .catch(() => { if (!controller.signal.aborted) setImageError('暂时无法读取可选镜像。') })
     return () => controller.abort()
-  }, [imageType, host.product_id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [api, imageType, host.product_id, imageAttempt])
 
   useEffect(() => {
     const controller = new AbortController(), request = ++imageRequest.current
@@ -703,40 +719,34 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
       reader.imageCheck({ image_id: imageId, check_limit_rule: 1 }).then(response => {
         if (controller.signal.aborted || request !== imageRequest.current) return
         const raw = response.data?.price, price = Number(raw)
-        if (raw === undefined || raw === null || raw === '' || !Number.isFinite(price) || price < 0) throw new Error('镜像费用信息不完整')
+        if (!validQuoteAmount(raw)) throw new Error('镜像费用暂时无法确认，请重新查询')
+        if (price === 0) guard?.clearAfterConfirmation()
         setImageQuote({ imageId, price, error: '' })
       }).catch(error => {
         if (!controller.signal.aborted && request === imageRequest.current) setImageQuote({ imageId, error: error.message || '镜像购买状态读取失败' })
       })
     }
     return () => { controller.abort(); imageRequest.current++ }
-  }, [api, imageId, images, quoteAttempt])
+  }, [api, imageId, images, quoteAttempt, guard])
 
   const quoteCurrent = imageQuote && Number(imageQuote.imageId) === Number(imageId)
   const imageReady = quoteCurrent && !imageQuote.error && imageQuote.price === 0
   const buyImage = async () => {
-    if (imageBuying || !quoteCurrent || imageQuote.error || imageQuote.price <= 0) return
+    if (!guard || imageReceipt || imageBuying || !quoteCurrent || imageQuote.error || imageQuote.price <= 0) return
     const request = imageRequest.current, selected = imageId
     setImageBuying(true)
     try {
       const response = await api.imageCheck({ image_id: selected, check_limit_rule: 1 })
       if (request !== imageRequest.current) return
       const raw = response.data?.price, price = Number(raw)
-      if (raw == null || raw === '' || !Number.isFinite(price) || price < 0) throw new Error('镜像费用信息不完整')
+      if (!validQuoteAmount(raw)) throw new Error('镜像费用暂时无法确认，请重新查询')
       if (price !== imageQuote.price) {
         setImageQuote({ imageId: selected, price, error: '' })
         toast(price === 0 ? '此镜像已可使用，请继续确认重装' : '镜像费用已更新，请核对后重新购买', 'warning')
         return
       }
-      const key = `${selected}:${price}`
-      let order = imageOrders.current.get(key)
-      if (!order) {
-        const created = await api.imageOrder({ image_id: selected })
-        if (!created.data?.id) throw new Error('未获取到镜像订单，请重试')
-        order = { id: created.data.id, amount: created.data.amount ?? price }
-        imageOrders.current.set(key, order)
-      }
-      if (request === imageRequest.current) setImagePayment(order)
+      const receipt = await guard.submit(() => api.imageOrder({ image_id: selected }))
+      if (receipt?.state === 'created' && request === imageRequest.current) setImagePayment({id:receipt.orderId})
     } catch (error) { if (request === imageRequest.current) toast(error.message || '镜像购买失败', 'error') }
     finally { setImageBuying(false) }
   }
@@ -784,7 +794,7 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
     try {
       // 支付完成后和执行前都以服务端为准，绝不因支付回调自动重装。
       const verified = await api.imageCheck({ image_id: imageId, check_limit_rule: 1 })
-      if (verified.data?.price === undefined || verified.data?.price === null || verified.data?.price === '' || Number(verified.data.price) !== 0) {
+      if (!validQuoteAmount(verified.data?.price) || Number(verified.data.price) !== 0) {
         setImageQuote(null); setQuoteAttempt(value => value + 1); setStep(1)
         toast('镜像购买状态已变化，请重新确认', 'warning')
         return
@@ -843,7 +853,12 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
           <p className="font-medium">{selectedImage?.name}</p>
           {!quoteCurrent ? <p className="text-muted-foreground">正在确认镜像费用与可用状态…</p>
             : imageQuote.error ? <><p className="text-danger">{imageQuote.error}</p><Button size="sm" variant="outline" onClick={() => setQuoteAttempt(value => value + 1)}>重新确认</Button></>
-              : imageQuote.price > 0 ? <><p>此镜像需付费：{formatMoney(imageQuote.price)}</p><Button size="sm" disabled={imageBuying} onClick={buyImage}>{imageBuying ? '正在准备支付…' : '购买镜像'}</Button><p className="mt-1 text-xs text-muted-foreground">支付后仍需手动确认重装，不会自动清空数据。</p></>
+               : imageReceipt && imageQuote.price > 0 ? <Alert tone={imageReceipt.state === 'created' ? 'info' : 'warning'}>
+                {guard.sending() ? '正在提交镜像订单，请稍候。' : imageReceipt.state === 'created' ? '镜像订单已创建，可以继续支付。如果刚刚付款，请先核对订单状态。' : '暂时无法确认镜像订单是否已创建。请先核对订单或联系客服，避免重复购买。'}
+                {imageReceipt.state === 'created' && <Button size="sm" variant="link" onClick={() => setImagePayment({id:imageReceipt.orderId})}>继续支付当前订单</Button>}
+                <Button size="sm" variant="link" permission="Order::list" onClick={() => window.open('/finance.htm?tab=orders', '_blank', 'noopener')}>查看订单</Button>
+                {!guard.sending() && <Button size="sm" variant="link" onClick={() => {guard.clearAfterConfirmation(); setQuoteAttempt(n => n + 1)}}>{imageReceipt.state === 'created' ? '已核实原订单已取消，重新询价' : '已核实未下单，重新询价'}</Button>}
+              </Alert> : imageQuote.price > 0 ? <><p>此镜像需付费：{formatMoney(imageQuote.price)}</p><Button size="sm" disabled={imageBuying} onClick={buyImage}>{imageBuying ? '正在准备支付…' : '购买镜像'}</Button><p className="mt-1 text-xs text-muted-foreground">支付后仍需手动确认重装，不会自动清空数据。</p></>
                 : <p className="text-muted-foreground">此镜像无需额外付费，可继续重装。</p>}
         </div>}
 
@@ -861,8 +876,7 @@ function ReinstallDialog({ api, cloud, host, module, caps, close, refreshStatus,
                 </button>
               ))}
             </div>}
-            {imageError && <Alert tone="error">页面错误，请刷新重试</Alert>}
-            {images === null ? (
+            {imageError ? <DialogReadError onRetry={() => setImageAttempt(n => n + 1)}>{imageError}</DialogReadError> : images === null ? (
               <Skeleton className="h-48 w-full" />
             ) : (
               <div className="max-h-64 space-y-3 overflow-y-auto rounded-lg border border-line p-2">
@@ -1131,7 +1145,7 @@ function PackageUpgradeDialog({ api, close, onOpenPay, onOpDone, embedded = fals
           <DialogDescription>切换到其他套餐，费用按比例结算。</DialogDescription>
         </DialogHeader>}
         {embedded && <p className="mb-3 text-xs text-muted-foreground">切换到其他套餐，费用按比例结算。</p>}
-        {loadErr ? <div role="alert" className="space-y-2"><p className="text-sm text-danger">页面错误，请刷新重试</p></div> : list === null ? (
+        {loadErr ? <DialogReadError onRetry={() => setLoadKey(n => n + 1)}>暂时无法读取可升级的套餐。</DialogReadError> : list === null ? (
           <Skeleton className="h-40 w-full" />
         ) : list.length === 0 ? (
           <EmptyState title="暂无可升级的套餐" />
@@ -1345,7 +1359,7 @@ function ElasticUpgradeDialog({ api, cloud, host, close, onOpenPay, onOpDone, em
         </DialogHeader>}
         {embedded && <p className="mb-3 text-xs text-muted-foreground">当前：{[cur.cpu && `${cur.cpu}核`, cur.memory && `${cur.memory}${memUnit}`, cur.bw && `${cur.bw}M`].filter(Boolean).join(' · ') || '--'}；选择目标配置后自动询价。</p>}
         {loadErr ? (
-          <div className="space-y-2" role="alert"><p className="text-sm text-danger">页面错误，请刷新重试</p></div>
+          <DialogReadError onRetry={() => setLoadKey(n => n + 1)}>暂时无法读取可调整的服务器配置。</DialogReadError>
         ) : pageCfg === null ? (
           <Skeleton className="h-40 w-full" />
         ) : (
@@ -1474,7 +1488,7 @@ function SecurityGroupDialog({ api, cloud, host, close, onChanged }) {
           <DialogTitle>安全组</DialogTitle>
           <DialogDescription>安全组相当于虚拟防火墙，控制实例出入站规则。</DialogDescription>
         </DialogHeader>
-        {loadError ? <DialogReadError onRetry={retry} /> : list === null ? (
+        {loadError ? <DialogReadError onRetry={retry}>暂时无法读取可绑定的安全组。</DialogReadError> : list === null ? (
           <Skeleton className="h-24 w-full" />
         ) : (
           <div className="space-y-3">
@@ -1535,7 +1549,7 @@ function LoginInfoDialog({ api, ips, cloud, close }) {
       setRemote(response.data)
       const until = Number(response.data?.verification_expires_at)
       if (until) expires = window.setTimeout(() => { if (alive) { setRemote(null); setShow(false); setError('安全验证已过期，请重新验证后查看') } }, Math.max(0, until * 1000 - Date.now()))
-    }).catch(() => { if (alive) setError('页面错误，请刷新重试') })
+    }).catch(() => { if (alive) setError('暂时无法读取这台服务器的登录信息。') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false; controller.abort(); window.clearTimeout(expires) }
   }, [api, attempt])
@@ -1578,7 +1592,7 @@ function LoginInfoDialog({ api, ips, cloud, close }) {
           <DialogTitle>登录信息</DialogTitle>
           <DialogDescription>点击信息文本可直接复制该项（敏感信息，请勿泄露）</DialogDescription>
         </DialogHeader>
-        {loading ? <p role="status">正在读取登录信息…</p> : error ? <div role="alert"><p>{error}</p></div> : rows.length === 0 ? (
+        {loading ? <p role="status">正在读取登录信息…</p> : error ? <DialogReadError onRetry={() => setAttempt(n => n + 1)}>{error}</DialogReadError> : rows.length === 0 ? (
           <EmptyState title="暂无登录信息" description="实例可能未开通完成，稍后刷新重试。" />
         ) : (
           <div className="space-y-2">
@@ -1815,7 +1829,7 @@ function DiskOrderDialog({ api, host, module, close, onOpenPay, onOpDone }) {
               : '本次提交结果尚未确认，请先查看订单记录，避免重复购买。若未找到对应订单，请联系客服核实。'}
             {receipt.orderId ? <p className="mt-2">订单 #{receipt.orderId}</p> : null}
           </Alert>
-        ) : loadError ? <DialogReadError onRetry={retry} /> : meta === null ? (
+        ) : loadError ? <DialogReadError onRetry={retry}>暂时无法读取可购买的磁盘规格。</DialogReadError> : meta === null ? (
           <Skeleton className="h-28 w-full" />
         ) : meta.none ? (
           <EmptyState title="当前商品未开放数据盘购买" />
@@ -2021,7 +2035,7 @@ function DiskResizeDialog({ api, host, close, onOpenPay, onOpDone }) {
           <DialogTitle>磁盘扩容</DialogTitle>
           <DialogDescription>扩容仅支持增大容量，不可回退。</DialogDescription>
         </DialogHeader>
-        {loadError ? <DialogReadError onRetry={retry} /> : disks === null ? (
+        {loadError ? <DialogReadError onRetry={retry}>暂时无法读取可扩容的磁盘和容量。</DialogReadError> : disks === null ? (
           <Skeleton className="h-28 w-full" />
         ) : disks.length === 0 ? (
           <EmptyState title="暂无可扩容的数据盘" description="扩容仅支持数据盘；当前实例没有数据盘，可先「购买磁盘」。" />
@@ -2153,10 +2167,10 @@ function BsConfigDialog({ api, dlg, cloud, host, close, onOpenPay, reloadCloud }
           <DialogTitle>调整{isBackup ? '备份' : '快照'}数量</DialogTitle>
           <DialogDescription>当前 {current} 个；仅可选择商品已配置的数量档位，调整后费用按比例结算。</DialogDescription>
         </DialogHeader>
-        {loadError ? <DialogReadError onRetry={retry} /> : tiers === null ? (
+        {loadError ? <DialogReadError onRetry={retry}>暂时无法读取可选的{isBackup ? '备份' : '快照'}容量。</DialogReadError> : tiers === null ? (
           <Skeleton className="h-28 w-full" />
         ) : tiers.length === 0 ? (
-          <EmptyState title="当前商品未配置可调整的数量档位" />
+          <EmptyState title="这台服务器暂不支持调整此项数量" />
         ) : (
           <div className="space-y-3">
             <div>
@@ -2369,7 +2383,7 @@ function BsCreateDialog({ api, dlg, close, cloud, onOpDone }) {
           <DialogTitle>创建{isBackup ? '备份' : '快照'}</DialogTitle>
           <DialogDescription>为该磁盘创建{isBackup ? '备份' : '快照'}，创建期间实例性能可能受轻微影响。</DialogDescription>
         </DialogHeader>
-        {!isSpace && diskError ? <DialogReadError onRetry={retryDisks} /> : !isSpace && disks === null ? (
+        {!isSpace && diskError ? <DialogReadError onRetry={retryDisks}>暂时无法读取可选择的磁盘。</DialogReadError> : !isSpace && disks === null ? (
           <Skeleton className="h-24 w-full" />
         ) : !isSpace && disks.length === 0 ? (
           <EmptyState title="暂无可操作的磁盘" />
@@ -2390,7 +2404,7 @@ function BsCreateDialog({ api, dlg, close, cloud, onOpDone }) {
             ) : null}
             {/* 备份空间（space 模式必选；插件未安装时引导） */}
             {isSpace ? (
-              spaceError ? <DialogReadError onRetry={retrySpaces} /> : spaces === null ? (
+              spaceError ? <DialogReadError onRetry={retrySpaces}>暂时无法读取可用的备份空间。</DialogReadError> : spaces === null ? (
                 <Skeleton className="h-16 w-full" />
               ) : spaces.length === 0 ? (
                 <p className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning">
@@ -2490,7 +2504,7 @@ function FlowPacketDialog({ api, close, onOpenPay, onOpDone }) {
           <DialogDescription>流量包用于抵扣当月超出套餐的流量。</DialogDescription>
         </DialogHeader>
         {loadError ? (
-          <div className="py-5 text-center"><p className="mb-3 text-sm text-danger" role="alert">页面错误，请刷新重试</p></div>
+          <DialogReadError onRetry={() => setRetry(n => n + 1)}>暂时无法读取可购买的流量包。</DialogReadError>
         ) : list === null ? (
           <Skeleton className="h-32 w-full" />
         ) : list.length === 0 ? (
@@ -2925,7 +2939,7 @@ function VpcDialog({ api, close, cloud, host, onChanged }) {
           <DialogTitle>VPC 网络</DialogTitle>
           <DialogDescription>VPC 内实例互通，切换网络会使实例短暂重启。</DialogDescription>
         </DialogHeader>
-        {loadError ? <DialogReadError onRetry={load} /> : list === null ? (
+        {loadError ? <DialogReadError onRetry={load}>暂时无法读取可选的专有网络。</DialogReadError> : list === null ? (
           <Skeleton className="h-24 w-full" />
         ) : (
           <div className="space-y-3">
@@ -3146,7 +3160,7 @@ function NatDialog({ api, caps, close, onChanged }) {
           </div>
         )}
 
-        {loadError ? <DialogReadError onRetry={load} /> : list === null ? (
+        {loadError ? <DialogReadError onRetry={load}>暂时无法读取端口转发规则。</DialogReadError> : list === null ? (
           <Skeleton className="h-20 w-full" />
         ) : list.length ? (
           <div className="max-h-40 overflow-y-auto rounded-lg border border-line">
@@ -3273,7 +3287,7 @@ function DefenceDialog({ api, ips, close, onOpenPay, onOpDone }) {
               {ipList.map(x => <option key={x} value={x}>{x}</option>)}
             </Select>
           </div>
-          {ip && config?.ip === ip && config.state === 'error' ? <DialogReadError onRetry={() => setConfigAttempt(n => n + 1)} />
+          {ip && config?.ip === ip && config.state === 'error' ? <DialogReadError onRetry={() => setConfigAttempt(n => n + 1)}>暂时无法读取这个 IP 的防御选项。</DialogReadError>
             : ip && !ready ? <p role="status" className="text-xs text-muted">正在读取可选防御档位…</p>
             : ready ? <div>
               <Label htmlFor="df-val">目标防御（当前 {current}G，不可重复选择）</Label>
@@ -3317,31 +3331,27 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
      包月→按需：product_on_demand.duration_to_on_demand=1（后端 HostModel.php:5731 硬校验） */
   const allowToDuration = Number(host?.product_on_demand?.on_demand_to_duration || 0) === 1
   const allowToOnDemand = Number(host?.product_on_demand?.duration_to_on_demand || 0) === 1
-  const [durations, setDurations] = useState(null)  // 按需转包年包月的周期列表
-  const [durationId, setDurationId] = useState('')
-  const [price, setPrice] = useState(null)
-  const [priceErr, setPriceErr] = useState('')
+  const notAllowed = onDemand ? !allowToDuration : !allowToOnDemand
+  const pendingChange = !onDemand && changeCycleId > 0
+  const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
-
-  /* 契约（对齐原版 renewDialog.js:376-378）：
-     按需转包年包月：GET 返回 duration[]{id,price,name_show} 需选择周期，POST 必传 duration_id；
-     包年包月转按需：GET 返回价格，POST 无需周期。 */
-  useEffect(() => {
+  const quote = useDialogRead(async () => {
     if (onDemand) {
-      api.demandToPrepaymentPrice()
-        .then((r) => {
-          const list = r.data?.duration || []
-          setDurations(list)
-          if (list.length) setDurationId(String(list[0].id))
-        })
-        .catch((e) => { setDurations([]); setPriceErr(e.message) })
-    } else {
-      api.durationToDemandPrice().then((r) => setPrice(r.data)).catch((e) => setPriceErr(e.message))
+      const { data } = await api.demandToPrepaymentPrice()
+      if (!Array.isArray(data?.duration) || data.duration.some(row => !row?.id || !validQuoteAmount(row.price))) {
+        throw new Error('转换周期和价格暂时无法加载')
+      }
+      return { durations: data.duration }
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const selDuration = (durations || []).find((d) => String(d.id) === durationId)
-  const amount = onDemand ? (selDuration?.price ?? null) : (price ? (price.on_demand_price ?? price.price ?? price.amount) : null)
+    const { data } = await api.durationToDemandPrice()
+    const price = data?.on_demand_price ?? data?.price ?? data?.amount
+    if (!validQuoteAmount(price)) throw new Error('按需价格暂时无法加载')
+    return { price }
+  }, [host?.id, onDemand], !notAllowed && !pendingChange)
+  const durations = quote.data?.durations || []
+  const selDuration = durations.find(row => String(row.id) === selected) || durations[0]
+  const durationId = selDuration ? String(selDuration.id) : ''
+  const amount = onDemand ? selDuration?.price : quote.data?.price
   /* 取消转换（对齐原版 cancelTransferDemand:2189 / submitCancelTransfer:2196）：仅包年包月侧可用 */
   const [cancelBusy, setCancelBusy] = useState(false)
   const cancelConvert = async () => {
@@ -3359,6 +3369,7 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
   }
 
   const go = async () => {
+    if (busy || pendingChange || notAllowed || !validQuoteAmount(amount)) return
     if (onDemand && !durationId) {
       toast('请选择转换周期', 'warning')
       return
@@ -3380,7 +3391,6 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
   }
 
   /* 方向不允许 / 询价失败 → 只读提示（对齐原版：按钮不存在即不可操作） */
-  const notAllowed = onDemand ? !allowToDuration : !allowToOnDemand
 
   return (
     <Dialog open onOpenChange={(v) => !v && close()}>
@@ -3392,24 +3402,27 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {notAllowed ? (
+          {pendingChange ? null : notAllowed ? (
             <Alert tone="warning" className="text-xs">
-              该商品未开启{onDemand ? '「按需转包年包月」' : '「包年包月转按需」'}，暂不可执行此操作。
+              这台服务器暂不支持{onDemand ? '转为包年包月' : '转为按需计费'}。
             </Alert>
-          ) : onDemand ? (
-            durations === null ? (
-              <Skeleton className="h-24 w-full" />
-            ) : durations.length === 0 ? (
-              <EmptyState title="暂无可选周期" description={priceErr || '该商品未配置可转换的周期。'} />
+          ) : quote.error ? (
+            <Alert tone="warning">{onDemand ? '转换周期和价格暂时无法加载。' : '按需价格暂时无法加载。'}
+              <Button size="sm" variant="link" onClick={quote.retry}>重新查询价格</Button>
+            </Alert>
+          ) : quote.data === null ? <Skeleton className="h-24 w-full" /> : onDemand ? (
+            durations.length === 0 ? (
+              <EmptyState title="这台服务器目前没有可转换的周期" />
             ) : (
               <div>
                 <Label>转换周期</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {durations.map((d) => (
                     <ChoiceButton
+                      disabled={busy}
                       key={d.id}
                       type="button"
-                      onClick={() => setDurationId(String(d.id))}
+                      onClick={() => setSelected(String(d.id))}
                       selected={String(durationId) === String(d.id)}
                     >
                       {d.name_show || d.name || `周期 #${d.id}`}
@@ -3419,16 +3432,12 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
                 </div>
               </div>
             )
-          ) : priceErr ? (
-            <Alert tone="warning" className="text-xs">{priceErr}</Alert>
           ) : null}
-          {!notAllowed && !priceErr ? (
-            <p className={cn('rounded-lg border px-3 py-2 text-xs', 'border-line bg-surface-alt text-body')}>
-              {amount != null
-                ? (onDemand ? `预估金额：${formatMoney(amount)}` : `转按需后单价：${formatMoney(amount)}/小时`)
-                : (durations === null && onDemand ? '询价中…' : '选择周期后显示金额')}
+          {!pendingChange && !notAllowed && validQuoteAmount(amount) && (
+            <p className="rounded-lg border border-line bg-surface-alt px-3 py-2 text-xs">
+              {onDemand ? `预估金额：${formatMoney(amount)}` : `转按需后单价：${formatMoney(amount)}/小时`}
             </p>
-          ) : null}
+          )}
           {/* 转换申请中：提供取消入口（原版 template:376-379） */}
           {!onDemand && changeCycleId ? (
             <Alert tone="info" className="text-xs">
@@ -3445,7 +3454,7 @@ function BillingConvertDialog({ api, cloud, host, caps, close, onOpenPay, reload
               取消转按需
             </Button>
           ) : !notAllowed ? (
-            <Button onClick={go} disabled={busy || !amount}>
+            <Button onClick={go} disabled={busy || !validQuoteAmount(amount)}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
               确认转换
             </Button>
@@ -3579,7 +3588,7 @@ function UnsubscribeDialog({ api, host, caps, close, refreshStatus }) {
     Promise.all([api.refundMsg(),api.refundPage({host_id:host.id})]).then(([m,p])=>{
       if(!alive)return
       setMsg(m.data?.refund || null);setPage(p.data);setRefundMethod(p.data?.refund_method_default || 'credit')
-    }).catch(e=>{if(alive){setPage({error:e.message});toast(e.message,'error')}})
+    }).catch(()=>{if(alive)setPage({error:true})})
     return ()=>{alive=false}
   }, [host.id,attempt])
 
@@ -3657,7 +3666,7 @@ function UnsubscribeDialog({ api, host, caps, close, refreshStatus }) {
             {page === null ? (
               <Skeleton className="h-24 w-full" />
             ) : page.error ? (
-              <Alert tone="error">页面错误，请刷新重试</Alert>
+              <DialogReadError onRetry={() => retry(n => n + 1)}>暂时无法读取这项产品的停用申请信息。</DialogReadError>
             ) : caps?.unsubscribe === false || ![0, 1].includes(Number(page.allow_refund)) ? (
               <EmptyState title="该产品不支持自助退订" description="请联系客服处理。" />
             ) : (

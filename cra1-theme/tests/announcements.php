@@ -23,6 +23,31 @@ try {
     check($catalog->resolve('member','/custom_iframe.htm?iframe_url=%2Fabout.html')['id']==='embedded','embedded shell supports page-specific notifications');
     foreach(['//evil.invalid','/../home.htm','/home%2ehtm','https://evil.invalid/home.htm','/unknown.htm']as$path)check($catalog->resolve('member',$path)===null,'reject unknown or forged path');
     check($catalog->resolve('website','/home.htm')===null,'theme ownership');
+    $fixtureRoot=$base.'/plugin-site';
+    $phone=$fixtureRoot.'/public/plugins/server/chinac_cloud_phone/template/clientarea/pc/default';
+    $addon=$fixtureRoot.'/public/plugins/addon/example_catalog';
+    mkdir($phone,0700,true);mkdir($addon.'/template/clientarea/pc/default',0700,true);mkdir($addon.'/lang');
+    touch($phone.'/chinac_phone_live.html');touch($addon.'/template/clientarea/pc/default/overview.html');
+    foreach (['pc/cra1/extra', 'mobile/default/handheld', 'mobile/cra1/overview'] as $sample) {
+        $file = $addon.'/template/clientarea/'.$sample.'.html';
+        mkdir(dirname($file), 0700, true); touch($file);
+    }
+    touch($addon.'/template/clientarea/mobile/default/helper.php');
+    file_put_contents($addon.'/lang/zh-cn.php',"<?php return ['nav_example_overview'=>'服务概览'];");
+    $plugins=[['name'=>'ChinacCloudPhone','module'=>'server','title'=>'云手机','id'=>23,'status'=>1],
+        ['name'=>'ExampleCatalog','module'=>'addon','title'=>'服务管理','id'=>24,'status'=>1]];
+    $nav=[['name'=>'nav_example_overview','url'=>'plugin/24/overview.htm','plugin'=>'ExampleCatalog','module'=>'addon']];
+    $extensions=new PageCatalog($fixtureRoot,$plugins,$nav);
+    $pagesById=array_column($extensions->publicList(),null,'id');
+    check($pagesById['module:chinac_cloud_phone:chinac_phone_live']['label']==='直播服务','unregistered module subpage has its own display name');
+    check($pagesById['plugin:ExampleCatalog:overview']['label']==='服务概览','registered plugin label follows its Chinese language entry');
+    check(isset($pagesById['plugin:ExampleCatalog:extra']), 'CRA1-specific view is offered');
+    check(!empty($pagesById['plugin:ExampleCatalog:handheld']['mobile_only']), 'mobile-only placement is labelled');
+    check(empty($pagesById['plugin:ExampleCatalog:overview']['mobile_only']), 'shared route retains one identity');
+    check(!isset($pagesById['plugin:ExampleCatalog:helper']), 'non-routable files are omitted');
+    check($extensions->resolve('member','/plugin/24/overview.htm')['id']==='plugin:ExampleCatalog:overview','notification targeting retains the same URL and identity');
+    $plugins[1]['status']=0;
+    check(!isset(array_column((new PageCatalog($fixtureRoot,$plugins,$nav))->publicList(),null,'id')['plugin:ExampleCatalog:overview']),'registration alone never enables a disabled plugin target');
     $a=$store->payload();$b=$store->payload();check($a['revision']===$b['revision'],'missing store produces stable revision');check(!is_dir($base.'/runtime'),'read does not initialize data');
     $legacy=['version'=>7,'unknown'=>['keep'=>'merchant'],'content'=>['notices'=>['enabled'=>1,'interval'=>8,'items'=>[['id'=>'old-global','title'=>'<b>会员通知</b>','content'=>'<p>旧正文</p>','enabled'=>1,'global'=>1,'buttons'=>[['label'=>'帮助','link'=>'/document.html']]],['id'=>'old-home','title'=>'首页专属','enabled'=>1,'global'=>0]]]]];
     Files::putJson($base.'/runtime/cra1_theme/member_center.json',$legacy);

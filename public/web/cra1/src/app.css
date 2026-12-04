@@ -884,6 +884,13 @@
 
   .mobile-action-bar {
     @apply fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-white/95 p-3 backdrop-blur md:hidden;
+    overflow-x: auto;
+  }
+  .mobile-action-bar > .btn {
+    flex: 1 0 auto;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .rich-content {
@@ -993,145 +1000,121 @@
     }
   }
 
-  /* 右侧悬浮导航：竖向胶囊（参考设计稿）
-     - 整体离右缘留 12px 间距，不再贴边
-     - 胶囊内条目等宽居中，条目之间 1px 分隔线
-     - 悬停：图标转品牌蓝 + 左侧蓝色标签滑出
-     - 「返回顶部」独立成底部圆形按钮（与胶囊留 8px 间隙），滚动后出现 */
+  /* The scrolling rail has no transformed ancestor, so its fixed flyouts can
+     extend outside the rail and still follow the triggering row in DOM order. */
   .float-dock {
-    /* 竖向锚点：视口中线略偏下（55%），比正中更贴近阅读视线与落点 */
-    top: 55%;
-    right: 0.75rem;
-    /* 容器高度只由胶囊决定（按钮脱离文档流，见 .float-top），
-       因此胶囊位置恒定，按钮显隐不会推动它 */
-    transform: translateY(-50%);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
+    inset-block: calc(var(--cra1-header-offset, 65px) + 12px) 64px;
+    right: max(.75rem, env(safe-area-inset-right, 0px));
+    margin-block: auto;
+    width: 3.5rem;
+    height: max-content;
+    max-height: calc(100vh - var(--cra1-header-offset, 65px) - 76px);
+    color: var(--cui-body);
   }
 
-  /* 胶囊容器：承载各条目，圆角取自设计稿的全圆角 */
+  .float-dock-pill, .float-flyout, .float-top, .float-dock-toggle {
+    background: var(--cui-surface, #fff);
+    border: 1px solid var(--cui-line);
+    border-radius: var(--cui-radius-card, 8px);
+    box-shadow: var(--cui-shadow-pop);
+  }
   .float-dock-pill {
     display: flex;
     flex-direction: column;
-    padding: 0.3rem 0;
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: var(--cui-radius-card);
-    box-shadow: 0 6px 24px -8px color-mix(in srgb,var(--cui-night) 18.0%,transparent), 0 2px 8px color-mix(in srgb,var(--cui-night) 6.0%,transparent);
+    padding: 3px;
+    max-height: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
-
-  /* 条目：图标在上、名称在下（参考设计稿），故为纵向排列且高度更大 */
+  .float-dock-row { flex: none; }
+  .float-dock-row + .float-dock-row::before {
+    content: '';
+    display: block;
+    height: 1px;
+    margin: 2px 8px;
+    background: var(--cui-line);
+  }
   .float-dock-item {
     position: relative;
     display: flex;
+    width: 100%;
+    min-height: 52px;
+    padding: 5px 2px;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: 0.25rem;
-    /* 收窄：原先 4rem 宽 + 0.7rem 内边距偏宽，与设计稿的紧凑感不符 */
-    width: 3.25rem;
-    padding: 0.55rem 0.2rem;
-    color: var(--cui-body);
+    align-items: center;
+    gap: 3px;
     border-radius: var(--cui-radius-control);
-    transition: color 150ms ease;
-  }
-
-  .float-dock-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .float-dock-label {
-    font-size: 0.6875rem;
-    line-height: 1.1;
+    color: var(--cui-body);
     text-align: center;
-    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
   }
-
-  .float-dock-item + .float-dock-item {
-    /* 条目之间用 1px 虚线风格分隔（设计稿为细浅线），随圆角胶囊内缩 */
-    border-top: 0;
+  .float-dock-icon { display: grid; place-items: center; }
+  .float-dock .float-dock-icon .cui-icon-art { width: 19px; height: 19px; }
+  .float-dock-label { font-size: 11px; font-weight: 550; line-height: 1.35; overflow-wrap: anywhere; }
+  .float-dock-item[aria-controls]::after {
+    position: absolute; content: ''; left: 3px; top: 14px;
+    width: 4px; height: 4px; border: solid currentColor; border-width: 0 0 1px 1px;
+    transform: rotate(45deg);
   }
+  .float-dock-item[aria-expanded="true"], .float-dock-item:focus-visible { background: var(--cui-selected); color: var(--cui-title); }
+  .float-dock :is(a, button):focus-visible { outline: 2px solid var(--cui-focus); outline-offset: -2px; }
 
-  .float-dock-pill .float-dock-item + .float-dock-item::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 1.85rem;
-    height: 1px;
-    transform: translateX(-50%);
-    background: var(--line);
+  .float-flyout {
+    position: fixed;
+    z-index: 1;
+    width: min(16.5rem, var(--float-panel-width, 70vw));
+    text-align: start;
   }
-
-  .float-dock-item svg {
-    width: 1.125rem;
-    height: 1.125rem;
+  .float-flyout[hidden], .float-avatar-face > img[hidden] { display: none; }
+  /* The bridge also accepts pointer events in the gap beside the arrow. */
+  .float-flyout::before {
+    position: absolute; content: ''; left: 100%; top: 0; bottom: 0; width: 12px;
   }
-
-  /* 返回顶部：胶囊下方的独立圆形按钮。
-     绝对定位（脱离文档流）——这是「按钮出现不推动胶囊」的关键：
-     容器高度只由胶囊撑开，按钮出现只是往下「长出来」。 */
-  .float-top {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* 三围与胶囊一致，视觉成列 */
-    width: 3.25rem;
-    height: 3.25rem;
+  .float-flyout::after {
+    position: absolute; content: ''; top: var(--float-arrow-y, 50%); right: -5px;
+    width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg);
+    border-top: 1px solid var(--cui-line); border-right: 1px solid var(--cui-line);
+    background: var(--cui-surface, #fff); pointer-events: none;
+  }
+  .float-flyout-list {
+    margin: 0; padding: 5px; list-style: none;
+    max-height: calc(100vh - var(--cra1-header-offset, 65px) - 28px);
+    max-height: calc(100dvh - var(--cra1-header-offset, 65px) - 28px);
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .float-flyout-list > li + li::before { content: ''; display: block; height: 1px; margin: 2px 12px; background: var(--cui-line); }
+  .float-option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; min-height: 56px; border-radius: var(--cui-radius-control);
     color: var(--cui-body);
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: var(--cui-radius-control);
-    box-shadow: 0 6px 24px -8px color-mix(in srgb,var(--cui-night) 18.0%,transparent), 0 2px 8px color-mix(in srgb,var(--cui-night) 6.0%,transparent);
-    transition: color 150ms ease, box-shadow 150ms ease;
   }
-
-  .float-top svg {
-    width: 1.125rem;
-    height: 1.125rem;
+  .float-avatar { position: relative; flex: none; }
+  .float-avatar-face {
+    position: relative; display: grid; place-items: center; width: 38px; height: 38px;
+    border-radius: 50%; overflow: hidden; font-size: 16px; font-weight: 600;
+    color: #405b60; background: #e8eeee;
   }
-
-  .float-tip {
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    transform: translate(6px, -50%);
-    margin-right: 0.5rem;
-    padding: 0.45rem 0.7rem;
-    border-radius: var(--cui-radius-popover);
-    background: var(--brand);
-    color: #fff;
-    font-size: 0.75rem;
-    line-height: 1;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    box-shadow: 0 8px 20px color-mix(in srgb,var(--cui-titanium) 28.0%,transparent);
-    transition: opacity 200ms ease, transform 200ms var(--ease-out-strong);
+  .float-flyout-list li:nth-child(3n+2) .float-avatar-face:not([data-cui-icon-style]) { color: #5c546a; background: #f0edf3; }
+  .float-flyout-list li:nth-child(3n) .float-avatar-face:not([data-cui-icon-style]) { color: #685b46; background: #f1eee8; }
+  .float-dock [data-cui-icon-style] { position: relative; isolation: isolate; background: transparent; }
+  .float-dock [data-cui-icon-style]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--cui-icon-background); opacity: var(--cui-icon-background-opacity, 1);
   }
+  .float-avatar-face > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .float-online { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border: 2px solid white; border-radius: 50%; background: var(--cui-success, #07835e); }
+  .float-option-copy { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+  .float-option-copy strong { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--cui-title); }
+  .float-option-copy small { font-size: 12px; line-height: 1.45; color: var(--cui-muted); }
 
-  /* 悬停反馈：仅**文本与图标变色**（品牌蓝），不做背景填充——
-     整块填充在竖向胶囊里显得过重，也与设计稿的轻量风格不符。 */
-  @media (hover: hover) and (pointer: fine) {
-    .float-dock-item:hover,
-    .float-dock-item:focus-visible,
-    .float-top:hover,
-    .float-top:focus-visible {
-      color: var(--brand);
-    }
-
-    .float-dock-item:hover .float-tip,
-    .float-top:hover .float-tip {
-      opacity: 1;
-      transform: translate(0, -50%);
+  .float-top, .float-dock-toggle { align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--cui-body); }
+  .float-top { position: absolute; top: calc(100% + 8px); right: 0; display: flex; }
+  .float-top svg, .float-dock-toggle svg { width: 20px; height: 20px; }
+  @media (hover: hover) {
+    .float-dock :is(.float-dock-item, .float-top, .float-dock-toggle, a.float-option):hover {
+      background: var(--cui-hover); color: var(--cui-title);
     }
   }
 

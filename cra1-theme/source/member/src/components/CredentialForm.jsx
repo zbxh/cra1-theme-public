@@ -148,7 +148,10 @@ export default function CredentialForm({ kind = 'login', association = false }) 
       onError:error=>{setOauthBusy(false);setError(error.message)},
     })
   }
-  if(runtime.error)return <Alert tone="error">页面错误，请刷新重试</Alert>
+  if(runtime.error){
+    const formName = association ? '账户关联' : kind === 'regist' ? '注册' : kind === 'forget' ? '找回密码' : '登录'
+    return <Alert tone="error"><p>{formName}方式暂时无法显示。</p><Button variant="outline" className="mt-2" onClick={()=>location.reload()}>重新加载</Button></Alert>
+  }
   if(done)return <><Alert tone="success">密码已重置，请使用新密码登录</Alert><Button className="mt-4 w-full" onClick={()=>location.href='/login.htm'}>返回登录</Button></>
   const labels={password:'账密登录','phone-code':'验证码登录',email:'邮箱',phone:'手机号'}
   const providers=loginPage?(policy.providers||[]).filter(p=>p.name):[]

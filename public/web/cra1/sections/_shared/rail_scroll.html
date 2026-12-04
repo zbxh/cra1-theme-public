@@ -16,6 +16,7 @@
         </div>
         <!-- 滑轨控件：仅小屏显示（md 起容器变三列网格，按钮会变成无意义的一排）。
              圆点标出当前位置，箭头到端自动禁用。 -->
+        {if ( !empty($data.cra1.rail_scroll_rows) )}
         <div class="mt-5 flex items-center justify-between gap-3 md:hidden">
             <div class="flex items-center gap-1.5" aria-label="浏览位置">
                 <template x-for="i in pageCount" :key="'rd' + i">
@@ -32,6 +33,7 @@
                 </button>
             </div>
         </div>
+        {/if}
     </div>
     <!-- 手机端：横滑；md+：三列（不用四等分，避免 §8.1「四格」）
          注意：本容器在移动端需**贴屏幕左右边缘**（-mx-5 + px-5）才有"可滑动"的暗示，

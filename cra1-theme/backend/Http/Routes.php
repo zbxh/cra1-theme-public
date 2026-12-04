@@ -14,6 +14,7 @@ final class Routes
             ['GET','member/avatar','avatar'], ['PUT','member/avatar','saveAvatar'], ['POST','member/avatar/upload','uploadAvatar'],
             ['GET','member/products','products'], ['GET','member/product-list','productList'],
             ['PUT','member/product-list/:id/pin','productPin'],
+            ['GET','member/workspace','workspace'], ['PUT','member/workspace','saveWorkspace'],
             ['GET','member/host/:id/ticket-entry','productTicket'],
             ['GET','member/search','search'], ['GET','member/host/:id/field/:field','field'],
             ['GET','module/mf_cloud/:id/disk','disks'], ['GET','module/mf_cloud/:id/flow','flow'],

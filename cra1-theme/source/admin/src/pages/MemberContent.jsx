@@ -89,6 +89,7 @@ function ProductForm({ title, value, fallback, purchaseFallback, canInherit, sav
         <section aria-labelledby="product-purchase-title" className="space-y-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="product-purchase-title" className="text-sm font-semibold text-ink">购买按钮</h3>
+            {!canInherit && <span className="text-xs text-muted-foreground">全局默认 · 各分类可在页面生效来源中核对</span>}
             {canInherit && (form.purchase
               ? <Button type="button" variant="ghost" size="sm" onClick={() => { set({ purchase: undefined }); setUrlError('') }}>恢复继承</Button>
               : <span className="text-xs text-muted-foreground">继承{purchaseFallback.label}</span>)}
@@ -124,7 +125,9 @@ function ProductForm({ title, value, fallback, purchaseFallback, canInherit, sav
   )
 }
 
-export default function MemberContent({ workspace, scope = 'home', block, navigate }) {
+import HomeLayoutSettings from '../components/HomeLayoutSettings'
+
+export default function MemberContent({ workspace, scope = 'home', block, focus, visit, navigate }) {
   /* 页头操作区引用：悬浮操作条观察它是否滚出视野。
      必须声明在**本组件的第一个 Hook 位置**且早于任何提前 return，
      否则会触发 React #300（Rendered more hooks than during the previous render）。
@@ -157,6 +160,14 @@ export default function MemberContent({ workspace, scope = 'home', block, naviga
       .finally(() => setLoading(false))
   }, [])
 
+  const searchVisit=useRef(null)
+  useEffect(()=>{
+    if(scope!=='products'||!content?.product_list||!focus){searchVisit.current=null;return}
+    const key=visit+':'+focus
+    if(searchVisit.current===key)return
+    searchVisit.current=key
+    if(focus==='显示购买按钮'||focus.startsWith('#product-'))setPlistEditing({node:null,value:content.product_list.default})
+  },[scope,focus,visit,content?.product_list])
   const dirtyCount = useMemo(() => {
     if (!content || !original) return 0
     return Object.keys(content).filter((k) => JSON.stringify(content[k]) !== JSON.stringify(original[k])).length
@@ -228,7 +239,7 @@ export default function MemberContent({ workspace, scope = 'home', block, naviga
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {workspace && <EffectiveSources domain="member" id="products" dirty={workspace.dirty} revision={workspace.revision}
+          {workspace && <EffectiveSources domain="member" id="products" reveal={focus ? visit+':'+focus : ''} dirty={workspace.dirty} revision={workspace.revision}
             onEditProduct={id => {
               if (id === null) { setPlistEditing({ node:null, value:content.product_list.default }); return }
               const hit = findNode(productNodes,id)
@@ -271,6 +282,8 @@ export default function MemberContent({ workspace, scope = 'home', block, naviga
         </CardContent>
       </Card>
       )}
+
+      {scope === 'home' && block==='layout' && <HomeLayoutSettings policy={content.home_layout} onChange={v=>setContentSection('home_layout',v)}/>}
 
       {/* ─────────────── 3. 首页快捷入口（按条编辑 + 拖拽排序） ─────────────── */}
       {scope === 'home' && (!block||block==='quick') && (<QuickLinksCard

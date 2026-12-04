@@ -22,7 +22,13 @@ namespace app\admin\model {
     }
 }
 namespace addon\idcsmart_news\model {
-    class IdcsmartNewsModel {public function where($key,$id){$GLOBALS['newsId']=$id;return $this;}public function value($key){return '原生新闻内容';}}
+    class IdcsmartNewsModel {
+        public function idcsmartNewsDetail($id, string $surface) {
+            if ($surface !== 'home') throw new \RuntimeException('Expected the public article lookup');
+            $GLOBALS['newsId'] = $id;
+            return ['id'=>$id, 'content'=>'原生新闻内容'];
+        }
+    }
 }
 namespace {
 $fixture=sys_get_temp_dir().'/cra1-mobile-native-'.bin2hex(random_bytes(6));
@@ -45,7 +51,11 @@ function assign_clientarea_lang_config($data){return $data+['lang_home'=>'zh-cn'
 function get_client_id($required=false){return 7;}
 function check_home_enforce_safe_method_redirect(){$GLOBALS['safetyCalls']++;return ['redirect'=>$GLOBALS['safetyRedirect'],'url'=>'/security.htm'];}
 function redirect($url){return 'redirect:'.$url;}
-class MobileNativeRequest {public $params=[];public function param(){return $this->params;}}
+class MobileNativeRequest {
+    public $params=[];
+    public function param(){return $this->params;}
+    public function get(){return $this->params;}
+}
 class MobileNativeView extends \CRA1\Theme\Http\home\ViewClientController {
     public $renders=[];
     protected function renderCRA1(string $file,string $base,string $suffix,array $data): string {

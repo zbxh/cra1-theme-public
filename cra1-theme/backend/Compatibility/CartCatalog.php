@@ -85,4 +85,29 @@ final class CartCatalog
         }
         return $paths;
     }
+
+    public static function remapRules(array $rules, array $source, array $target, int &$unmatched): array
+    {
+        foreach (['first', 'second', 'product'] as $scope) {
+            $candidates = [];
+            foreach ($target[$scope] ?? [] as $id => $path) $candidates[json_encode($path)][] = $id;
+            $assign = [];
+            foreach ($rules[$scope] ?? [] as $id => $rule) {
+                $path = $source[$scope][$id] ?? null;
+                $matches = is_array($path) ? ($candidates[json_encode($path)] ?? []) : [];
+                if (count($matches) !== 1) {
+                    $unmatched++;
+                    continue;
+                }
+                $assign[$matches[0]][] = $rule;
+            }
+            $rules[$scope] = [];
+            foreach ($assign as $id => $items) {
+                if (count($items) === 1) $rules[$scope][$id] = $items[0];
+                else $unmatched += count($items);
+            }
+            ksort($rules[$scope]);
+        }
+        return $rules;
+    }
 }

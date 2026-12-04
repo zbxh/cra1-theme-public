@@ -79,7 +79,7 @@ export default function DraftPreview({ workspace, editorId, cartTarget }) {
   }, [open, url, isCartList])
 
   const description = workspace.domain === 'website' ? '展示当前未保存修改，正式页面保持原样。'
-    : isCartList ? '使用示例商品展示草稿。顶部说明预览范围为「' + (cartTarget?.selection ? cartTarget.path : '全局说明') + '」。'
+    : isCartList ? '预览「' + (cartTarget?.selection ? cartTarget.path : '全局说明') + '」所在列表的顶部和组内说明。商品选配页说明可在编辑器下方预览。'
     : '展示当前未保存修改，使用示例数据。'
 
   return <>

@@ -51,3 +51,26 @@ function cra1_content_value(array $config,string $key,string $fallback)
     $v=$config;foreach(explode('.',$key)as$part)$v=is_array($v)?($v[$part]??null):null;
     return cra1_content_explicit($config,$key)?($v??''):($v?:$fallback);
 }
+
+function cra1_content_action(array $config, string $labelKey, string $linkKey, string $defaultLabel, string $defaultLink): ?array
+{
+    $name = trim((string) cra1_content_value($config, $labelKey, $defaultLabel));
+    $url = trim((string) cra1_content_value($config, $linkKey, $defaultLink));
+    return $name !== '' && $url !== '' && cra1_url_ok($url) ? ['name' => $name, 'url' => $url] : null;
+}
+
+/** A rendered section can contain an illustration, form or client-rendered list without any initial text. */
+function cra1_module_has_content(string $html): bool
+{
+    $markup = preg_replace('~<!--.*?-->|<(script|style)\b[^>]*>.*?</\1\s*>~is', '', $html);
+    if ($markup === null) return true;
+    $text = html_entity_decode(strip_tags($markup), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if (preg_match('/[^\s\p{Z}]/u', $text)) return true;
+    return (bool) preg_match('~<(?:form|select|textarea|video|audio|canvas)\b'
+        . '|<input\b(?![^>]*\btype=["\x27]hidden["\x27])'
+        . '|<(?:img|iframe|source)\b[^>]*\s(?:src|srcset)=["\x27][^"\x27\s]'
+        . '|<svg\b(?![^>]*aria-hidden=["\x27]true["\x27])'
+        . '|<(?:a|button)\b[^>]*\saria-label=["\x27][^"\x27\s]'
+        . '|\sx-(?:for|text|html)=["\x27]|class=["\x27][^"\x27]*\bicon-img\b[^"\x27]*["\x27][^>]*--icon:url\('
+        . '~i', $markup);
+}

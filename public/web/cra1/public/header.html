@@ -210,9 +210,9 @@
                 <div class="cra1-header-support" x-data="headerSupport" @click.stop
                      data-support="{:htmlspecialchars(json_encode($data.cra1.header_support, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8')}"></div>
                 <a href="/document.html" class="cra1-header-docs">文档</a>
-                <button type="button" class="mega-trigger nav-menu-button lg:hidden" @click.stop="$dispatch('cra1-site-search-close'); $dispatch('cra1-header-support-close'); $store.ui.toggleMenu()"
+                <button type="button" class="mega-trigger nav-menu-button lg:hidden" @click.stop="$dispatch('cra1-site-search-close'); $dispatch('cra1-header-support-close'); CRA1Shared.UI.focus($el); $store.ui.toggleMenu()"
                         aria-label="打开网站菜单" aria-controls="cra1-mobile-navigation" :aria-expanded="$store.ui.menuOpen">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16" :class="$store.ui.menuOpen ? 'hidden' : ''"></path><path d="m6 6 12 12M18 6 6 18" :class="$store.ui.menuOpen ? '' : 'hidden'"></path></svg>
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" :style="{ opacity: $store.ui.menuOpen ? 0 : 1 }"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </button>
                 <div x-cloak x-show="$store.auth.checked" class="hidden items-center gap-1.5 sm:flex">
                     <template x-if="!$store.auth.loggedIn && !$store.auth.error"><a href="/login.htm" @click.prevent="$store.auth.goToAuth('/login.htm')" class="btn btn-aurora">登录 / 注册</a></template>
@@ -234,139 +234,7 @@
 
     </header>
 
-    <div id="cra1-mobile-navigation" x-data="mobileNavigation" x-cloak x-show="$store.ui.menuOpen" class="fixed inset-0 z-[60] lg:hidden" @keydown.window="onKeydown($event)" :aria-hidden="!$store.ui.menuOpen">
-        <div x-show="$store.ui.menuOpen" class="x-fade absolute inset-0 bg-ink/40" @click="$store.ui.closeMenu()" aria-hidden="true"
-             x-transition:enter="x-enter-active" x-transition:enter-start="x-enter-start" x-transition:enter-end="x-enter-end"
-             x-transition:leave="x-leave-active" x-transition:leave-start="x-leave-start" x-transition:leave-end="x-leave-end"></div>
-        <aside x-ref="drawer" x-show="$store.ui.menuOpen" class="cra1-site-drawer absolute inset-y-0 left-0 flex w-[min(21rem,88vw)] flex-col bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="cra1-drawer-title"
-               x-transition:enter="transition duration-300 ease-drawer" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
-               x-transition:leave="transition duration-200 ease-out" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full">
-            <div class="cra1-drawer-head">
-                <span id="cra1-drawer-title">{if ( cra1_content_explicit($data.cra1, 'header_copy.nav_title') || ( isset($data.cra1.header_copy['nav_title']) && $data.cra1.header_copy['nav_title'] ) ) }{$data.cra1.header_copy['nav_title']}{else /}网站导航{/if}</span>
-                <button x-ref="closeButton" type="button" @click="$store.ui.closeMenu()" class="cra1-drawer-close" aria-label="关闭网站菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-            </div>
-            <div class="cra1-drawer-account" x-cloak x-show="$store.auth.checked">
-                <template x-if="!$store.auth.loggedIn && !$store.auth.error">
-                    <div class="cra1-drawer-guest"><a href="/login.htm" @click.prevent="$store.auth.goToAuth('/login.htm')" class="btn btn-aurora w-full">登录 / 注册</a></div>
-                </template>
-                <template x-if="$store.auth.error && !$store.auth.loggedIn"><button type="button" class="btn btn-outline w-full" :disabled="$store.auth.checking" @click="$store.auth.check()" x-text="$store.auth.checking ? '正在确认…' : $store.auth.error"></button></template>
-                <template x-if="$store.auth.loggedIn">
-                    <div class="cra1-drawer-member">
-                        <div class="cra1-drawer-identity-row">
-                            <span class="cra1-account__avatar cra1-drawer-avatar" :style="$store.auth.avatarStyle()" x-text="$store.auth.avatarText()" aria-hidden="true"></span>
-                            <div class="cra1-drawer-identity">
-                                <span class="cra1-drawer-name" x-text="$store.auth.displayName()" :title="$store.auth.displayName()"></span>
-                                <span class="cra1-drawer-id" :title="'账号 ID：' + $store.auth.accountId()">账号 ID：<span x-text="$store.auth.accountId()"></span></span>
-                            </div>
-                            <button type="button" @click="$store.auth.logout()" class="cra1-drawer-logout" aria-label="退出登录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M21 12H9m7 5 5-5-5-5"></path></svg>退出</button>
-                        </div>
-                        <div class="cra1-drawer-balance-row">
-                            <div class="cra1-drawer-balance"><span class="cra1-drawer-balance-label">可用余额</span><span class="cra1-drawer-balance-amount" x-text="$store.auth.credit()" :title="$store.auth.credit()"></span></div>
-                            <a href="/home.htm" @click="$store.ui.closeMenu()" class="cra1-drawer-console-hit" data-cui-effects="none">
-                                <span class="cra1-upanel__tag cra1-upanel__tag--console"><span class="cra1-upanel__tag-fog" :style="{ animationPlayState: $store.ui.menuOpen ? 'running' : 'paused' }" aria-hidden="true"></span><span class="cra1-upanel__tag-txt">{if ( cra1_content_explicit($data.cra1, 'header_copy.menu_console') || ( isset($data.cra1.header_copy['menu_console']) && $data.cra1.header_copy['menu_console'] ) ) }{$data.cra1.header_copy['menu_console']}{else /}控制台{/if}</span></span>
-                            </a>
-                        </div>
-                    </div>
-                </template>
-            </div>
-            <div class="cra1-drawer-backbar" x-cloak x-show="activeTop !== null">
-                <button x-ref="backButton" type="button" class="cra1-drawer-back" @click="back()" aria-label="返回一级菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6"></path></svg>返回</button>
-                <span class="cra1-drawer-subtitle" x-text="title" :title="title" aria-live="polite"></span>
-            </div>
-            <nav x-ref="navScroll" class="cra1-drawer-scroll" aria-label="移动导航">
-                {if ( cra1_content_explicit($data.cra1, 'cloud_menu_text') || ( isset($data.header_nav) && count($data.header_nav) > 0 ) ) }
-                {foreach $data.header_nav as $ni => $nav}
-                <div class="cra1-drawer-root" data-drawer-root="nav-{$ni}" data-drawer-title="{$nav.name|htmlspecialchars|raw}" data-drawer-depth="{$nav.layout_depth}" x-show="activeTop === null || activeTop === 'nav-{$ni}'">
-                    {if ( count($nav.children) > 0 ) }
-                    {php}$__cra1NavHasLink = !empty($nav['file_address']) && $nav['file_address'] !== '#';{/php}
-                    <div{if $__cra1NavHasLink } class="cra1-drawer-top-row"{/if} x-show="activeTop === null">
-                        {if $__cra1NavHasLink }
-                        <a class="cra1-drawer-top-link" href="{$nav.file_address|htmlspecialchars|raw}" {if $nav.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$nav.name}</a>
-                        {/if}
-                        <button type="button" class="{if $__cra1NavHasLink }cra1-drawer-group-toggle{else /}cra1-drawer-top{/if}" data-drawer-trigger
-                                @click="toggleTop('nav-{$ni}', {$nav.layout_depth})" :aria-expanded="activeTop === 'nav-{$ni}' || inlineTop === 'nav-{$ni}'"
-                                {if $__cra1NavHasLink }aria-label="展开或收起{$nav.name|htmlspecialchars|raw}菜单"{/if} aria-controls="cra1-drawer-panel-{$ni}">
-                            {if !$__cra1NavHasLink }<span>{$nav.name}</span>{/if}
-                            {if $nav.layout_depth > 2 }<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>{else /}<svg class="cra1-drawer-chevron" :class="{ 'is-open': inlineTop === 'nav-{$ni}' }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>{/if}
-                        </button>
-                    </div>
-                    <div id="cra1-drawer-panel-{$ni}" x-cloak x-show="activeTop === 'nav-{$ni}' || inlineTop === 'nav-{$ni}'" class="cra1-drawer-panel">
-                        {if $nav.layout_depth == 2 }
-                        <ul class="cra1-drawer-flat-list">
-                            {foreach $nav.children as $child}
-                            <li><a class="cra1-drawer-link" href="{$child.file_address|default='/'}" {if $child.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$child.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></li>
-                            {/foreach}
-                        </ul>
-                        {else /}
-                        {foreach $nav.children as $ci => $child}
-                        {php}$__cra1ChildHasLink = !empty($child['file_address']) && $child['file_address'] !== '#';{/php}
-                        {if !empty($child.children) }
-                        <div class="cra1-drawer-group" data-drawer-second="nav-{$ni}-second-{$ci}">
-                            <div class="cra1-drawer-group-row{if $__cra1ChildHasLink } cra1-drawer-group-row--split{/if}" :class="{ 'is-open': activeSecond === 'nav-{$ni}-second-{$ci}' }">
-                                {if $__cra1ChildHasLink }
-                                <a class="cra1-drawer-group-link" href="{$child.file_address|htmlspecialchars|raw}" {if $child.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$child.name}</a>
-                                {/if}
-                                <button type="button" class="{if $__cra1ChildHasLink }cra1-drawer-group-toggle{else /}cra1-drawer-group-title cra1-drawer-group-button{/if}"
-                                    @click="toggleSecond('nav-{$ni}-second-{$ci}')" :aria-expanded="activeSecond === 'nav-{$ni}-second-{$ci}'"
-                                    aria-controls="cra1-drawer-second-{$ni}-{$ci}" {if $__cra1ChildHasLink }aria-label="展开或收起{$child.name|htmlspecialchars|raw}"{/if}>
-                                    {if !$__cra1ChildHasLink }<span>{$child.name}</span>{/if}
-                                    <svg class="cra1-drawer-chevron" :class="{ 'is-open': activeSecond === 'nav-{$ni}-second-{$ci}' }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                                </button>
-                            </div>
-                            <div id="cra1-drawer-second-{$ni}-{$ci}" class="cra1-drawer-group-panel" x-cloak x-show="activeSecond === 'nav-{$ni}-second-{$ci}'">
-                                {foreach $child.children as $gi => $grand}
-                                {if !empty($grand.children) }
-                                <!-- Sibling controls: the button fills the header; only the title text is a link. -->
-                                <div data-cui-edge="hover" class="cra1-drawer-branch-card" data-drawer-third="nav-{$ni}-second-{$ci}-third-{$gi}" :class="{ 'is-open': activeThird === 'nav-{$ni}-second-{$ci}-third-{$gi}' }">
-                                    <div class="cra1-drawer-card-head">
-                                        <button type="button" class="cra1-drawer-card-toggle" @click="toggleThird('nav-{$ni}-second-{$ci}-third-{$gi}')" :aria-expanded="activeThird === 'nav-{$ni}-second-{$ci}-third-{$gi}'" aria-controls="cra1-drawer-third-{$ni}-{$ci}-{$gi}" aria-label="展开或收起{$grand.name|htmlspecialchars|raw}的商品"><span class="cra1-drawer-count" aria-hidden="true">{:count($grand['children'])}</span><svg class="cra1-drawer-chevron" :class="{ 'is-open': activeThird === 'nav-{$ni}-second-{$ci}-third-{$gi}' }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-                                        <a class="cra1-drawer-card-title" href="{$grand.file_address|default='/'}" {if $grand.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$grand.name}</a>
-                                    </div>
-                                    <ul id="cra1-drawer-third-{$ni}-{$ci}-{$gi}" class="cra1-drawer-products" x-cloak x-show="activeThird === 'nav-{$ni}-second-{$ci}-third-{$gi}'">
-                                        {foreach $grand.children as $product}
-                                        <li><a class="cra1-drawer-link cra1-drawer-product" href="{$product.file_address|default='/'}" {if $product.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$product.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></li>
-                                        {/foreach}
-                                    </ul>
-                                </div>
-                                {else /}
-                                <a class="cra1-drawer-link" href="{$grand.file_address|default='/'}" {if $grand.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$grand.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
-                                {/if}
-                                {/foreach}
-                            </div>
-                        </div>
-                        {else /}
-                        {if $__cra1ChildHasLink }<a class="cra1-drawer-link" href="{$child.file_address|htmlspecialchars|raw}" {if $child.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$child.name}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>{else /}<span class="cra1-drawer-group-title">{$child.name}</span>{/if}
-                        {/if}
-                        {/foreach}
-                        {/if}
-                        {if $nav.layout_depth != 4 }
-                        {if $nav.sidebar.overview.enabled }
-                        <a class="cra1-drawer-overview" href="{$nav.sidebar.overview.url|htmlspecialchars|raw}" {if $nav.sidebar.overview.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$nav.sidebar.overview.name|htmlspecialchars|raw}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"></path></svg></a>
-                        {/if}
-                        {foreach $nav.sidebar.links as $asideLink}
-                        <a class="cra1-drawer-link cra1-drawer-aside-link" href="{$asideLink.file_address|htmlspecialchars|raw}" {if $asideLink.blank }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()"><span>{$asideLink.name|htmlspecialchars|raw}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
-                        {/foreach}
-                        {/if}
-                    </div>
-                    {else /}
-                    <a href="{$nav.file_address|default='/'}" class="cra1-drawer-top" {if $nav.blank == 1 }target="_blank" rel="noopener"{/if} @click="$store.ui.closeMenu()">{$nav.name}</a>
-                    {/if}
-                </div>
-                {/foreach}
-                {else /}
-                <a href="/" class="cra1-drawer-top" @click="$store.ui.closeMenu()">首页</a>
-                <a href="/cart/goodsList.htm" class="cra1-drawer-top" @click="$store.ui.closeMenu()">产品服务</a>
-                <div class="cra1-drawer-top-row">
-                    <a href="/solution.html" class="cra1-drawer-top-link" @click="$store.ui.closeMenu()">解决方案</a>
-                    <button type="button" class="cra1-drawer-group-toggle" @click="toggleTop('fallback-solutions', 2)" :aria-expanded="inlineTop === 'fallback-solutions'" aria-controls="cra1-drawer-fallback-solutions" aria-label="展开或收起解决方案菜单"><svg class="cra1-drawer-chevron" :class="{ 'is-open': inlineTop === 'fallback-solutions' }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-                </div>
-                <div id="cra1-drawer-fallback-solutions" class="cra1-drawer-panel" x-cloak x-show="inlineTop === 'fallback-solutions'"><ul class="cra1-drawer-flat-list"><li><a href="/solution.html" class="cra1-drawer-link" @click="$store.ui.closeMenu()">全部方案</a></li><li><a href="/solution/ecommerce.html" class="cra1-drawer-link" @click="$store.ui.closeMenu()">电商零售</a></li><li><a href="/solution/finance.html" class="cra1-drawer-link" @click="$store.ui.closeMenu()">金融科技</a></li></ul></div>
-                <a href="/#pricing" class="cra1-drawer-top" @click="$store.ui.closeMenu()">价格方案</a><a href="/document.html" class="cra1-drawer-top" @click="$store.ui.closeMenu()">文档中心</a><a href="/partner/cps.html" class="cra1-drawer-top" @click="$store.ui.closeMenu()">合作伙伴</a><a href="/about.html" class="cra1-drawer-top" @click="$store.ui.closeMenu()">关于我们</a><a href="/contact.html" class="cra1-drawer-top" @click="$store.ui.closeMenu()">联系我们</a>
-                {/if}
-            </nav>
-            <div class="cra1-drawer-footer">{:cra1_content_value($data.cra1, 'hotline', '400-000-0000')}</div>
-        </aside>
-    </div>
+    {include file="public/mobile-navigation"}
 </div>
 
 <div class="cra1-notices-host" data-cra1-notices data-notice-theme="website" hidden></div>

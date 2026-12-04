@@ -1453,7 +1453,7 @@
             return;
           }
           // 新窗口打开
-          window.open(`/cart/goodsList.htm?product_id=${encodeURIComponent(item.id)}`);
+          window.open(`/cart/goods.htm?id=${encodeURIComponent(item.id)}`);
         },
         /* ================= 融合页：商品选择与配置嵌入 ================= */
         // 商品描述安全净化：白名单标签 + 去事件属性 + 仅本地/HTTPS 协议

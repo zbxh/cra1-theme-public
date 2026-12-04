@@ -2421,11 +2421,26 @@ html[data-cra1-theme="cart"]:not([data-cra1-native-module]) .cart-page > .el-con
     padding-right: 32px;
     text-align: center;
   }
-  .cart-page .cl-dock-m-coupon-toggle {
+  .cart-page:not([data-cra1-native-module]) .cl-rail-dock :is(.cl-dock-m-toggle, .cl-dock-m-coupon-toggle) {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    font-family: inherit;
+    text-align: start;
+  }
+  .cart-page:not([data-cra1-native-module]) .cl-rail-dock :is(.cl-dock-m-toggle, .cl-dock-m-coupon-toggle):focus-visible {
+    outline: 2px solid var(--cui-focus);
+    outline-offset: 2px;
+  }
+  .cart-page:not([data-cra1-native-module]) .cl-rail-dock .cl-dock-m-toggle { min-height: 28px; }
+  .cart-page:not([data-cra1-native-module]) .cl-rail-dock .cl-dock-m-coupon-toggle {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
+    min-height: 36px;
     margin-top: 8px;
     padding: 8px 0 0;
     border-top: 1px solid var(--border);

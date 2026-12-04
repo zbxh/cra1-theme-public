@@ -5,9 +5,10 @@
   const doc = root.document
   const maxDelay = 2147483647
 
-  function mount(host, onMode) {
+  function mount(host, placement, onMode) {
     let target, controller, timer
     let lastHtml = ''
+    let currentMode
     host.hidden = true
 
     function display(mode, html, elapsed) {
@@ -17,12 +18,13 @@
         lastHtml = html
       }
       host.hidden = !html
+      currentMode = mode
       onMode?.(mode)
     }
 
     const preview = root.__THEME_PREVIEW__
     if (preview) {
-      const value = preview.cartDescription
+      const value = preview.cartDescriptions?.[placement]
       if (value) display(value.mode, value.html, 0)
       return
     }
@@ -47,6 +49,7 @@
           }
         }).catch(() => {
           if (request.signal.aborted || !host.isConnected) return
+          if (currentMode === 'pending') display('none', '', 0)
           timer = root.setTimeout(() => load(url), 30000)
         })
     }
@@ -56,32 +59,33 @@
       root.clearTimeout(timer)
     }
 
-    function select(first, second, product) {
-      const query = new URLSearchParams()
-      for (const [key, id] of [['fpg_id', first], ['spg_id', second], ['product_id', product]]) {
-        if (/^[1-9]\d{0,9}$/.test(String(id))) query.set(key, id)
-      }
-      const url = '/cra1-shared/cart-description.php?' + query
+    function select(id) {
+      const query = new URLSearchParams({ placement })
+      const valid = /^[1-9]\d{0,9}$/.test(String(id)) && Number(id) <= 4294967295
+      if (valid) query.set({ catalog: 'fpg_id', group: 'spg_id', product: 'product_id' }[placement], id)
+      const url = valid || placement === 'catalog' ? '/cra1-shared/cart-description.php?' + query : ''
       if (target === url) return
       target = url
       stop()
       // Clear the previous selection immediately. Keep the catalogue interactive
       // even if a description request fails or the selection changes again.
-      display('none', '', 0)
-      timer = root.setTimeout(() => load(url), 90)
+      display(url ? 'pending' : 'none', '', 0)
+      if (url) timer = root.setTimeout(() => load(url), 90)
     }
     return { select, stop }
   }
 
   function start() {
-    if (!doc.documentElement.hasAttribute('data-cra1-native-cart') || root.__THEME_PREVIEW__) return
+    if (root.__THEME_PREVIEW__) return
     const selector = '[data-cra1-cart-description]'
+    const hosts = doc.querySelectorAll(selector)
+    if (!hosts.length && !doc.documentElement.hasAttribute('data-cra1-native-cart')) return
     const instances = new WeakMap()
     function connect(host) {
       if (!host.isConnected || instances.has(host)) return
-      const instance = mount(host)
+      const instance = mount(host, 'product')
       instances.set(host, instance)
-      instance.select(0, 0, host.getAttribute('data-cra1-cart-description'))
+      instance.select(host.getAttribute('data-cra1-cart-description'))
     }
     function disconnect(host) {
       if (host.isConnected) return
@@ -100,7 +104,7 @@
         change.addedNodes.forEach(node => visit(node, connect))
       }
     }).observe(doc.body, { childList: true, subtree: true })
-    doc.querySelectorAll(selector).forEach(connect)
+    hosts.forEach(connect)
   }
   shared.CartDescription = { mount }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => root.setTimeout(start, 0), { once: true })

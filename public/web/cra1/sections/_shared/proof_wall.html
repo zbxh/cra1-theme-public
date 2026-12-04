@@ -34,6 +34,7 @@
                 </figcaption>
             </figure>
             {/foreach}
+            {if ( !empty($data.cra1.proof_wall_rows) )}
             <div class="col-span-full mt-2 text-center" x-cloak x-show="collapsed">
                 <button type="button" class="inline-flex min-h-6 items-center gap-1 py-0.5 text-sm font-medium text-brand transition-colors duration-150 hover:text-brand-hover"
                         :aria-expanded="expanded ? 'true' : 'false'" @click="toggle()">
@@ -42,6 +43,7 @@
                          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
                 </button>
             </div>
+{/if}
         </div>
     </div>
 </section>

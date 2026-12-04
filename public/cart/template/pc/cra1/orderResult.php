@@ -34,7 +34,8 @@
               </div>
               <div class="cl-result-actions">
                 <el-button v-if="orderLoaded && order" type="primary" @click="go('/orderDetail.htm?id=' + orderId)">{{lang.order_text1}}</el-button>
-                <el-button v-else type="primary" @click="go('/finance.htm')">财务中心</el-button>
+                <el-button v-else-if="orderId && !orderUnavailable" type="primary" :loading="orderReading" @click="getOrder">重新读取订单</el-button>
+                <el-button v-if="!order" @click="go('/finance.htm')">财务中心</el-button>
                 <el-button @click="go('/cart/goodsList.htm')">{{lang.new_goods}}</el-button>
                 <el-button v-if="view.status !== 'success'" @click="go('/cart/shoppingCar.htm')">{{lang.shoppingCar_title}}</el-button>
               </div>

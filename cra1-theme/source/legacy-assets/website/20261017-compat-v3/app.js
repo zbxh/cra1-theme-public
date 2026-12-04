@@ -1044,7 +1044,7 @@
           }
         },
         productUrl: function (p) {
-          return p && p.id ? '/cart/goodsList.htm?product_id=' + encodeURIComponent(p.id) : '/cart/goodsList.htm';
+          return p && p.id ? '/cart/goods.htm?id=' + encodeURIComponent(p.id) : '/cart/goodsList.htm';
         },
         // Catalogue descriptions may be rich HTML. Cards render inert plain text only.
         productDescription: function (p) {

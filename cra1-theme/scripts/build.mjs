@@ -3,7 +3,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {createRequire} from 'node:module'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
@@ -70,13 +69,15 @@ const shared=path.join(output,'public/cra1-shared')
 fs.cpSync(path.join(root,'public/cra1-shared/src'),path.join(shared,'src'),{recursive:true})
 run([path.join(root,'public/cra1-shared/build.mjs')],root,{CRA1_SHARED_ROOT:shared,CRA1_SHARED_RELEASE:release})
 fs.rmSync(path.join(shared,'src'),{recursive:true})
-// Isolated previews use an opaque sandbox. Bundle the actual React release entries
-// as classic scripts; no server CORS changes or extra production page requests.
+// Use the same React entries, transforms and release as the storefront. Each
+// sandbox gets its own classic script and stylesheet, including lazy dialogs.
 fs.copyFileSync(path.join(root,'public/cra1-shared/preview-runtime.js'),path.join(shared,'releases',release,'preview-runtime.js'))
-const previewBuild=createRequire(path.join(member,'package.json'))('esbuild').buildSync
+const previewDir=path.join(shared,'releases',release,'preview/member')
 for(const entry of ['home','productList','productdetail','login','regist']){
-  const original=`/clientarea/template/pc/cra1/releases/${release}/assets/js/${entry}.js`
-  previewBuild({entryPoints:[path.join(output,'public',original)],outfile:path.join(shared,'releases',release,'preview/member',entry+'.js'),bundle:true,format:'iife',minify:true,legalComments:'none',define:{'import.meta.url':'__cra1_preview_import_meta_url__'},banner:{js:`var __cra1_preview_import_meta_url__=window.__THEME_PREVIEW__.resource_origin+${JSON.stringify(original)};`},logLevel:'warning'})
+  run(['node_modules/vite/bin/vite.js','build'],member,{
+    CRA1_MEMBER_PREVIEW_ENTRY:entry, CRA1_MEMBER_OUT_DIR:previewDir, VITE_CRA1_SHARED_BASE:`/cra1-shared/releases/${release}`
+  })
+  if(!fs.existsSync(path.join(previewDir,entry+'.css')))throw new Error('Missing member preview stylesheet: '+entry)
 }
 
 run([path.join(root,'public/web/cra1/src/build.mjs')],path.join(root,'public/web/cra1/src'),{CRA1_WEB_OUT_DIR:path.join(output,'public/web/cra1/releases',release)})
@@ -90,6 +91,11 @@ fs.mkdirSync(path.join(memberRelease,'20261012-nav-auth-v1/css'),{recursive:true
 fs.copyFileSync(path.join(root,'public/cra1-shared/theme-sources/member/cra1-shell.css'),path.join(memberRelease,'20261012-nav-auth-v1/css/cra1-shell.css'))
 const cartRelease=path.join(output,'public/cart/template/pc/cra1/releases',release)
 for(const old of ['20261011-titanium-v1','20261012-icon-suite-v1','20261012-cart-entry-v1','20261013-security-snapshot-v1','20261017-compat-v3'])copyRegularTree(path.join(root,'cra1-theme/source/legacy-assets/cart',old),path.join(cartRelease,old))
+const embedBridge=path.join(cartRelease,'20261017-compat-v3/js/goods_embed.js')
+fs.writeFileSync(embedBridge,fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-initial-read.js'),'utf8')+'\n'+fs.readFileSync(embedBridge,'utf8'))
+const productPageScript=path.join(cartRelease,'20261017-compat-v3/js/goodsList.js')
+fs.writeFileSync(productPageScript,fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-quote-fit.js'),'utf8')+'\n'+fs.readFileSync(productPageScript,'utf8'))
+fs.appendFileSync(path.join(cartRelease,'20261017-compat-v3/css/product-quote.css'),'\n'+fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-quote-fit.css'),'utf8'))
 // Unversioned fallback entries use the same maintained scripts as the release.
 for (const name of ['goodsList.js','goods_embed.js']) {
   const target=path.join(output,'public/cart/template/pc/cra1/js',name)
@@ -101,8 +107,24 @@ for (const [source,target] of [
   ['cart-theme.css','20261012-icon-suite-v1/css/cart-theme.css'],
   ['goods_embed.css','20261011-titanium-v1/css/goods_embed.css'],
 ]) fs.copyFileSync(path.join(root,'public/cra1-shared/theme-sources/cart',source),path.join(cartRelease,target))
+const catalogStyles=fs.readFileSync(path.join(root,'public/cra1-shared/theme-sources/cart/cart-theme.css'),'utf8')+'\n'+fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-categories.css'),'utf8')
+fs.writeFileSync(path.join(cartRelease,'20261017-compat-v3/css/catalog.css'),catalogStyles)
+const formControls=path.join(cartRelease,'20261012-icon-suite-v1/js/cart-controls.js')
+fs.writeFileSync(formControls,fs.readFileSync(path.join(path.dirname(formControls),'cart-headings.js'),'utf8')+'\n'+fs.readFileSync(formControls,'utf8'))
 fs.appendFileSync(path.join(cartRelease,'20261012-icon-suite-v1/css/cart-theme.css'),
-  '\n'+fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-categories.css'),'utf8'))
+  '\n'+fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-categories.css'),'utf8')+
+  '\n'+fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-config-choices.css'),'utf8'))
+// The embedded module renders the fields. Its image dialog opens in the host viewport.
+for (const [target,source] of [
+  ['20261012-icon-suite-v1/js/cart-controls.js','phone-options.js'],
+  ['20261012-icon-suite-v1/css/cart-theme.css','phone-options.css'],
+  ['20261012-icon-suite-v1/css/cart-theme.css','phone-form.css'],
+  ['20261017-compat-v3/css/product-quote.css','phone-options.css'],
+]) fs.appendFileSync(path.join(cartRelease,target),'\n'+fs.readFileSync(path.join(root,'cra1-theme/source/cart',source),'utf8'))
+// The image picker may be mounted in the parent document or in the configuration frame.
+const choiceState=fs.readFileSync(path.join(root,'public/cra1-shared/src/cart-choice-state.css'),'utf8')
+for (const target of ['20261012-icon-suite-v1/css/cart-theme.css','20261017-compat-v3/css/product-quote.css'])
+  fs.appendFileSync(path.join(cartRelease,target),'\n'+choiceState)
 // Purchase pages replace their existing stylesheet with one combined resource.
 // Other cart pages keep their original CSS; no extra first-screen request.
 const purchaseTheme=path.join(cartRelease,'20261017-compat-v3/css/purchase-theme.css')

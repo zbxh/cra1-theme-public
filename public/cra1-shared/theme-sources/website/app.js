@@ -15,6 +15,23 @@
     return value === true || value === 1 ? true : value === false || value === 0 ? false : null;
   }
 
+  function retryArticleRead(endpoint, read) {
+    // An unavailable capability projection is supplied with the page itself.
+    if (articleAvailability(endpoint) === null) window.location.reload();
+    else read();
+  }
+
+  function submissionUnconfirmed(error) {
+    return !error || !error.status || error.status >= 500 || error.code === 'BAD_RESPONSE';
+  }
+
+  function submissionMessage(error, subject) {
+    if (submissionUnconfirmed(error)) {
+      return '暂时无法确认' + subject + '是否已送达。请先联系客服核对，避免重复提交。';
+    }
+    return CRA1Shared.Errors.message(error, { fallback: subject + '未能提交，请核对填写的内容。' });
+  }
+
   document.addEventListener('alpine:init', function () {
     // Use the native domain service's category URL and supported suffixes.
     Alpine.data('domainRegistration', function () {
@@ -88,7 +105,11 @@
           var self = this, nav = this.$el, header = document.querySelector('.cra1-site-header');
           this._links = Array.from(nav.querySelectorAll('a[href^="#"]')).map(function (link) {
             return { id: link.hash.slice(1), link: link, section: document.getElementById(link.hash.slice(1)) };
-          }).filter(function (item) { return item.section; });
+          }).filter(function (item) {
+            if (!item.section) item.link.remove();
+            return item.section;
+          });
+          if (!this._links.length) { nav.hidden = true; return; }
           this._measure = function () {
             var headerHeight = header ? header.getBoundingClientRect().height : 0;
             var height = nav.getBoundingClientRect().height;
@@ -1144,7 +1165,7 @@
           }
         },
         productUrl: function (p) {
-          return p && p.id ? '/cart/goodsList.htm?product_id=' + encodeURIComponent(p.id) : '/cart/goodsList.htm';
+          return p && p.id ? '/cart/goods.htm?id=' + encodeURIComponent(p.id) : '/cart/goodsList.htm';
         },
         // Catalogue descriptions may be rich HTML. Cards render inert plain text only.
         productDescription: function (p) {
@@ -1198,6 +1219,14 @@
               .catch(function () { if (request === self[requestKey]) self[key + 'Failed'] = true; })
               .then(function () { if (request === self[requestKey]) self[loading] = false; });
           });
+        },
+
+        retryNews: function (kind) {
+          retryArticleRead(kind === 'notices' ? '/announcement' : '/news', () => this.loadNews(kind));
+        },
+        retryProducts: function () {
+          if ((window.__CRA1__ || {}).home_products?.length) this.loadProducts();
+          else this.fetchProducts(this.activeGroup);
         },
 
         /* 指定商品模式：按当前筛选分组过滤（activeGroup=0 为全部），再截取显示上限 */
@@ -1374,7 +1403,8 @@
           API.get(this.endpoint, params)
             .then(function (data) {
               if (request !== self._request) return;
-              self.items = (data && data.list) || [];
+              if (!Array.isArray(data?.list)) throw new Error('文章列表暂时无法加载');
+              self.items = data.list;
               self.total = (data && data.count) || self.items.length;
               self.animateItems();
             })
@@ -1388,6 +1418,7 @@
               if (request === self._request) self.loading = false;
             });
         },
+        retry: function () { retryArticleRead(this.endpoint, () => this.load()); },
         /** 翻页/首次加载后，新列表项错落入场（此前翻页是整块瞬换，无任何过渡） */
         animateItems: function () {
           if (typeof window.cra1AnimateListIn !== 'function') return;
@@ -1488,10 +1519,10 @@
             })
             .then(function () { if (request === self._request) self.loading = false; });
         },
-        retry: function () { this.initEndpoint(this.endpoint, this.detailLabel); },
+        retry: function () { retryArticleRead(this.endpoint, () => this.initEndpoint(this.endpoint, this.detailLabel)); },
         queryId: function () {
-          var m = window.location.search.match(/[?&]id=(\d+)/);
-          return m ? m[1] : '';
+          var id = new URLSearchParams(window.location.search).get('id') || '';
+          return /^[1-9]\d*$/.test(id) ? id : '';
         },
         timeText: function (t) {
           if (!t) return '';
@@ -1568,8 +1599,9 @@
         init: function () {
           this.keyword = new URLSearchParams(window.location.search).get('keywords') || ''; this.load();
         },
-        load: function () {
-          var self = this, keyword = this.keyword.trim(), request = this._request = (this._request || 0) + 1;
+        load: function (query) {
+          var self = this, keyword = typeof query === 'string' ? query : this.keyword.trim(), request = this._request = (this._request || 0) + 1;
+          this.searchedKeyword = keyword;
           this.loading = true; this.loadFailed = false;
           var available = articleAvailability('/help');
           if (available !== true) {
@@ -1580,20 +1612,21 @@
           API.get('/help', keyword ? {keywords:keyword} : {})
             .then(function (data) {
               if (request !== self._request) return;
-              var term = keyword.toLocaleLowerCase();
-              self.groups = ((data && data.list) || []).map(function (group) {
-                var rows = (group.helps || []).filter(function (row) { return !term || row.search === true || String(row.title || '').toLocaleLowerCase().includes(term); });
-                rows = rows.map(function (row, index) { return {row:row,index:index,rank:CRA1Shared.HeaderSearch.titleRank(row.title,keyword)}; }).sort(function (a,b) { return b.rank-a.rank || a.index-b.index; }).map(function (entry) { return entry.row; });
-                return Object.assign({},group,{helps:rows});
-              }).filter(function (group) { return group.helps.length; });
-              if (keyword) self.groups.sort(function (a,b) { var rank = function (group) { return Math.max.apply(null,group.helps.map(function (row) { return CRA1Shared.HeaderSearch.titleRank(row.title,keyword); })); }; return rank(b)-rank(a); });
-              self.searchedKeyword = keyword;
+              if (!Array.isArray(data?.list)) throw new Error('文档暂时无法加载');
+              self.groups = data.list.map(function (group) {
+                var rows = (group.helps || []).map(function (row) {
+                  var rank = keyword ? CRA1Shared.HeaderSearch.titleRank(row.title, keyword) || (row.search === true ? 100 : 0) : 1;
+                  return { row: row, rank: rank };
+                }).filter(entry => entry.rank > 0).sort((a, b) => b.rank - a.rank);
+                return { group: Object.assign({}, group, {helps: rows.map(entry => entry.row)}), rank: rows[0]?.rank || 0 };
+              }).filter(entry => entry.rank > 0).sort((a, b) => b.rank - a.rank).map(entry => entry.group);
               var initial = self.groups.find(function (group) { return /入门|注册|产品|使用/.test(group.name); }) || self.groups[0];
               self.activeGroup = keyword ? '' : (initial ? String(initial.id) : '');
             })
             .catch(function () { if (request === self._request) { self.loadFailed = true; self.groups = []; } })
             .then(function () { if (request === self._request) self.loading = false; });
         },
+        retry: function () { retryArticleRead('/help', () => this.load(this.searchedKeyword)); },
         search: function () {
           if (this.composing) return; this.load();
           var url = new URL(window.location.href); if (this.keyword.trim()) url.searchParams.set('keywords',this.keyword.trim()); else url.searchParams.delete('keywords'); history.replaceState(null,'',url.pathname+url.search+url.hash);
@@ -1609,20 +1642,27 @@
         form: { type: '', title: '', description: '', contact: '' },
         submitting: false,
         done: false,
+        uncertain: false,
         errorMsg: '',
+        get feedbackTypesLoaded() { return Array.isArray(this.$store.site.pick('feedback_type', null)); },
+        get feedbackTypes() {
+          var types = this.$store.site.pick('feedback_type', []);
+          return Array.isArray(types) ? types.filter(type => type && Number(type.id) > 0 && type.name) : [];
+        },
 
         submit: function () {
           var self = this;
+          if (this.submitting || this.done || this.uncertain || !this.feedbackTypes.length) return;
           this.errorMsg = '';
-          if (!this.form.type) {
+          if (!this.feedbackTypes.some(type => Number(type.id) === Number(this.form.type))) {
             this.errorMsg = '请选择反馈类型';
             return;
           }
-          if (!this.form.title) {
+          if (!this.form.title.trim()) {
             this.errorMsg = '请填写反馈标题';
             return;
           }
-          if (!this.form.description) {
+          if (!this.form.description.trim()) {
             this.errorMsg = '请填写反馈内容';
             return;
           }
@@ -1637,7 +1677,8 @@
               self.done = true;
             })
             .catch(function (err) {
-              self.errorMsg = (err && err.msg) || '提交失败，请稍后重试';
+              self.uncertain = submissionUnconfirmed(err);
+              self.errorMsg = submissionMessage(err, '反馈');
             })
             .then(function () {
               self.submitting = false;
@@ -1652,20 +1693,22 @@
         form: { contact: '', company: '', phone: '', email: '', matter: '' },
         submitting: false,
         done: false,
+        uncertain: false,
         errorMsg: '',
 
         submit: function () {
           var self = this;
+          if (this.submitting || this.done || this.uncertain) return;
           this.errorMsg = '';
-          if (!this.form.contact) {
+          if (!this.form.contact.trim()) {
             this.errorMsg = '请填写联系人';
             return;
           }
-          if (!this.form.phone && !this.form.email) {
+          if (!this.form.phone.trim() && !this.form.email.trim()) {
             this.errorMsg = '手机号与邮箱至少填写一项';
             return;
           }
-          if (!this.form.matter) {
+          if (!this.form.matter.trim()) {
             this.errorMsg = '请简单描述您想咨询的产品或问题';
             return;
           }
@@ -1675,7 +1718,8 @@
               self.done = true;
             })
             .catch(function (err) {
-              self.errorMsg = (err && err.msg) || '提交失败，请稍后重试';
+              self.uncertain = submissionUnconfirmed(err);
+              self.errorMsg = submissionMessage(err, '咨询');
             })
             .then(function () {
               self.submitting = false;
@@ -1685,36 +1729,129 @@
     });
     /* ================= 页面组件：右侧悬浮按钮组（配置驱动） ================= */
     Alpine.data('floatButtons', function () {
-      var cloud = window.__CRA1__ || {};
-      var items = Array.isArray(cloud.float_items) ? cloud.float_items : [];
-      var icons = {
-        kefu: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z',
-        phone: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z',
-        qq: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm14 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-        wechat: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z',
-        link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
-      };
+      var trigger = null, panel = null, leaveTimer = null, openedByHover = false;
+      function cancelLeave() { clearTimeout(leaveTimer); }
       return {
-        showTop: false,
         expanded: false,
-        items: items,
+        showTop: false,
         init: function () {
-          var self = this;
-          this.onScroll = function () {
-            self.showTop = window.scrollY > 600;
-          };
-          window.addEventListener('scroll', this.onScroll, { passive: true });
+          this.onScroll = () => { this.showTop = window.scrollY > 600; };
+          this.onResize = () => this.positionPanel();
           this.onScroll();
+          window.addEventListener('scroll', this.onScroll, {passive:true});
+          window.addEventListener('resize', this.onResize);
         },
         destroy: function () {
+          cancelLeave();
           window.removeEventListener('scroll', this.onScroll);
+          window.removeEventListener('resize', this.onResize);
         },
-        iconPath: function (icon) {
-          return icons[icon] || icons.link;
+        positionPanel: function () {
+          if (!panel) return;
+          var box = trigger.getBoundingClientRect(), rail = trigger.closest('.float-dock-pill').getBoundingClientRect();
+          if (!box.width || box.bottom <= rail.top || box.top >= rail.bottom) { this.closePanel(); return; }
+          var center = (Math.max(box.top, rail.top) + Math.min(box.bottom, rail.bottom)) / 2;
+          var inset = 12, gap = 10;
+          panel.style.setProperty('--float-panel-width', Math.max(0, rail.left - inset - gap) + 'px');
+          panel.style.right = (document.documentElement.clientWidth - rail.left + gap) + 'px';
+          var height = panel.offsetHeight;
+          var header = parseFloat(getComputedStyle(panel).getPropertyValue('--cra1-header-offset')) || 0;
+          var top = Math.max(header + inset, Math.min(center - height / 2, document.documentElement.clientHeight - height - inset));
+          panel.style.top = Math.round(top) + 'px';
+          panel.style.setProperty('--float-arrow-y', Math.max(10, Math.min(center - top, height - 10)) + 'px');
         },
-        isExternal: function (url) {
-          return /^https?:\/\//i.test(url || '');
+        openPanel: function (button, hover) {
+          cancelLeave();
+          if (trigger === button) {
+            if (!hover) openedByHover = false;
+            return;
+          }
+          this.closePanel();
+          trigger = button;
+          panel = button.nextElementSibling;
+          openedByHover = hover;
+          trigger.setAttribute('aria-expanded', 'true');
+          panel.hidden = false;
+          this.positionPanel();
         },
+        closePanel: function () {
+          cancelLeave();
+          if (!trigger) return;
+          trigger.setAttribute('aria-expanded', 'false');
+          panel.hidden = true;
+          trigger = panel = null;
+          openedByHover = false;
+        },
+        togglePanel: function (button) {
+          if (trigger !== button) this.openPanel(button, false);
+          else if (openedByHover) { openedByHover = false; cancelLeave(); }
+          else this.closePanel();
+        },
+        enterRow: function (event) {
+          if (event.pointerType !== 'mouse') return;
+          cancelLeave();
+          var button = event.currentTarget.querySelector('button[aria-controls]');
+          if (button) this.openPanel(button, true);
+          else this.closePanel();
+        },
+        leaveRow: function (event) {
+          if (event.pointerType !== 'mouse' || !openedByHover || !trigger || !event.currentTarget.contains(trigger)) return;
+          // Allow a diagonal crossing into the flyout. Keep a focused child usable by keyboard.
+          leaveTimer = setTimeout(() => { if (panel && !panel.contains(document.activeElement)) this.closePanel(); }, 190);
+        },
+        copyContact: async function (button) {
+          var ui=window.CRA1Shared && window.CRA1Shared.UI;
+          if (ui && await ui.copy(button.dataset.copyContact)) ui.toast('已复制客服账号');
+          else window.prompt('复制客服账号',button.dataset.copyContact);
+        },
+        toggleDock: function () {
+          this.closePanel();
+          this.expanded = !this.expanded;
+        },
+        closeDock: function () {
+          this.closePanel();
+          this.expanded = false;
+        },
+        leaveFocus: function (event) {
+          if (!this.$root.contains(event.relatedTarget)) this.closeDock();
+          else if (trigger && !trigger.parentElement.contains(event.relatedTarget)) this.closePanel();
+        },
+        escapeDock: function () {
+          if (trigger) {
+            var button = trigger, restore = panel.contains(document.activeElement);
+            this.closePanel();
+            if (restore) button.focus({preventScroll:true});
+          } else if (this.expanded) {
+            this.closeDock();
+            this.$refs.toggle.focus({preventScroll:true});
+          }
+        },
+        handleKey: function (event) {
+          var actions = 'a.float-option[href], button.float-option:not(:disabled)';
+          if (event.target.matches('.float-dock-item[aria-controls]') && ['ArrowLeft','ArrowDown'].includes(event.key)) {
+            event.preventDefault();
+            this.openPanel(event.target, false);
+            if (panel) (panel.querySelector(actions) || panel.querySelector('ul')).focus();
+            return;
+          }
+          if (!panel || !panel.contains(event.target)) return;
+          if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            var parent = trigger;
+            this.closePanel();
+            parent.focus({preventScroll:true});
+            return;
+          }
+          if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+          var items = Array.from(panel.querySelectorAll(actions));
+          if (!items.length) return;
+          event.preventDefault();
+          var index = items.indexOf(event.target);
+          if (event.key === 'Home') index = 0;
+          else if (event.key === 'End') index = items.length - 1;
+          else index = (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          items[index].focus();
+        }
       };
     });
 

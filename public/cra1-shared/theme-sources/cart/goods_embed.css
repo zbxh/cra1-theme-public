@@ -23,6 +23,8 @@ body {
 
 /* 配置卡透明时，嵌入文档也须透明，才能延续父页的白色卡片背景。 */
 html[data-cra1-theme="cart"]:not([data-cra1-native-module]) body.cra1-cart-embed {
+  /* Include the last native field's margin in the height sent to the host. */
+  display: flow-root;
   background: transparent;
 }
 
@@ -162,6 +164,9 @@ html:not([data-cra1-native-module]) body.rail-bridged .f-order,
 html:not([data-cra1-native-module]) body.rail-bridged .order-right,
 html:not([data-cra1-native-module]) body.rail-bridged .m-cloud-m .botton-buy-btn,
 html:not([data-cra1-native-module]) body.rail-bridged .m-dcim-m .botton-buy-btn { display: none !important; }
+/* The host confirms that the desktop rail is displaying this field. The
+   iframe can itself be narrow on a desktop and is not the breakpoint. */
+body.rail-bridged.cq-period-in-sidebar .cart-embed .l-config > .config-item:has(> .cycle) { display:none; }
 html:not([data-cra1-native-module]) body.rail-native .f-order,
 html:not([data-cra1-native-module]) body.rail-fallback .f-order { display: block !important; }
 

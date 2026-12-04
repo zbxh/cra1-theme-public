@@ -4,6 +4,7 @@ namespace CRA1\Theme\Storage;
 
 use CRA1\Theme\Compatibility\CartCatalog;
 use CRA1\Theme\Content\CartDescriptions;
+use CRA1\Theme\Content\CartMenuLabels;
 
 use CRA1\Theme\Files;
 
@@ -58,11 +59,13 @@ final class ConfigurationTransfer
         $notice=new AnnouncementStore($this->root);$n=$raw['notifications']['values']??AnnouncementStore::defaults();
         $document = ['format'=>'cra1-configuration','schema'=>1,'site_key'=>$this->menu()->siteKey(),'bindings'=>$this->menu()->bindings(),
             'settings'=>['website'=>$website,'member'=>$member,'cart'=>$cart,'notifications'=>$notice->normalize($n,$n,false)]];
-        $rules = $cart['content']['goodslist']['top_descriptions'];
-        if (CartDescriptions::hasScopedRules($rules)) {
-            $paths = CartCatalog::paths((new CartCatalog())->directory());
+        $paths = null;
+        foreach (['top_descriptions'=>'cart_description_bindings', 'menu_labels'=>'cart_menu_label_bindings'] as $field=>$bindings) {
+            $rules = $cart['content']['goodslist'][$field];
+            if (!CartDescriptions::hasScopedRules($rules)) continue;
+            $paths = $paths ?? CartCatalog::paths((new CartCatalog())->directory());
             foreach ($paths as $scope => $entries) {
-                $document['cart_description_bindings'][$scope] = array_intersect_key($entries, $rules[$scope]);
+                $document[$bindings][$scope] = array_intersect_key($entries, $rules[$scope]);
             }
         }
         return $document;
@@ -202,6 +205,7 @@ final class ConfigurationTransfer
         $sidebar=$settings['member']['sidebar'];unset($settings['member']['sidebar']);
         $settings=$menu->remapLinks($settings,$doc['bindings'],$same,$warnings);$settings['member']['sidebar']=$sidebar;
         $treeErrors=(new MemberCenterStore($this->root.'/runtime'))->validateTree($settings['member']['sidebar']['nodes'],true);if($treeErrors)throw new \InvalidArgumentException(implode('；',array_slice($treeErrors,0,3)));
+        $target = null;
         if (isset($settings['cart']['content']['goodslist']['top_descriptions'])) {
             $rules = CartDescriptions::normalize($settings['cart']['content']['goodslist']['top_descriptions'], true);
             if (!$same && CartDescriptions::hasScopedRules($rules)) {
@@ -215,6 +219,19 @@ final class ConfigurationTransfer
         } elseif (isset($raw['cart']['content']['goodslist']['top_descriptions'])) {
             // Older exports did not include this field.
             $settings['cart']['content']['goodslist']['top_descriptions'] = $raw['cart']['content']['goodslist']['top_descriptions'];
+        }
+        if (isset($settings['cart']['content']['goodslist']['menu_labels'])) {
+            $labels = CartMenuLabels::normalize($settings['cart']['content']['goodslist']['menu_labels'], true);
+            if (!$same && CartDescriptions::hasScopedRules($labels)) {
+                $source = $doc['cart_menu_label_bindings'] ?? [];
+                $targetPaths = $source ? ($target ?: CartCatalog::paths((new CartCatalog())->directory())) : [];
+                $unmatched = 0;
+                $labels = CartCatalog::remapRules($labels, is_array($source) ? $source : [], $targetPaths, $unmatched);
+                if ($unmatched) $warnings[] = '有 '.$unmatched.' 条购物车菜单标签未匹配目标站分类或商品，未导入。';
+            }
+            $settings['cart']['content']['goodslist']['menu_labels'] = $labels;
+        } elseif (isset($raw['cart']['content']['goodslist']['menu_labels'])) {
+            $settings['cart']['content']['goodslist']['menu_labels'] = $raw['cart']['content']['goodslist']['menu_labels'];
         }
         $next=[];$next['website']=array_replace($raw['website'],$settings['website']);
         foreach(['member'=>MemberCenterStore::class,'cart'=>CartThemeStore::class]as$domain=>$class){

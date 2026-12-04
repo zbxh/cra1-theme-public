@@ -1345,7 +1345,8 @@ if (strpos($r,'api.')===0) {
                 throw new InvalidArgumentException('请选择要预览的商品或分组');
             }
             $rules = \CRA1\Theme\Content\CartDescriptions::withPreview($rules, $scope, $id, $mode, $preview['source']);
-            $effective = \CRA1\Theme\Content\CartDescriptions::project($rules, $selection, $now);
+            $placement = ['global'=>'catalog', 'first'=>'catalog', 'second'=>'group', 'product'=>'product'][$scope];
+            $effective = \CRA1\Theme\Content\CartDescriptions::project($rules, $selection, $now, $placement);
             $preview = array_replace($preview, ['html'=>$effective['html'], 'next_change'=>$effective['next_change'],
                 'effective'=>array_intersect_key($effective, ['mode'=>true,'scope'=>true,'id'=>true])]);
         }
@@ -1786,7 +1787,7 @@ if (strpos($r,'api.')===0) {
         }
         $before = \CRA1\Theme\Content\CartDescriptions::normalize($body['before']);
         $after = \CRA1\Theme\Content\CartDescriptions::normalize($body['after']);
-        $affected = \CRA1\Theme\Content\CartDescriptions::affectedProducts($before, $after, $selections, time());
+        $affected = \CRA1\Theme\Content\CartDescriptions::affectedProducts($before, $after, $selections, time(), ($body['showGroup'] ?? true) !== false);
         json_out(['status'=>200, 'data'=>['affected'=>$affected]]);
     }
 

@@ -36,13 +36,5 @@
   }
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', panelTicket, { once:true });
   else panelTicket();
-  if (root.__CRA1_MEMBER_SNAPSHOT_PROMISE__) return;
-  root.__CRA1_MEMBER_SNAPSHOT_PROMISE__ = root.fetch('/cra1-shared/snapshot.php?domain=member', { credentials: 'omit' })
-    .then(function (response) { return response.ok ? response.json() : null; })
-    .then(function (response) {
-      if (!response || response.status !== 200 || !response.data) return null;
-      root.__CRA1_MEMBER_SNAPSHOT__ = response.data;
-      root.dispatchEvent(new CustomEvent('cra1:member-content', { detail: response.data }));
-      return response.data;
-    }).catch(function () { return null; });
+  root.CRA1Shared.Runtime.memberSnapshot();
 })(window);

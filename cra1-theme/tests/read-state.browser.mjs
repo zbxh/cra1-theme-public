@@ -135,13 +135,14 @@ try {
   await page.waitForTimeout(600)
   check(await page.locator('.cra1-articles__list').isVisible(),'failed categories do not hide a successful article list')
   const retry=page.getByRole('button',{name:'重试分类',exact:true})
-  check(await retry.count()===0,'category failure asks for browser refresh without retry');await page.getByText('页面错误，请刷新重试',{exact:true}).waitFor()
+  await retry.waitFor();check(await retry.isEnabled(),'category failure offers an independent retry')
+  await page.getByText(/分类暂时无法加载，可先查看全部公告/).waitFor()
   check(!(await page.content()).includes('fixture-secret'),'category failure hides private diagnostics')
   {
     for(const width of [1920,1440,768,390]){await page.setViewportSize({width,height:900});await shot(page,'article-category-failure')}
-    fixture.categoryFail=false;await page.reload();await page.getByRole('button',{name:'服务维护',exact:true}).waitFor()
-    check(fixture.categoryReads===2,'browser refresh requests the category endpoint')
-    check(await retry.count()===0,'browser refresh clears only the category error')
+    fixture.categoryFail=false;await retry.click();await page.getByRole('button',{name:'服务维护',exact:true}).waitFor()
+    check(fixture.categoryReads===2,'retry requests the category endpoint once')
+    check(await retry.count()===0,'retry clears only the category error')
   }
   const keywords=page.getByRole('searchbox',{name:'搜索公告'})
   await keywords.fill('旧查询');await page.getByRole('button',{name:'搜索',exact:true}).click()

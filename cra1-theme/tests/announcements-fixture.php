@@ -12,6 +12,8 @@ try {
     switch ($input['action']) {
         case 'seed':
             $result=$store->save($store->payload()['revision'],$body,'fixture');break;
+        case 'api.content.preview':
+            $result=['status'=>200,'data'=>\CRA1\Theme\Content\ContentDocument::preview((string)$body['html'],time())];break;
         case 'api.workspace.get':$result=['status'=>200,'data'=>$store->payload()];break;
         case 'api.workspace.save':$result=$store->save($body['expectedRevision'],$body['patch'],'fixture');break;
         case 'api.announcements.preview':

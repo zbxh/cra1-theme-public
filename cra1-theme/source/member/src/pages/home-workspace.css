@@ -1,0 +1,143 @@
+/* V10 scales the root font for its native templates. Use the member theme's
+   spacing and text sizes for these cards in both the live page and preview. */
+.workspace-toolbar,
+.workspace-edit-row,
+.workspace-picker > div,
+.workspace-checks,
+.workspace-choice-summary,
+.workspace-date-filter,
+.workspace-month {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--cui-space-2, 8px);
+}
+.workspace-toolbar { justify-content: flex-end; }
+.workspace-picker,
+.workspace-edit-row {
+  padding: var(--cui-space-3, 12px);
+  background: var(--cui-accent);
+  border-radius: var(--cui-radius-popover, 6px);
+}
+.workspace-picker > div { margin-top: var(--cui-space-2, 8px); }
+.workspace-picker label,
+.workspace-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--cui-space-1, 4px);
+  font-size: var(--text-sm, 14px);
+  line-height: 20px;
+}
+.workspace-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cui-space-4, 16px);
+}
+.workspace-cell {
+  min-width: 0;
+  flex: 1 1 calc((100% - var(--cui-space-4, 16px)) / 2);
+}
+.workspace-cell:empty { display: none; }
+.workspace-cell[data-width="full"] { flex-basis: 100%; }
+.workspace-edit-row { margin-bottom: 6px; font-size: 13px; }
+.workspace-edit-row > span[draggable] { cursor: grab; }
+.workspace-edit-row select { max-width: 144px; }
+.workspace-checks,
+.workspace-list { max-height: 320px; overflow: auto; }
+.workspace-list {
+  display: grid;
+  gap: var(--cui-space-2, 8px);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.workspace-list li { min-width: 0; }
+.workspace-list a,
+.workspace-list li > small { display: block; overflow-wrap: anywhere; }
+.workspace-list small,
+.workspace-metrics small,
+.workspace-choice-summary small,
+.workspace-date-filter span {
+  display: block;
+  color: var(--cui-muted);
+  font-size: var(--text-xs, 12px);
+  line-height: 18px;
+}
+.workspace-tiles,
+.workspace-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  gap: var(--cui-space-2, 8px);
+}
+.workspace-tiles a,
+.workspace-metrics a {
+  display: block;
+  padding: var(--cui-space-3, 12px);
+  border-radius: var(--cui-radius-popover, 6px);
+  background: var(--cui-accent);
+  background: color-mix(in srgb, var(--cui-accent) 72%, transparent);
+}
+.workspace-metrics strong,
+.workspace-renewals small { font-variant-numeric: tabular-nums; }
+.workspace-list progress { accent-color: var(--cui-brand); width: 100%; height: 7px; }
+
+.workspace-month { justify-content: space-between; margin-bottom: var(--cui-space-2, 8px); }
+.workspace-date-filter { justify-content: space-between; margin-bottom: var(--cui-space-1, 4px); }
+.workspace-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: var(--cui-space-2, 8px) 0;
+  text-align: center;
+}
+.workspace-days small { font-size: var(--text-xs, 12px); color: var(--cui-muted); }
+.workspace-days button {
+  min-width: 0;
+  min-height: 32px;
+  border-radius: var(--cui-radius-control, 4px);
+  background: var(--cui-accent);
+  color: var(--cui-ink);
+}
+.workspace-days button:disabled { background: transparent; color: var(--cui-muted); }
+.workspace-days button[aria-pressed="true"] { background: var(--cui-body); color: var(--cui-white); }
+
+.workspace-renewals {
+  gap: 0;
+  max-height: none;
+  overflow: visible;
+}
+.workspace-renewals li + li { border-top: 1px solid var(--cui-edge); }
+.workspace-renewals li > :is(a, span) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--cui-space-2, 8px);
+  min-height: 36px;
+  padding: var(--cui-space-1, 4px) 0;
+  font-size: var(--text-sm, 14px);
+  line-height: 20px;
+}
+.workspace-renewals li > a:hover { background: var(--cui-hover); }
+.workspace-renewal-name { flex: 1 1 100px; min-width: 0; overflow-wrap: anywhere; }
+.workspace-renewals small { white-space: nowrap; }
+.workspace-renewals + button { margin-top: var(--cui-space-2, 8px); }
+.workspace-choice-picker { display: grid; gap: var(--cui-space-2, 8px); }
+.workspace-choice-picker > input { width: 100%; min-width: 0; }
+.workspace-choice-picker label { min-width: 0; overflow-wrap: anywhere; }
+.workspace-choice-picker label input { flex-shrink: 0; }
+
+@media (max-width: 767px) {
+  .workspace-cell { flex-basis: 100%; }
+  .workspace-days,
+  .workspace-edit-row > span[draggable] { display: none; }
+  .workspace-toolbar button,
+  .workspace-edit-row button,
+  .workspace-month button,
+  .workspace-choice-summary button,
+  .workspace-date-filter button,
+  .workspace-renewals + button,
+  .workspace-renewals li > a,
+  .workspace-choice-picker label,
+  .workspace-picker label { min-height: 44px; }
+}

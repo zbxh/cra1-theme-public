@@ -32,7 +32,7 @@ export function usePageTab(defaultTab, validTabs) {
     if (next === defaultTab) url.searchParams.delete('tab')
     else url.searchParams.set('tab', next)
     // replaceState：标签切换不应该产生一堆历史记录
-    window.history.replaceState({}, '', url)
+    window.history.replaceState(window.history.state, '', url)
   }
 
   return [validTabs.includes(tab) ? tab : read(), change]

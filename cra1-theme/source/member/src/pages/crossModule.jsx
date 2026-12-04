@@ -183,7 +183,7 @@ export default function CrossModulePage() {
     <div className="space-y-4">
       <PageHeader
         title={menuName || '产品列表'}
-        description="跨模块汇总，同一视图内查看不同模块的产品"
+        description="查看这个分类下各类产品的状态和到期时间"
         actions={<Button variant="outline" size="sm" onClick={load}><RefreshCw className="size-3.5" />刷新</Button>}
       />
 

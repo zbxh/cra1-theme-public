@@ -60,7 +60,7 @@ function cra1_menu_catalog_tree(array $groups, array $products): array
             if ((int)$sub['parent_id'] !== $id) continue;
             $child = $node($sub['name'], '/cart/goodsList.htm?fpg_id=' . $id . '&spg_id=' . $subId, 3, $description($sub));
             foreach ($byGroup[$subId] ?? [] as $product) {
-                $child['children'][] = $node($product['name'], cra1_cart_product_url($product['id']), 4);
+                $child['children'][] = $node($product['name'], cra1_cart_product_url($product['id'], [], $sub), 4);
             }
             $item['children'][] = $child;
         }
@@ -119,4 +119,73 @@ function cra1_resolve_menu($text, ?array $cart = null, string $commonLinks = '')
     }
     unset($item);
     return $tree;
+}
+
+/** Project the resolved menu into the mobile rail and its shared detail pane. */
+function cra1_mobile_directory(array $tree): array
+{
+    $roots = $panels = $contextLinks = [];
+    $link = static function (array $node): array {
+        $url = $node['file_address'] ?? '';
+        return ['name' => $node['name'], 'file_address' => $url === '#' ? '' : $url, 'blank' => !empty($node['blank'])];
+    };
+    foreach ($tree as $ni => $nav) {
+        $rootLink = $link($nav);
+        $rootId = 'cra1-directory-root-' . $ni;
+        $root = $rootLink + ['id' => $rootId, 'controls' => '', 'groups' => []];
+        if (empty($nav['children'])) {
+            $roots[] = $root;
+            continue;
+        }
+
+        $panelId = 'cra1-directory-group-' . $ni;
+        $items = [];
+        $grouped = false;
+        foreach ($nav['children'] as $ci => $child) {
+            $item = $link($child);
+            if (!empty($child['children'])) {
+                $grouped = true;
+                $childId = $panelId . '-' . $ci;
+                $entries = [];
+                foreach ($child['children'] as $grand) {
+                    $entry = $link($grand);
+                    // A linked category opens its listing. A linkless group exposes its destinations.
+                    if ($entry['file_address'] === '' && !empty($grand['children'])) {
+                        foreach ($grand['children'] as $leaf) $entries[] = $link($leaf);
+                    } else {
+                        $entries[] = $entry;
+                    }
+                }
+                $panels[$childId] = ['heading' => $item, 'entries' => $entries];
+                $item['controls'] = $childId;
+            }
+            $items[] = $item;
+        }
+        $sidebar = ($nav['layout_depth'] ?? 0) === 4 ? [] : ($nav['sidebar'] ?? []);
+        foreach ($sidebar['links'] ?? [] as $extra) {
+            $entry = $link($extra);
+            if (!in_array($entry, $items, true)) $items[] = $entry;
+        }
+
+        if ($grouped) {
+            $root['controls'] = 'cra1-directory-children-' . $ni;
+            $root['groups'] = $items;
+        } else {
+            $root['controls'] = $panelId;
+            $panels[$panelId] = ['heading' => $rootLink, 'entries' => $items];
+        }
+        // Keep distinct configured destinations in the heading area, including named overviews.
+        $overview = $sidebar['overview'] ?? [];
+        $overviewLink = null;
+        if (!empty($overview['enabled']) && !empty($overview['url']) && $overview['url'] !== '#') {
+            $overviewLink = $link(['name' => $overview['name'], 'file_address' => $overview['url'], 'blank' => $overview['blank']]);
+        }
+        $sameTarget = $overviewLink && $overviewLink['file_address'] === $rootLink['file_address'] && $overviewLink['blank'] === $rootLink['blank'];
+        if ($grouped && $rootLink['file_address'] !== '' && !$sameTarget) $contextLinks[$rootId][] = $rootLink;
+        if ($overviewLink && ($grouped || $overviewLink !== $rootLink) && !in_array($overviewLink, $items, true)) {
+            $contextLinks[$rootId][] = $overviewLink;
+        }
+        $roots[] = $root;
+    }
+    return ['roots' => $roots, 'panels' => $panels, 'contextLinks' => $contextLinks];
 }

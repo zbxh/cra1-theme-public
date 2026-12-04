@@ -49,6 +49,7 @@
   var sourceId = new URL(global.location.href).searchParams.get('cra1_host')
   var prefillNotice
   var prefillRunning = false
+  var prefilledHost = ''
 
   function ticketVm() {
     var mobile = $('#template.create-box')
@@ -56,23 +57,197 @@
     return getVm() || (mobile && mobile.__vue__) || (vnode && vnode.component && vnode.component.proxy)
   }
 
-  function prefillStatus(message, retry) {
-    var container = liveRoot() || $('.ticket-create') || $('#template.create-box')
-    if (!container) return
-    if (!prefillNotice) {
-      prefillNotice = document.createElement('div')
-      prefillNotice.className = 'cra1-ticket-prefill'
-      prefillNotice.setAttribute('role', 'status')
+  var clearSubmittedDraft = function () {}
+  function startDraft() {
+    if (global.__THEME_PREVIEW__) return
+    if (!global.CRA1Shared?.Request?.getToken?.()) {
+      if (document.readyState!=='complete')global.addEventListener('load',startDraft,{once:true})
+      return
     }
-    if (!prefillNotice.isConnected) (liveForm() || $('.ticket-form', container) || container).before(prefillNotice)
-    prefillNotice.textContent = message
+    waitFor(function () {
+      var request=global.CRA1Shared && global.CRA1Shared.Request, vm=ticketVm()
+      return request && request.getToken && request.getToken() && vm && vm.ticketData && {request:request,vm:vm}
+    }, attachDraft,18000)
+  }
+  function attachDraft(ctx) {
+    var token=ctx.request.getToken(), key, notice, submitted=false, active=true
+    function sameAccount(){return ctx.request.getToken()===token}
+    clearSubmittedDraft=function(){
+      if(!sameAccount())return
+      submitted=true
+      if(key)try {sessionStorage.removeItem(key)} catch(e) {}
+    }
+    // Listen before identifying the draft. The native form is already usable.
+    var create=global.createTicket, wrapper
+    if(typeof create==='function'){
+      wrapper=function(){
+        var result=create.apply(this,arguments)
+        if(result && typeof result.then==='function')result.then(function(r){
+          if(r && r.data && Number(r.data.status)===200 && r.data.data && r.data.data.id)clearSubmittedDraft()
+        },function(){})
+        return result
+      }
+      global.createTicket=wrapper
+    }
+    global.addEventListener('pagehide',function(e){
+      if(!e.persisted){active=false;if(wrapper && global.createTicket===wrapper)global.createTicket=create}
+    })
+    global.addEventListener('pageshow',function(e){if(e.persisted && !sameAccount())global.location.reload()})
+    function unavailable(){
+      if(active && sameAccount() && !submitted)notice=ticketNotice(notice,'草稿暂时无法读取或保存。','重试草稿',identify)
+    }
+    function identify(){
+      if(!active || !sameAccount())return
+      ctx.request.request('/cra1-theme/member/workspace',{unauthorized:'silent'}).then(function(result){
+        if(!active || !sameAccount())return
+        var actor=result.data && result.data.actor
+        if(!/^\d+\.\d+$/.test(actor || '')){unavailable();return}
+        key='cra1.ticket.draft.'+actor+':'+location.pathname+':'+(sourceId||'')
+        if(notice)notice.remove()
+        if(submitted){clearSubmittedDraft();return}
+        useDraft(ctx.vm,key,sameAccount,function(){return submitted})
+      },unavailable)
+    }
+    identify()
+  }
+  function useDraft(vm,key,sameAccount,isSubmitted) {
+    var td=vm.ticketData
+    var draft, timer, restoreTimer, detach=[], pendingNames=[]
+    try { draft=JSON.parse(sessionStorage.getItem(key)||'null') } catch(e) { return }
+    var restoring=!!draft && typeof draft==='object'
+    var mobile=!!$('#template.create-box')
+    function hasSelection(){
+      var hosts=state.hostSel.length ? state.hostSel : [].concat(td.host_ids||[])
+      var onlyPrefill=prefilledHost && hosts.length===1 && String(hosts[0])===prefilledHost
+      return !!(state.stepPath.length || td.department_id || td.admin_role_id || td.ticket_type_id ||
+        (!onlyPrefill && (hosts.length || vm.hostSelectValue)))
+    }
+    function files() {
+      var upload=vm.$refs && vm.$refs.fileupload
+      return upload && Array.isArray(upload.uploadFiles)?upload.uploadFiles:(vm.fileList||[])
+    }
+    function uploadKey(file){return file.save_name || (file.response && file.response.data && file.response.data.save_name)}
+    function capture() {
+      if(isSubmitted() || !sameAccount())return
+      var list=files(), attachment=(td.attachment||[]).map(function(id){
+        var file=list.find(function(f){return uploadKey(f)===id})||{}
+        return {id:id,name:file.name || (file.file && file.file.name) || id}
+      })
+      var pending=list.filter(function(f){return f.status==='uploading'||f.status==='ready'}).map(function(f){return f.name||(f.file&&f.file.name)}).filter(Boolean)
+      var uploaded=attachment.map(function(f){return f.name})
+      pendingNames=pendingNames.filter(function(name){return uploaded.indexOf(name)===-1})
+      var hosts=state.hostSel.length ? state.hostSel : [].concat(td.host_ids||[])
+      var value={title:td.title||'',content:td.content||'',hosts:hosts,category:td.ticket_type_id||'',department:td.department_id||'',role:td.admin_role_id||'',
+        path:state.stepPath.map(function(n){return n.id}),stage:state.stage,attachment:attachment,pending:Array.from(new Set(pendingNames.concat(pending)))}
+      // A reload during option loading must preserve the saved selection and
+      // attachments while still recording text or choices made in this visit.
+      if(restoring){
+        if(!hasSelection())['hosts','category','department','role','path','stage'].forEach(function(field){value[field]=draft[field]||value[field]})
+        if(!list.length && !attachment.length){value.attachment=draft.attachment||[];value.pending=draft.pending||[]}
+      }
+      try {
+        if(value.title||value.content||hosts.length||value.category||value.department||value.role||attachment.length||value.pending.length||value.path.length)sessionStorage.setItem(key,JSON.stringify(value))
+        else sessionStorage.removeItem(key)
+      } catch(e) {}
+    }
+    function later(){clearTimeout(timer);timer=setTimeout(capture,220)}
+    if(typeof vm.$watch==='function')detach.push(vm.$watch('ticketData',later,{deep:true}))
+    document.addEventListener('input',later,true)
+    document.addEventListener('change',later,true)
+    document.addEventListener('click',later,true)
+    global.addEventListener('pagehide',function(e){
+      capture();clearTimeout(timer)
+      if(e.persisted)return
+      clearTimeout(restoreTimer)
+      detach.forEach(function(stop){if(typeof stop==='function')stop()})
+      document.removeEventListener('input',later,true);document.removeEventListener('change',later,true);document.removeEventListener('click',later,true)
+    })
+    if(!restoring){capture();return}
+    // Title and body do not depend on the product or department catalog.
+    if(!td.title)td.title=String(draft.title||'')
+    if(!td.content || td.content===state.autoTpl)td.content=String(draft.content||'')
+    var messages=[], started=Date.now()
+    function matchId(list,id){return (list||[]).find(function(row){return String(row.id)===String(id)})}
+    function restore(){
+      if(!sameAccount()||isSubmitted())return
+      var types=vm.ticketType||[], departments=vm.departmentList && vm.departmentList.length?vm.departmentList:types
+      var keepSelection=hasSelection()
+      var waiting=!keepSelection && ((draft.hosts?.length && !(vm.hostList||[]).length)||(draft.category && !types.length&&!departments.length)||
+        (draft.path?.length && !mobile && !state.cfg && !premiumTemplate()))
+      if(waiting && Date.now()-started<7500){restoreTimer=setTimeout(restore,160);return}
+      if(!keepSelection)restoreSelection(types,departments)
+      var attachments=(draft.attachment||[]).filter(function(f){return f && typeof f.id==='string' && typeof f.name==='string'})
+      if(attachments.length && !(td.attachment||[]).length && !files().length){
+        vm.fileList=attachments.map(function(f){return {name:f.name,file:{name:f.name},save_name:f.id,status:'success',response:{status:200,data:{save_name:f.id}}}})
+        td.attachment=attachments.map(function(f){return f.id})
+        messages.push('已带回上传记录，若附件过期，请移除后重新上传。')
+      }
+      pendingNames=Array.isArray(draft.pending)?draft.pending:[]
+      if(pendingNames.length)messages.push('请重新上传未完成的附件：'+pendingNames.join('、'))
+      ticketNotice(null,'已恢复本标签页的工单草稿。'+messages.join(' '))
+      restoring=false;capture()
+    }
+    function restoreSelection(types,departments){
+      if(draft.path?.length && state.cfg && Number(state.cfg.enabled) && renderStepper()){
+        var path=[],children=state.cfg.categories
+        for(var id of draft.path) {
+          var item=matchId(visibleEnabled(children),id)
+          if(!item)break
+          path.push(item);children=item.children
+        }
+        if(path.length===draft.path.length){
+          state.stepPath=path
+          if(draft.stage==='form')startForm(path[path.length-1])
+          else if(draft.stage==='tutorial')finishPicking(path[path.length-1])
+          else renderStep(path.length)
+        }else messages.push('问题分类已调整，请重新选择。')
+      }
+      var hosts=(draft.hosts||[]).map(function(id){return matchId(vm.hostList,id)}).filter(function(h){return h && h.status!=='Deleted' && !(vm.hasApp && h.isDue)})
+      if(hosts.length!== (draft.hosts||[]).length)messages.push('部分产品已无法关联。')
+      if(hosts.length){
+        if(state.renderHostSelection){state.hostSel=hosts.map(function(h){return h.id}).slice(0,MAX_HOSTS);state.renderHostSelection()}
+        else if(typeof vm.selectHost==='function')vm.selectHost(hosts[0])
+        else td.host_ids=Array.isArray(td.host_ids)?hosts.map(function(h){return h.id}):hosts[0].id
+      }
+      else if(!draft.hosts?.length && draft.category && typeof vm.selectNoHost==='function')vm.selectNoHost()
+      // Some native wizards clear the department and type when the host changes.
+      var department=matchId(departments,draft.department), role=matchId(departments,draft.role)
+      if(department && 'department_id' in td){
+        if(typeof vm.selectDepartment==='function')vm.selectDepartment(department)
+        else td.department_id=department.id
+      }
+      if(role && 'admin_role_id' in td)td.admin_role_id=role.id
+      var type=matchId(department?department.type||[]:types,draft.category)
+      if(type){
+        if(typeof vm.selectType==='function')vm.selectType(type)
+        else td.ticket_type_id=type.id
+      }else if(draft.category)messages.push('请核对工单部门或分类。')
+    }
+    restore()
+  }
+
+  function prefillStatus(message, retry) {
+    prefillNotice=ticketNotice(prefillNotice,message,'重试关联',retry ? function(){startPrefill(true)} : null)
+  }
+
+  function ticketNotice(notice,message,label,retry) {
+    var container = liveRoot() || $('.ticket-create') || $('#template.create-box')
+    if (!container) return notice
+    if (!notice) {
+      notice = document.createElement('div')
+      notice.className = 'cra1-ticket-prefill'
+      notice.setAttribute('role', 'status')
+    }
+    if (!notice.isConnected) (liveForm() || $('.ticket-form', container) || container).before(notice)
+    notice.textContent = message
     if (retry) {
       var button = document.createElement('button')
       button.type = 'button'
-      button.textContent = '重试关联'
-      button.addEventListener('click', function () { startPrefill(true) }, { once: true })
-      prefillNotice.appendChild(button)
+      button.textContent = label
+      button.addEventListener('click', retry, { once: true })
+      notice.appendChild(button)
     }
+    return notice
   }
 
   function startPrefill(retry) {
@@ -111,6 +286,7 @@
             state.renderHostSelection()
           } else if (typeof vm.selectHost === 'function') vm.selectHost(host)
           else vm.ticketData.host_ids = Array.isArray(selected) ? [host.id] : host.id
+          prefilledHost=String(host.id)
           done()
           return
         }
@@ -741,6 +917,7 @@
         .then(function (res) {
           if (res.status === 200 && res.data && res.data.id) {
             submitted = true
+            clearSubmittedDraft()
             toast('工单提交成功，正在跳转…')
             setTimeout(function () {
               var target = new URL('ticketDetails.htm', global.location.href)
@@ -805,6 +982,7 @@
   }
 
   function init() {
+    startDraft()
     if (sourceId) {
       if (document.readyState === 'complete') startPrefill()
       else global.addEventListener('load', startPrefill, { once: true })

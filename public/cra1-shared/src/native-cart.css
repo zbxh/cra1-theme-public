@@ -3,8 +3,10 @@
 html:is([data-cra1-native-cart],[data-cra1-native-panel]) body {
   margin: 0;
   background: var(--cui-page);
-  /* Native theme/index.js sets its own HTML variables; keep the navigation
-     and configuration palette local without changing that native script. */
+}
+html[data-cra1-native-panel] body,
+html[data-cra1-native-cart] :is(.cra1-header, .cra1-aside),
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content {
   --color-primary: var(--cui-brand);
 }
 html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.cra1-header,.cra1-aside,.cra1-aside__overlay,.cra1-notices-host,.cra1-notice-reader),
@@ -34,137 +36,25 @@ html:is([data-cra1-native-cart],[data-cra1-native-panel]) .cra1-notices-host { f
 /* Prevent the unmounted Vue template from stretching the page while it loads. */
 html[data-cra1-native-cart] .goods .config-box > el-popover { display: none; }
 
-/* Align the outer shell with the CRA1 cart. Leave native children and their layout rules alone. */
-html[data-cra1-native-cart] :is(.goods > .el-container > .el-container > .el-main, :where(#template)):has(> .cra1-native-cart-categories) {
+/* Keep the page gutters while the form and its calculator provide the card surfaces. */
+html[data-cra1-native-cart] :is(.goods > .el-container > .el-container > .el-main, :where(#template)):has(> .cgs-heading, > [data-cra1-cart-description]) {
   --cra1-cart-gutter: clamp(8px, 1.6vw, 24px);
   box-sizing: border-box;
   width: calc(100% - 2 * var(--cra1-cart-gutter));
   max-width: 1440px;
   min-width: 0;
   margin: 16px auto 24px;
-  padding: clamp(8px, 1.4vw, 20px);
-  border: 1px solid var(--cui-edge);
-  border-radius: var(--cui-radius-card);
-  background: var(--cui-surface);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 @media (max-width: 560px) {
-  html[data-cra1-native-cart] :is(.goods > .el-container > .el-container > .el-main, :where(#template)):has(> .cra1-native-cart-categories) {
+  html[data-cra1-native-cart] :is(.goods > .el-container > .el-container > .el-main, :where(#template)):has(> .cgs-heading, > [data-cra1-cart-description]) {
     margin-block: 8px 16px;
   }
 }
-html[data-cra1-native-cart] .cra1-native-cart-categories {
-  font: 400 14px/1.5 var(--cui-font);
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories :is([hidden], dialog:not([open])) {
-  display: none;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-catalog-filters {
-  display: none;
-}
-@media (max-width: 1024px) {
-  html[data-cra1-native-cart] .cl-native-catalog-has-picker .cl-native-catalog-desktop { display: none; }
-  html[data-cra1-native-cart] .cra1-native-cart-categories .cl-catalog-filters { display: grid; }
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-group {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--cui-edge);
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 8px;
-  color: var(--cui-title);
-  font: 600 15px/24px var(--cui-font);
-  overflow-wrap: anywhere;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-item {
-  box-sizing: border-box;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 6px 14px;
-  border-radius: var(--cui-radius-control);
-  color: var(--cui-muted);
-  font: inherit;
-  line-height: 20px;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-item-sub {
-  padding: 4px 12px;
-  font-size: 13px;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-item[aria-current] {
-  background: var(--cui-selected);
-  color: var(--cui-ink);
-  font-weight: 600;
-}
-@media (hover: hover) {
-  html[data-cra1-native-cart] .cra1-native-cart-categories a.cl-nav-item:hover {
-    background: var(--cui-hover);
-    color: var(--cui-ink);
-  }
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-nav-item:focus-visible {
-  outline: 2px solid var(--cui-focus);
-  outline-offset: 2px;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-native-catalog-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--cui-radius-card);
-  background: var(--cui-selected);
-  color: var(--cui-selection-mark);
-  font-size: 18px;
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-native-catalog-sheet[open] {
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  inset: auto 0 0;
-  box-sizing: border-box;
-  width: min(100%, 560px);
-  max-width: none;
-  max-height: 80vh;
-  max-height: min(80dvh, 720px);
-  margin: 0 auto;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cui-radius-card) var(--cui-radius-card) 0 0;
-  background: var(--cui-surface);
-  color: var(--cui-body);
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-native-catalog-sheet::backdrop {
-  background: color-mix(in srgb, var(--cui-night) 30%, transparent);
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-native-catalog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  gap: 12px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--cui-edge);
-}
-html[data-cra1-native-cart] .cra1-native-cart-categories .cl-native-catalog-body {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-}
-html[data-cra1-native-cart]:has(.cl-native-catalog-sheet[open]) { overflow: hidden; }
-
 /* The common native desktop fallback has a fixed sidebar at top:0. Put those
    same nodes in two columns so it cannot cover the header or page notices. */
 html[data-cra1-native-cart] .config-box .content .common-box:has(> .l-config + .order-right) {
@@ -219,36 +109,42 @@ html[data-cra1-native-cart] .config-box .content .common-box:has(> .l-config + .
 html[data-cra1-native-cart] .config-box .content .common-box:has(> .l-config + .order-right) > .order-right > .flod {
   display: none;
 }
+@media (min-width:1025px) {
+  html[data-cra1-native-cart]:not([data-cra1-native-styled]) .el-main:has(> .cgs-heading[data-cra1-product-switch]) .common-box > .l-config + .order-right {
+    top:calc(var(--header-h,48px) + 58px);
+    max-height:calc(100dvh - var(--header-h,48px) - 58px);
+  }
+}
 /* Color and shape only: no sizing, positioning, extra controls or DOM rewriting. */
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :where(.config-box) .el-input__inner,
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :where(.config-box) .el-textarea__inner {
+html[data-cra1-native-panel] :where(.config-box) .el-input__inner,
+html[data-cra1-native-panel] :where(.config-box) .el-textarea__inner {
   background-color: var(--cui-field);
   border-color: var(--cui-control-edge);
   border-radius: var(--cui-radius-control);
   color: var(--cui-body);
 }
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .config-box .el-button { border-radius: var(--cui-radius-control); }
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .config-box .el-button--primary:not(.is-plain):not(.is-disabled) {
+html[data-cra1-native-panel] .config-box .el-button { border-radius: var(--cui-radius-control); }
+html[data-cra1-native-panel] .config-box .el-button--primary:not(.is-plain):not(.is-disabled) {
   background: var(--cui-button-highlight),var(--cui-button-gradient);
   border-color: var(--cui-brand);
   color: var(--cui-white);
 }
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .config-box .el-input__inner:focus,
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .config-box .el-textarea__inner:focus {
+html[data-cra1-native-panel] .config-box .el-input__inner:focus,
+html[data-cra1-native-panel] .config-box .el-textarea__inner:focus {
   border-color: var(--cui-focus);
 }
 /* Only known Element poppers are adapted outside the module subtree. Their
    values, geometry, mounting, selection events and price handlers stay native. */
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.el-select-dropdown,.el-dropdown-menu,.el-cascader__dropdown,.el-picker-panel,.el-popover) {
+html[data-cra1-native-panel] :is(.el-select-dropdown,.el-dropdown-menu,.el-cascader__dropdown,.el-picker-panel,.el-popover) {
   border-color:var(--cui-control-edge); border-radius:var(--cui-radius-popover); background:var(--cui-surface);
   color:var(--cui-body); box-shadow:var(--cui-shadow-pop);
 }
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .el-select-dropdown__list {padding:5px;}
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.el-select-dropdown__item,.el-dropdown-menu__item,.el-cascader-node) {border-radius:var(--cui-radius-control);color:var(--cui-body);}
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.el-select-dropdown__item.selected,.el-select-dropdown__item.hover,.el-dropdown-menu__item:focus,.el-dropdown-menu__item:hover,.el-cascader-node.in-active-path) {background:var(--cui-selected);color:var(--cui-ink);}
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.el-select-dropdown__item.is-disabled,.el-dropdown-menu__item.is-disabled,.el-cascader-node.is-disabled) {background:transparent;color:var(--cui-muted);}
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) :is(.el-dialog,.el-message-box) {border-color:var(--cui-control-edge);border-radius:var(--cui-radius-card);background:var(--cui-surface);color:var(--cui-body);box-shadow:var(--cui-shadow-pop);}
-html:is([data-cra1-native-cart],[data-cra1-native-panel]) .config-box :is(button,a,input,textarea):focus-visible {
+html[data-cra1-native-panel] .el-select-dropdown__list {padding:5px;}
+html[data-cra1-native-panel] :is(.el-select-dropdown__item,.el-dropdown-menu__item,.el-cascader-node) {border-radius:var(--cui-radius-control);color:var(--cui-body);}
+html[data-cra1-native-panel] :is(.el-select-dropdown__item.selected,.el-select-dropdown__item.hover,.el-dropdown-menu__item:focus,.el-dropdown-menu__item:hover,.el-cascader-node.in-active-path) {background:var(--cui-selected);color:var(--cui-ink);}
+html[data-cra1-native-panel] :is(.el-select-dropdown__item.is-disabled,.el-dropdown-menu__item.is-disabled,.el-cascader-node.is-disabled) {background:transparent;color:var(--cui-muted);}
+html[data-cra1-native-panel] :is(.el-dialog,.el-message-box) {border-color:var(--cui-control-edge);border-radius:var(--cui-radius-card);background:var(--cui-surface);color:var(--cui-body);box-shadow:var(--cui-shadow-pop);}
+html[data-cra1-native-panel] .config-box :is(button,a,input,textarea):focus-visible {
   outline: 2px solid var(--cui-focus);
   outline-offset: 2px;
 }

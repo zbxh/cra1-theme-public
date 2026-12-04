@@ -1,0 +1,338 @@
+/* Native module fields inside the phone configuration area. The host viewport
+   sets the marker, including when a desktop layout contains a narrow iframe. */
+[data-co-phone-form], .co-field-menu, body.cra1-cart-embed:has([data-co-phone-form]) {
+  --co-ink: var(--cui-ink,#262a2d);
+  --co-muted: var(--cui-subtle,#626970);
+  --co-edge: var(--cui-edge,#d4d8da);
+  --co-paper: var(--cui-surface,#fff);
+  --co-tint: var(--cui-surface-alt,#f4f5f5);
+  --co-graphite: #303639;
+  --co-gold: #ac9061;
+  --co-face: linear-gradient(155deg,var(--co-paper),var(--co-tint));
+}
+
+/* The host width activates this marker even when the installed module supplies
+   its desktop tabs. Size only the top-level configuration mode selector. */
+html[data-cra1-theme="cart"] .cart-embed .mf-cloud[data-co-phone-form] > .cl-config-method {
+  margin:0 0 6px;
+}
+html[data-cra1-theme="cart"] .cart-embed [data-co-phone-form] > .cl-config-tabs > .el-tabs__header {
+  padding:0 0 8px;
+  margin:0 0 10px;
+}
+.cart-embed [data-co-phone-form] > .cl-config-tabs > .el-tabs__header .el-tabs__nav {
+  display:flex; gap:6px; width:100%; float:none;
+}
+html[data-cra1-theme="cart"] .cart-embed [data-co-phone-form] > .cl-config-tabs > .el-tabs__header .el-tabs__nav > .el-tabs__item {
+  flex:1 1 0; display:flex; align-items:center; justify-content:center;
+  min-width:0; min-height:44px; height:auto; margin:0; padding:6px 8px !important;
+  line-height:1.35; white-space:normal; text-align:center; overflow-wrap:anywhere;
+}
+.rail-bridged .cart-embed [data-co-phone-form] > .cl-config-tabs > .el-tabs__content,
+.rail-bridged .cart-embed [data-co-phone-form] .fast-form { padding-bottom:0; }
+.rail-bridged [data-co-phone-form] .co-native-order-qty { display:none; }
+
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form .el-form-item:not(:has(.co-range,.co-choice-field)),
+:is(.cart-page .config-box,html) [data-co-phone-form] > .config-item {
+  box-sizing:border-box; min-width:0; margin:0 0 10px;
+  padding:10px 11px 12px !important; border:1px solid var(--co-edge);
+  border-radius:var(--cui-radius-card,8px); background:var(--co-paper) !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item > .el-form-item__label {
+  float:none; box-sizing:border-box; width:100% !important; max-width:100%;
+  padding:0 0 8px !important; color:var(--co-ink) !important;
+  font-size:14px !important; font-weight:600; line-height:1.5 !important; text-align:left;
+  white-space:normal; overflow-wrap:anywhere;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item > .el-form-item__content {
+  display:block; box-sizing:border-box; width:100%; min-width:0; margin-left:0 !important;
+  background:transparent; color:var(--co-ink); font-size:14px; line-height:1.5;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item__content::before,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item__content::after { content:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item:has(.co-choice-field,.co-range) { background:var(--co-paper) !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-inline-picker {
+  width:100%; margin:0 0 8px; padding:9px 11px 12px;
+  border:1px solid var(--co-edge); border-radius:var(--cui-radius-card,8px); background:var(--co-paper);
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-inline-picker legend { float:left; width:100%; min-height:24px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-inline-picker .co-grid { clear:both; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-inline-picker .co-option { align-items:center; text-align:center; padding-inline:6px; }
+
+/* Keep the native label/input pair, focus target, option slot and change event. */
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item .el-radio-group:not(:has(> .el-radio-button)),
+:is(.cart-page .config-box,html) [data-co-phone-form] .click-select:not(.cascade-selector),
+:is(.cart-page .config-box,html) [data-co-phone-form] .level-options,
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(74px,100%),1fr));
+  gap:7px; width:100%; min-width:0; margin:0; padding:0;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio-button {
+  display:flex; width:auto !important; min-width:0; max-width:100%; margin:0 !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio-button__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio,
+:is(.cart-page .config-box,html) [data-co-phone-form] .click-select .item,
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle .item {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  box-sizing:border-box; width:100%; min-width:0; height:auto; min-height:var(--cc-choice-height,44px);
+  margin:0 !important; padding:3px 5px !important; border:1px solid var(--co-edge) !important;
+  border-radius:var(--cui-radius-control, 4px) !important; background:var(--co-face) !important; color:var(--co-ink) !important;
+  box-shadow:none !important; font-family:inherit; font-size:14px;
+  font-weight:550; line-height:1.35 !important; text-align:center; white-space:normal !important;
+  overflow:visible; overflow-wrap:anywhere; text-overflow:clip; cursor:pointer;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio .el-radio__label {
+  padding:0; color:inherit; white-space:normal; overflow-wrap:anywhere;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio .el-radio__input {
+  position:absolute; width:1px; height:1px; opacity:0;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle .item.com-active {
+  border-color:var(--cc-active) !important; background:var(--cc-fill) !important;
+  color:var(--co-ink) !important; box-shadow:var(--cc-ring) !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle .item.com-active::after {
+  content:none !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .cycle .item > .el-icon-check { display:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle .item { flex-direction:column; gap:2px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .cycle :is(.name,.price) { margin:0; color:inherit; font-size:14px; line-height:1.4; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-button.is-disabled .el-radio-button__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio-group .el-radio.is-disabled {
+  border:1px dashed var(--co-edge) !important; background:var(--co-tint) !important;
+  color:var(--co-muted) !important; box-shadow:none !important; cursor:not-allowed;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .app-preset-select .el-radio-group {
+  grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .app-preset-select .el-radio__label {
+  display:flex; flex-wrap:wrap; gap:4px; width:auto; text-align:left;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .app-preset-main { flex:1 1 76px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .app-preset-name { white-space:normal; overflow:visible; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .app-preset-price { padding:0; color:inherit; font-size:12px; }
+
+/* Text fields, native selects and the controls on either side of a stepper. */
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-input,.el-input-number,.el-textarea,.el-select,.el-cascader) {
+  box-sizing:border-box; min-width:0; max-width:100%;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-form-item__content,.config-way) > :is(.el-input,.el-select,.el-textarea,.el-cascader),
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.login-box,.group-box,.choose-net,.top-select) .el-select {
+  width:100% !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input .el-input__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-textarea .el-textarea__inner {
+  box-sizing:border-box; width:100%; min-width:0; min-height:44px; height:44px;
+  padding-inline:11px; border:1px solid var(--co-edge) !important; border-radius:var(--cui-radius-control, 4px) !important;
+  background:var(--co-paper); color:var(--co-ink); font-family:inherit; font-size:16px;
+  line-height:1.4; box-shadow:inset 0 1px 2px #18202408;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-textarea .el-textarea__inner { min-height:78px; height:auto; padding-block:9px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input--suffix .el-input__inner { padding-right:32px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input--prefix .el-input__inner { padding-left:32px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input.is-disabled .el-input__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-textarea.is-disabled .el-textarea__inner {
+  background:var(--co-tint); color:var(--co-muted); box-shadow:none;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input-number { width:132px; line-height:42px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input-number .el-input__inner { padding-inline:34px; text-align:center; font-variant-numeric:tabular-nums; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input-number.is-without-controls .el-input__inner { padding-inline:8px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input-number.is-controls-right .el-input__inner { padding-left:8px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-input-number__decrease,.el-input-number__increase) {
+  width:30px; background:var(--co-tint); color:var(--co-ink); font-size:14px;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-input-number__decrease,.el-input-number__increase).is-disabled { color:var(--co-muted); opacity:.62; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-input__inner,.el-textarea__inner):focus,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-input.is-focus .el-input__inner {
+  border-color:var(--co-gold) !important; outline:none; box-shadow:0 0 0 2px #ac906128;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-form-item.is-error,.vpc-error) :is(.el-input__inner,.el-textarea__inner) {
+  border-color:var(--cui-danger,#a13f37) !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.s-tip,.demand-des,.des,.vpc-error-tip,.error-tip,.el-form-item__error) {
+  max-width:100%; line-height:1.5 !important; font-size:12px;
+  white-space:normal; overflow-wrap:anywhere;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.s-tip,.demand-des,.des) { margin:7px 0 0; color:var(--co-muted); }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.error-tip,.vpc-error-tip,.el-form-item__error) {
+  position:static; display:block; padding:4px 0 0; color:var(--cui-danger,#a13f37);
+}
+:is(.co-field-menu,body.cra1-cart-embed:has([data-co-phone-form]) .el-popper).el-select-dropdown, .co-field-menu.el-cascader__dropdown {
+  box-sizing:border-box; max-width:calc(100vw - 12px); border:1px solid var(--co-edge);
+  border-radius:var(--cui-radius-popover,6px); background:var(--co-paper); box-shadow:0 7px 20px #20262b24;
+}
+:is(.co-field-menu,body.cra1-cart-embed:has([data-co-phone-form]) .el-popper).el-select-dropdown .el-select-dropdown__item {
+  box-sizing:border-box; height:auto; min-height:42px; padding:10px 20px; font:inherit;
+  font-size:14px; line-height:1.45; white-space:normal; overflow-wrap:anywhere;
+}
+:is(.co-field-menu,body.cra1-cart-embed:has([data-co-phone-form]) .el-popper).el-select-dropdown .el-select-dropdown__item.selected { background:var(--co-tint); color:var(--co-ink); font-weight:650; }
+:is(.co-field-menu,body.cra1-cart-embed:has([data-co-phone-form]) .el-popper).el-select-dropdown .el-select-dropdown__item.is-disabled { color:var(--co-muted); opacity:.65; }
+
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.login-box,.group-box,.port-box) {
+  box-sizing:border-box; min-width:0; width:100%; max-width:none;
+  margin:10px 0 0; padding:10px 0 0; border:0; border-top:1px solid var(--co-edge);
+  border-radius:0; background:transparent;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form :is(.login-box,.group-box) .el-form-item,
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-item .custom-config .el-form-item {
+  margin:0 0 8px !important; padding:0 !important; background:transparent !important; border:0;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.login-box,.group-box) .el-form-item:last-child { margin-bottom:0 !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .login-box .el-form-item__label { font-size:13px !important; padding-bottom:5px !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .login-box .el-form-item:has(.jump-box,.error-tip:only-child) .el-form-item__label { display:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form .empty-item { border:0; margin:0; padding:0 !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form .empty-item .el-form-item__label { display:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-password-row,
+:is(.cart-page .config-box,html) [data-co-phone-form] .choose-net,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item__content:has(> .el-icon-refresh) {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:5px; align-items:center;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item__content:has(> .el-icon-refresh) > :is(.s-tip,.error-tip,.el-form-item__error) { grid-column:1/-1; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.co-password-row,.login-box,.choose-net) .el-input { width:100%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] button.el-icon-refresh {
+  display:inline-grid; place-items:center; width:44px; height:44px; margin:0; padding:0;
+  border:1px solid var(--co-edge); border-radius:var(--cui-radius-control, 4px); background:var(--co-face); color:var(--co-ink);
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-password-editor .test-password { display:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .co-password-editor:focus-within .test-password {
+  display:grid; gap:3px; padding:8px 10px; margin-top:6px;
+  border-radius:var(--cui-radius-control,4px); background:var(--co-tint); color:var(--co-muted); font-size:12px; line-height:1.5;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .test-password .t-item { display:block; line-height:1.5; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .test-password .dot { display:inline-block; width:5px; height:5px; margin:0 5px 2px 0; border-radius:50%; background:var(--co-muted); }
+:is(.cart-page .config-box,html) [data-co-phone-form] .test-password .el-icon-check { color:var(--co-ink); }
+:is(.cart-page .config-box,html) [data-co-phone-form] .jump-box { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .add-ssh { min-height:36px; color:var(--co-ink); text-decoration:underline; text-underline-offset:3px; }
+.cart-embed [data-co-config-form] .ssh-port-setting > .el-form-item__content {
+  display:flex; flex-wrap:wrap; align-items:center; gap:var(--cc-choice-gap,6px);
+}
+/* Element's clearfix occupies a flex slot before the first radio. */
+.cart-embed [data-co-config-form] .ssh-port-setting > .el-form-item__content::before,
+.cart-embed [data-co-config-form] .ssh-port-setting > .el-form-item__content::after { content:none; }
+.cart-embed [data-co-config-form] .ssh-port-setting .port-box {
+  display:flex; align-items:center; margin:0; padding:0; border:0;
+}
+.cart-embed [data-co-config-form] .ssh-port-setting .el-input-number {
+  display:flex; width:108px; margin:0; line-height:1;
+}
+html .cart-embed [data-co-config-form] .ssh-port-setting .el-input__inner,
+html .cart-embed [data-co-config-form] .co-port-input input {
+  box-sizing:border-box; min-height:var(--cc-choice-height); height:var(--cc-choice-height);
+  border-radius:var(--cui-radius-control,4px); padding-block:0; text-align:center;
+}
+.cart-embed [data-co-phone-form] .ssh-port-setting .el-radio-group,
+.cart-embed [data-co-phone-form] .ssh-port-setting .port-box,
+.cart-embed [data-co-phone-form] .ssh-port-setting .el-input-number { width:100%; }
+.cart-embed [data-co-phone-form] .ssh-port-setting .co-default-port .el-radio-button__inner,
+.cart-embed [data-co-phone-form] .co-port-picker .co-option:first-child {
+  padding-inline:2px !important; font-size:13px; word-break:normal; overflow-wrap:normal;
+}
+
+
+/* A single boolean has one visible label and a full-width hit target. Multi-
+   select fields retain separate checkboxes and their visible labels. */
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form-item.renew:has(> .el-form-item__content > .el-checkbox:only-child) { padding:0 11px !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew:has(> .el-form-item__content > .el-checkbox:only-child) > .el-form-item__label { display:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-form-item__content > .el-checkbox:only-child {
+  display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between;
+  width:100%; min-height:48px; gap:10px; margin:0;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-checkbox__label { color:var(--co-ink); font-size:14px; white-space:normal; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox__label { padding:0; font-weight:550; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox:only-child .el-checkbox__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-switch__core {
+  box-sizing:border-box; width:38px !important; height:22px; border:1px solid #9fa6a9 !important;
+  border-radius:99px; background:#c4c9cc !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox.is-checked:only-child .el-checkbox__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-switch.is-checked .el-switch__core { background:var(--co-graphite) !important; border-color:var(--co-graphite) !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox:only-child .el-checkbox__inner::after,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-switch__core::after {
+  box-sizing:border-box; position:absolute; inset:2px auto auto 2px; width:16px; height:16px;
+  margin:0; border:0; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0003;
+  transform:none;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox.is-checked .el-checkbox__inner::after,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-switch.is-checked .el-switch__core::after { left:18px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-switch { min-height:44px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-form .switch-item:has(.el-switch) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:2px !important;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .switch-item:has(.el-switch) > .el-form-item__label { padding-bottom:0 !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .switch-item:has(.el-switch)::before,:is(.cart-page .config-box,html) [data-co-phone-form] .switch-item:has(.el-switch)::after { content:none; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.group-select,.group-box .select,.el-checkbox-group) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.group-select,.group-box,.el-checkbox-group) .el-checkbox {
+  display:inline-flex; align-items:center; max-width:100%; min-height:40px; margin:0; white-space:normal;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-checkbox__input.is-checked .el-checkbox__inner,
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-radio__input.is-checked .el-radio__inner {
+  border-color:var(--co-graphite); background:var(--co-graphite);
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-checkbox.is-disabled .el-checkbox__label { color:var(--co-muted); }
+:is(.cart-page .config-box,html) [data-co-phone-form] .renew .el-checkbox.is-disabled .el-checkbox__inner { opacity:.6; }
+
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.vpc,.clm-sub-box,.top-select,.opt-item,.tip-box,.level-row,.config-way) { min-width:0; max-width:100%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .vpc { display:grid; gap:7px; margin:8px 0 0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .vpc > .el-select { width:100%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .vpc .custom,
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-sub-box .custom {
+  display:grid; grid-template-columns:minmax(0,1.4fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);
+  align-items:center; column-gap:2px; width:100%; margin:0;
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .vpc .custom > *,
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-sub-box .custom > * { width:auto !important; min-width:0; margin:0 !important; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.vpc .custom,.clm-sub-box .custom) .el-input__inner { padding-inline:2px; text-align:center; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.vpc .custom,.clm-sub-box .custom) .el-input--suffix .el-input__inner { padding-right:15px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.vpc .custom,.clm-sub-box .custom) .el-input__suffix { right:1px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.vpc .custom,.clm-sub-box .custom) .el-input__suffix .el-input__icon { width:14px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .top-select { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr)); gap:7px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .top-select .el-select { margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .opt-content .opt-item { display:flex; flex-wrap:wrap; align-items:center; gap:5px; overflow:visible; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .opt-item .el-select { flex:1 1 88px; margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .opt-item .config-number { width:106px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .opt-item .del { display:inline-grid; place-items:center; min-width:36px; min-height:44px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .tip-box { flex-wrap:wrap; gap:4px 8px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .tip-box .add { display:inline-flex; align-items:center; gap:4px; min-height:40px; color:var(--co-ink); }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(button.del,button.add) { padding:2px 5px; border:0; background:transparent; font:inherit; cursor:pointer; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-table-scroll { width:100%; max-width:100%; overflow:auto; }
+:is(.cart-page .config-box,html) [data-co-phone-form] table.line-spec-table { width:100%; min-width:0; font-size:13px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-table :is(th,td) { padding:8px 5px; white-space:normal; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-table th:nth-child(2) { width:17%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-table th:nth-child(3) { width:23%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-content { flex-wrap:wrap; gap:3px 5px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-content .el-radio { flex:1 1 92px; min-height:36px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-content .el-radio__label { white-space:normal; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-content .el-tag { max-width:100%; height:auto; white-space:normal; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .line-spec-table .line-spec-name-text { white-space:normal; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .cloud-box { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px; margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .cloud-box .cloud-item { box-sizing:border-box; width:100%; margin:0; border:1px solid var(--co-edge); border-radius:var(--cui-radius-control,4px); }
+:is(.cart-page .config-box,html) [data-co-phone-form] .cloud-item .top { padding:8px 12px; border-radius:var(--cui-radius-control,4px) var(--cui-radius-control,4px) 0 0; white-space:normal; line-height:1.5; overflow-wrap:anywhere; }
+
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-way { flex-wrap:wrap; gap:5px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-way > .el-select { flex:1 1 130px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .config-way .unit { margin:0; color:var(--co-muted); font-size:12px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .cascade-selector { display:grid; gap:8px; width:100%; margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .level-row { margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .level-label { margin:0 0 4px; color:var(--co-muted); font-size:13px; line-height:1.5; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .qty-control { width:100%; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .qty-control .el-slider { margin:0 6px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .qty-control .el-input-number { margin:0; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-slider__bar { background:var(--co-graphite); }
+:is(.cart-page .config-box,html) [data-co-phone-form] .el-slider__button { border-color:var(--co-graphite); }
+
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-field {
+  min-height:46px; gap:8px; padding:8px 11px; margin:0 0 7px;
+  border:1px solid var(--co-edge); border-radius:var(--cui-radius-card,8px); background:var(--co-face);
+}
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-label { flex:0 1 auto; font-weight:550; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-value { min-width:0; overflow:visible; flex-wrap:wrap; }
+:is(.cart-page .config-box,html) [data-co-phone-form] .clm-value .primary-color { color:var(--co-ink); white-space:normal; overflow-wrap:anywhere; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.clm-value,.clm-extra) .el-switch { min-height:32px; }
+:is(.cart-page .config-box,html) [data-co-phone-form] :focus-visible,
+:is(.cart-page .config-box,html) [data-co-phone-form] :is(.el-radio-button,.el-radio,.el-checkbox):has(input:focus-visible) {
+  outline:2px solid var(--co-gold); outline-offset:2px;
+}
+

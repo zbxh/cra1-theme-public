@@ -16,15 +16,21 @@ try {
     if (is_file($root.'/runtime/cra1_theme/distribution/pending.json')) throw new RuntimeException();
     require_once $root.'/cra1-theme/backend/bootstrap.php';
     require_once CRA1_THEME_BACKEND.'/Storage/cart_store.php';
-    $rules = (new CartThemeStore($root.'/runtime'))->topDescriptionRules();
-    $now = time();
-    $selection = [];
-    $input = ['product'=>CartDescriptions::id($_GET['product_id'] ?? 0),
-        'second'=>CartDescriptions::id($_GET['spg_id'] ?? 0), 'first'=>CartDescriptions::id($_GET['fpg_id'] ?? 0)];
-    if (array_filter($input) && CartDescriptions::hasScopedRules($rules)) {
-        $selection = (new CartCatalog())->selection($input);
+    // Older open pages send all selected IDs from the catalogue, and only a product ID from configuration.
+    $placement = $_GET['placement'] ?? (isset($_GET['product_id']) && !isset($_GET['fpg_id']) && !isset($_GET['spg_id']) ? 'product' : 'catalog');
+    if (!is_string($placement) || !isset(CartDescriptions::PLACEMENTS[$placement])) {
+        http_response_code(400);
+        echo '{"status":400}';
+        return;
     }
-    echo json_encode(['status'=>200, 'data'=>CartDescriptions::storefront($rules, $selection, $now)],
+    $rules = (new CartThemeStore($root.'/runtime'))->topDescriptionRules();
+    $scope = CartDescriptions::PLACEMENTS[$placement][0];
+    $parameter = ['first'=>'fpg_id', 'second'=>'spg_id', 'product'=>'product_id'][$scope];
+    $id = CartDescriptions::id($_GET[$parameter] ?? 0);
+    $input = [$scope=>$id];
+    if ($scope === 'second') $input['first'] = CartDescriptions::id($_GET['fpg_id'] ?? 0);
+    $selection = $id && isset($rules[$scope][$id]) ? (new CartCatalog())->selection($input) : [];
+    echo json_encode(['status'=>200, 'data'=>CartDescriptions::storefront($rules, $selection, time(), $placement)],
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     http_response_code(503);

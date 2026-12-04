@@ -2,7 +2,10 @@
 (function(){
   'use strict';var boot=window.__THEME_PREVIEW__||{},snap=boot.snapshot||{},common=boot.common||{};
   var authPage=boot.domain==='member'&&['login','regist'].indexOf(boot.editorId)>=0;
-  Object.defineProperty(window,'__CRA1_RUNTIME__',{value:{projection_version:2,page:boot.editorId,common:common,auth_appearance:authPage?boot.authAppearance:undefined,auth:authPage?{login:['email-password','phone-password','phone-code'],register:[{type:'email',code:true},{type:'phone',code:true}],reset:['email','phone'],preferred:'email-password',captcha:{}}:{},features:{renew:true,refund:true,ticket:true,news:true,recharge_open:1,withdraw_open:0},links:{},locale:{current:'zh-cn'}},writable:false,configurable:false});
+  var memberHome = boot.domain === 'member' && boot.editorId === 'home';
+  var features = {renew:true,refund:true,ticket:true,news:true,recharge_open:1,withdraw_open:0};
+  if (memberHome) Object.assign(features, {help:true, announcement:true});
+  Object.defineProperty(window,'__CRA1_RUNTIME__',{value:{projection_version:2,page:boot.editorId,common:common,auth_appearance:authPage?boot.authAppearance:undefined,auth:authPage?{login:['email-password','phone-password','phone-code'],register:[{type:'email',code:true},{type:'phone',code:true}],reset:['email','phone'],preferred:'email-password',captcha:{}}:{},features:features,usage_modules:memberHome?['mf_cloud']:[],links:{},locale:{current:'zh-cn'}},writable:false,configurable:false});
   window.__CRA1_MEMBER_SNAPSHOT__=snap;window.__CRA1_MEMBER_SNAPSHOT_PROMISE__=Promise.resolve(snap);
   window.__CRA1_CART_SNAPSHOT__=snap;window.__CRA1_CART_SNAPSHOT_PROMISE__=Promise.resolve(snap);
   window.__CRA1_FEAT__={ready:true,recharge_open:1,withdraw_open:0};window.__CRA1_COMMON__=common;
@@ -15,12 +18,46 @@
   var host={id:1,product_id:1,module:'idcsmart_common',product_name:'演示云服务器',name:'演示实例',status:'Active',ip:'192.0.2.10',due_time:Math.floor(Date.now()/1000)+2592000,type:'server',client_notes:'示例数据',base_info:'2 核 CPU · 4GB 内存',billing_cycle:'month',billing_cycle_name:'月付',billing_cycle_time:2592000,is_delete:0,price:39,renew_amount:39};
   var account={id:1,username:'演示用户',email:'demo@example.com',phone:'138****0000',credit:100,host_num:1,host_active_num:1,unpaid_order:0,consume:100,this_month_consume:39,expiring_count:0};
   var product={id:1,name:'演示云服务器',price:39,cycle:'月',description:'2 核 CPU · 4GB 内存 · 50GB 云盘',type:'server',module:'idcsmart_common',hidden:0,stock_control:0,qty:99,customfield:{is_domain:0}};
+  var pinnedHost = Object.assign({}, host, {id:2, product_id:2, module:'mf_cloud', name:'示例置顶实例'});
+  function homeWorkspace() {
+    var policy = snap.content && snap.content.home_layout;
+    var rows = policy && Array.isArray(policy.modules)
+      ? policy.modules.filter(function (row) { return Number(row.allowed) && Number(row.visible); })
+      : [];
+    var show = function (id) { return rows.some(function (row) { return row.id === id; }); };
+    var layout = null;
+    if (policy && Number(policy.enabled) && (show('usage') || show('links'))) {
+      layout = {
+        rows:rows.map(function (row) { return {id:row.id, width:row.width, style:row.style}; }),
+        hosts:[pinnedHost.id], links:['/home.htm']
+      };
+    }
+    return {actor:'1.1', layout:layout, layoutRevision:0, filterRevision:0,
+      filters:show('views') || boot.editorId === 'products' ? [{id:'abcdef01', name:'示例产品筛选', category:'all', tab:'current', keywords:'演示', pinned:false, home:true}] : []};
+  }
   function payload(url,method){
     if(/\/product\/\d+\/config_option(?:\?|$)/.test(String(url)))return{status:200,msg:'示例配置',data:method==='GET'?{module:'idcsmart_common',content:(boot.moduleHtml||'').replace(/<script\b[^>]*>.*?<\/script>/gs,'')}:{preview:[{name:'配置',value:'2 核 CPU · 4GB 内存'}],price:39,price_total:39,base_price:39,price_client_level_discount:0,price_promo_code_discount:0,price_event_promotion_discount:0}};
     if(method&&!/^(GET|HEAD)$/i.test(method))return{status:400,msg:'预览中不执行业务操作',data:{}};
-    var parsedUrl=new URL(String(url),location.href);if(parsedUrl.pathname==='/cra1-shared/compat.php')url='/theme/'+(parsedUrl.searchParams.get('target')||'');var path=String(url).split('?')[0],data={list:[],count:0,account:account,client:account,common:common,product:product,host:host,info:host,menu:[],currency:{prefix:'¥',suffix:''}};
+    var parsedUrl=new URL(String(url),location.href);if(parsedUrl.pathname==='/cra1-shared/compat.php')url='/theme/'+(parsedUrl.searchParams.get('target')||'').replace(/^\/+/, '');var path=String(url).split('?')[0],data={list:[],count:0,account:account,client:account,common:common,product:product,host:host,info:host,menu:[],currency:{prefix:'¥',suffix:''}};
     if(/snapshot/.test(String(url)))return{status:200,msg:'示例数据',data:snap};
     if(/\/(?:cra1-theme|theme)\/access$/.test(path))data={all:true,actions:{},rules:[],known:[],security:[],required_profile:false};
+    else if(boot.domain==='member' && (memberHome || boot.editorId==='products') && path.endsWith('/cra1-theme/member/workspace'))data=homeWorkspace();
+    else if(memberHome && path.endsWith('/cra1-theme/member/products'))data={list:[host,pinnedHost],count:2,overview:{renewal_enabled:true}};
+    else if(memberHome && path.endsWith('/cra1-theme/member/product-list'))data={list:[pinnedHost],count:1};
+    else if(boot.domain==='member' && ['products','server'].includes(boot.editorId) && path.endsWith('/cra1-theme/member/product-list')){
+      var fits=(!parsedUrl.searchParams.get('keywords') || [host.name,host.product_name,host.ip,host.client_notes,host.base_info].join(' ').toLowerCase().includes(parsedUrl.searchParams.get('keywords').toLowerCase()))
+        && (!parsedUrl.searchParams.has('product_id[0]') || Array.from(parsedUrl.searchParams.entries()).some(function(entry){return /^product_id\[\d+\]$/.test(entry[0]) && entry[1]===String(host.product_id)}))
+        && ['current','using','all'].includes(parsedUrl.searchParams.get('tab') || 'current')
+        && parsedUrl.searchParams.get('only_pinned')!=='1';
+      data={list:fits && Number(parsedUrl.searchParams.get('page') || 1)===1 ? [host] : [],count:fits?1:0,pins_available:true};
+    }
+    else if(parsedUrl.pathname==='/cra1-shared/instance.php' && parsedUrl.searchParams.get('target')==='/host/1/renew')
+      data={host:[{billing_cycle:'month',name_show:'月付',price:39,max_renew:1}],renew_forbidden:0};
+    else if(memberHome && path.endsWith('/cra1-theme/module/mf_cloud/'+pinnedHost.id+'/flow'))data={used_num:12.5,total_num:100};
+    else if(memberHome && /\/(news|announcement|help)$/.test(path)){
+      var articles=[{id:1,title:'示例文章',create_time:Math.floor(Date.now()/1000)}];
+      data={list:path.endsWith('/help')?[{id:Number(snap.content && snap.content.home_news && snap.content.home_news.type_id)||1,helps:articles}]:articles,count:1};
+    }
     else if(/\/common$/.test(path))data=Object.assign({common:common},common);
     else if(/\/country$/.test(path))data={list:[{phone_code:'86',name:'中国'},{phone_code:'1',name:'美国'}]};
     else if(/\/index$|\/account$/.test(path))data={account:account};
@@ -60,8 +97,10 @@
   }
   function applyCode(){var code=snap.custom_code||{};if(code.css_enabled!==false&&code.css){var style=document.createElement('style');style.textContent=code.css;document.head.appendChild(style)}if(code.js_enabled!==false&&code.js){try{(0,eval)(code.js)}catch(e){console.error('自定义脚本预览失败',e)}}}
   function reportState(state) {
+    var delays = Object.values(boot.cartDescriptions || {}).map(function(value) { return value.refresh_after; })
+      .filter(function(delay) { return Number.isFinite(delay) && delay > 0; });
     window.parent.postMessage({type:'theme-preview',state:state,nonce:boot.nonce,
-      refreshAfter:boot.cartDescription?.refresh_after},boot.parent_origin);
+      refreshAfter:delays.length ? Math.min.apply(null, delays) : null},boot.parent_origin);
   }
   document.addEventListener('DOMContentLoaded',function(){
     try{applyCode()}finally{

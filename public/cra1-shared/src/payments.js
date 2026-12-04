@@ -59,7 +59,7 @@
   function load(src) {
     if (loads[src]) return loads[src];
     loads[src]=new Promise(function(resolve,reject){
-      var script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=function(){delete loads[src];script.remove();reject(new Error('支付组件加载失败，请重试'));};document.head.appendChild(script);
+      var script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=function(){delete loads[src];script.remove();reject(new Error('收银台暂时无法打开，请从订单详情再试一次'));};document.head.appendChild(script);
     });return loads[src];
   }
   function open(options){
@@ -73,7 +73,7 @@
     var handle={close:cancel,destroy:dispose,ready:null};current=handle;
     handle.ready=(async function(){
       try {
-        if(!root.Vue)throw new Error('支付组件未就绪，请刷新后重试');
+        if(!root.Vue)throw new Error('收银台暂时无法打开，请从订单详情再试一次');
         var base=root.__CRA1_PAYMENT_BASE__||'/clientarea/template/pc/cra1';
         var cssHref='/clientarea/template/pc/cra1/css/finance.css';if(!document.querySelector('link[data-cra1-cashier-style]')){var link=document.createElement('link');link.rel='stylesheet';link.href=cssHref;link.setAttribute('data-cra1-cashier-style','');document.head.appendChild(link)}
         if(!root.jQuery)await load('/clientarea/template/pc/default/js/common/jquery.mini.js');
@@ -81,7 +81,7 @@
         if(typeof payDialog==='undefined')await load(base+'/components/payDialog/payDialog.js');
         if(closed)return;
         var container=typeof options.container==='string'?document.querySelector(options.container):options.container;
-        if(pageMode&&(!container||!container.isConnected))throw new Error('支付区域未就绪，请重试');
+        if(pageMode&&(!container||!container.isConnected))throw new Error('收银台暂时无法打开，请从订单详情再试一次');
         holder=document.createElement('div');holder.setAttribute('data-cra1-cashier','');(container||document.body).appendChild(holder);
         vm=new root.Vue({render:function(h){return h(payDialog,{ref:'cashier',props:{pageMode:pageMode,initialGateway:options.gateway||''},on:{paystate:function(state){if(!closed)options.onState?.(state)},payok:function(id){if(closed||String(id)!==String(options.orderId))return;mark(id,'paid');closed=true;cleanup();options.onPaid&&options.onPaid(id)},paypending:function(id){if(closed)return;mark(id,'pending');if(pageMode){options.onUpdated?.(id);return}closed=true;cleanup();options.onUpdated&&options.onUpdated(id);options.onCancel&&options.onCancel()},paycancel:cancel}})}}).$mount(holder);
         holder=vm.$el;

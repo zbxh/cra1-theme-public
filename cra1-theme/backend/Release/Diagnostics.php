@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace CRA1\Theme\Release;
+use CRA1\Theme\Context;
 use CRA1\Theme\Files;
 
 /** A read-only allowlist projection, deliberately separate from detailed admin inspection. */
@@ -20,7 +21,12 @@ final class Diagnostics
             if(!$extensions[$name])$codes[]='EXTENSION_MISSING';
         }
         if(empty($context['database']))$codes[]='SYSTEM_INFO_UNAVAILABLE';
-        if(!Inspector::runtimeMatch($release,$context))$codes[]='COMBINATION_UNVERIFIED';
+        $advisories=Inspector::runtimeMatch($release,$context)?[]:['COMBINATION_UNVERIFIED'];
+        $cartSelection=[];
+        foreach(['desktop'=>'cart_theme','mobile'=>'cart_theme_mobile'] as $device=>$setting){
+            $theme=$context['settings'][$setting]??null;
+            $cartSelection[$device]=is_string($theme)&&$theme!==''?Context::isCRA1($theme):null;
+        }
         $known=[];$enabled=0;$other=0;
         foreach($context['modules']??[]as$module){
             if(!is_array($module)||(int)($module['status']??0)!==1)continue;
@@ -61,8 +67,10 @@ final class Diagnostics
             'extensions'=>$extensions,'upload_max_bytes'=>self::bytes((string)ini_get('upload_max_filesize')),
             'post_max_bytes'=>self::bytes((string)ini_get('post_max_size')),
             'modules'=>['known'=>$known,'enabled_count'=>$enabled,'other_count'=>$other],
+            'cra1_cart_selected'=>$cartSelection,
             'directories'=>$directories,'resources'=>$resources,'update_interrupted'=>$pending,
             'codes'=>array_values(array_unique($codes)),
+            'advisories'=>$advisories,
             'request_id'=>is_string($requestId)&&preg_match('/^[a-f0-9]{24}$/D',$requestId)?$requestId:null];
         return ['report'=>$data,'text'=>"酷锐A1 排查信息\n".json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)];
     }

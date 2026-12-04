@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Palette, CheckCircle2, XCircle, Info, LayoutDashboard } from 'lucide-react'
+import { Palette, CheckCircle2, Info, LayoutDashboard } from 'lucide-react'
 import { PageHeader, Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card'
 import { Badge, Alert } from '../ui/feedback'
 import { commonData } from '../lib'
@@ -22,7 +22,7 @@ export default function TemplatePage() {
     setInfo({
       website: c.website_name || '—',
       logo: c.system_logo || '',
-      lang: localStorage.getItem('lang') || document.documentElement.lang || 'zh-cn',
+      lang: c.lang_home || document.documentElement.lang || 'zh-cn',
       theme: document.documentElement.getAttribute('theme') || 'default',
       rootFontSize: window.getComputedStyle(document.documentElement).fontSize,
       viewport: `${window.innerWidth} × ${window.innerHeight}`,
@@ -37,26 +37,26 @@ export default function TemplatePage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="主题信息" description="当前会员中心主题的运行时环境与依赖状态" />
+      <PageHeader title="主题信息" description="查看当前账户使用的界面与显示信息" />
 
       <Alert tone="info">
-        本页不在前台菜单中，仅供排查显示问题时查看。若下方任一依赖显示未加载，页面可能出现样式错乱或交互失效。
+        如果页面显示异常，联系客服时可以附上界面语言和屏幕尺寸，方便客服了解你看到的页面。
       </Alert>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Palette className="size-4 text-brand" aria-hidden="true" />主题与品牌
+              <Palette className="size-4 text-brand" aria-hidden="true" />网站与界面
             </CardTitle>
-            <CardDescription>来自系统设置的展示信息</CardDescription>
+            <CardDescription>当前使用的网站和界面语言</CardDescription>
           </CardHeader>
           <CardContent>
             <dl className="space-y-3">
               <Row label="网站名称" value={info?.website} />
               <Row label="界面语言" value={info?.lang} mono />
               <Row label="配色方案" value={info?.theme} mono />
-              <Row label="Logo" value={info?.logo ? '已配置' : '未配置（使用文字标识）'} />
+              <Row label="网站标识" value={info?.logo ? '图片' : '文字'} />
             </dl>
           </CardContent>
         </Card>
@@ -64,13 +64,13 @@ export default function TemplatePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <LayoutDashboard className="size-4 text-brand" aria-hidden="true" />渲染环境
+              <LayoutDashboard className="size-4 text-brand" aria-hidden="true" />显示信息
             </CardTitle>
-            <CardDescription>用于判断 rem 基准与布局是否正常</CardDescription>
+            <CardDescription>当前浏览器窗口的尺寸和显示比例</CardDescription>
           </CardHeader>
           <CardContent>
             <dl className="space-y-3">
-              <Row label="视口尺寸" value={info?.viewport} mono />
+              <Row label="窗口尺寸" value={info?.viewport} mono />
               <Row label="根字号" value={info?.rootFontSize} mono />
               <Row label="像素比" value={info?.dpr} mono />
             </dl>
@@ -78,32 +78,18 @@ export default function TemplatePage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>依赖状态</CardTitle>
-          <CardDescription>外壳（Vue）与内容区（React）各自依赖的运行时</CardDescription>
-        </CardHeader>
+      <details className="rounded-lg bg-surface p-4">
+        <summary className="cursor-pointer text-sm font-medium">客服联系时可提供的页面信息</summary>
         <CardContent>
           <ul className="divide-y divide-line">
-            <Dep label="Vue 运行时" ok={info?.vue} note="侧边栏与顶栏组件依赖" />
-            <Dep label="ElementUI" ok={info?.element} note="模块内页（产品详情等）的第三方模板依赖" />
-            <Dep label="jQuery" ok={info?.jquery} note="验证码弹窗与部分模块脚本依赖，按需加载" />
-            <Dep label="外壳就绪标志" ok={info?.shellReady} note="未就绪时内容区会一直显示骨架屏" />
-            <Dep label="内容区已渲染" ok={info?.react} note="React 是否已挂载到 #cra1-content-slot" />
+            <Dep label="Vue 运行时" ok={info?.vue} note="页面导航" />
+            <Dep label="ElementUI" ok={info?.element} note="产品详情等页面控件" />
+            <Dep label="jQuery" ok={info?.jquery} note="部分页面使用，需要时加载" />
+            <Dep label="导航区域" ok={info?.shellReady} note="菜单和顶部栏" />
+            <Dep label="主要内容" ok={info?.react} note="当前页面的内容区域" />
           </ul>
         </CardContent>
-      </Card>
-
-      <Alert tone="warning">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <Info className="size-3.5" aria-hidden="true" />根字号说明
-        </span>
-        <span className="mt-1 block">
-          js/common/common.js 会把 html 的 font-size 设为 视口宽度 / 19.2，
-          桌面端约 75px。第三方模块模板沿用 ElementUI 的 rem 布局，因此在本主题下
-          会比官方主题偏大，已由 cra1-shell.css 的 .cra1-module-view 作用域收敛。
-        </span>
-      </Alert>
+      </details>
     </div>
   )
 }
@@ -124,17 +110,17 @@ function Dep({ label, ok, note }) {
     <li className="flex items-center gap-3 py-3">
       <span className={
         'flex size-7 shrink-0 items-center justify-center rounded-lg ' +
-        (ok ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger')
+        (ok ? 'bg-success/10 text-success' : 'bg-surface-alt text-muted-foreground')
       }>
         {ok
           ? <CheckCircle2 className="size-4" aria-hidden="true" />
-          : <XCircle className="size-4" aria-hidden="true" />}
+          : <Info className="size-4" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium text-ink">{label}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
       </div>
-      <Badge tone={ok ? 'success' : 'danger'}>{ok ? '正常' : '未加载'}</Badge>
+      <Badge tone={ok ? 'success' : 'muted'}>{ok ? '已加载' : '未检测到'}</Badge>
     </li>
   )
 }

@@ -1,13 +1,26 @@
 {php}require_once IDCSMART_ROOT.'public/cra1-shared/cart-runtime.php';cra1_cart_runtime((string)($themes??''));{/php}
+{php}require_once IDCSMART_ROOT.'public/cra1-shared/official-cart.php';$__browseAssets=(int)configuration('cart_change_product') === 1 ? \CRA1\Theme\Presentation\OfficialCart::switcherAssets() : '';echo $__browseAssets;
+$__preview=defined('CRA1_THEME_PREVIEW_DISPLAY_ONLY') && CRA1_THEME_PREVIEW_DISPLAY_ONLY;
+require_once CRA1_THEME_BACKEND.'/Storage/cart_store.php';
+$__grid=$cra1CatalogGrid ?? (new \CRA1\Theme\Storage\CartThemeStore(CRA1_THEME_ROOT.'/runtime'))->catalogGrid();{/php}
 <!-- 页面独有样式 -->
 <link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261011-titanium-v1/css/goodsList.css', '/cart/template/pc/cra1/releases/20261011-titanium-v1/css/goodsList.css')}">
+{php}if ($__preview) {{/php}
 <link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261012-icon-suite-v1/css/cart-theme.css', '/cart/template/pc/cra1/releases/20261012-icon-suite-v1/css/cart-theme.css')}">
+<link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261017-compat-v3/css/product-quote.css')}">
+{php}} else {{/php}
+<link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261017-compat-v3/css/catalog.css', '/cart/template/pc/cra1/releases/20261017-compat-v3/css/catalog.css')}">
+{php}}{/php}
+{php}if (!\CRA1\Theme\Context::isCRA1((string)($themes ?? ''))) {{/php}
 <script src="{:cra1_theme_asset_url('native', 'js/module-deps.js', '/clientarea/template/pc/cra1/js/module-deps.js')}"></script>
+{php}}{/php}
 <style>
   .cart-page--flat[hidden], #cra1-cart-startup[hidden], #cra1-cart-startup [hidden] { display: none !important; }
   .cra1-cart-startup { max-width: 480px; margin: 80px auto; padding: 16px; font-size: 14px; line-height: 1.6; text-align: center; }
   .cra1-cart-startup__retry { display: inline-block; margin-top: 12px; color: var(--cui-ink, #22292b); text-decoration: underline; }
 </style>
+<script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js?v={:filemtime(IDCSMART_ROOT . 'public/cart/template/pc/cra1/api/goodsList.js')}"></script>
+<script data-cra1-catalog-entry src="{:cra1_theme_asset_url('cart', '20261017-compat-v3/js/goodsList.js', '/cart/template/pc/cra1/releases/20261017-compat-v3/js/goodsList.js')}"></script>
 </head>
 
 <body>
@@ -35,85 +48,52 @@
       }, { once: true });
     })();
   </script>
-  <div class="template cart-page cart-page--flat" hidden>
-    <!-- v8 手机端吸底价格操作栏（≤1024 显示；main-card 外层防 backdrop-filter 劫持 fixed） -->
-    <div class="cl-rail-dock" v-if="isNormal && first_group_list.length && selectedProduct && railState === 'bridged'">
-      <!-- v17 手机档：时长/数量/优惠码并入底栏 + 配置费用明细下拉（PC 不渲染） -->
-      <div class="cl-dock-m" v-if="isMobileCart">
-        <div class="cl-dock-m-detail" v-show="dockDetailOpen">
-          <div class="cl-dock-m-detail-item" v-for="(it, pi) in railPreview" :key="'dp' + pi">
-            <span class="n">{{ it.value ? it.name + '：' + it.value : it.name }}</span>
-            <span class="p" v-if="it.price">{{ it.price }}</span>
-          </div>
-          <div class="cl-dock-m-detail-item" v-if="railAvailability === 'ready' && railPrice.originText && railPrice.originText !== railPrice.calcText">
-            <span class="n">{{lang.shoppingCar_tip_text4 || '优惠'}}</span>
-            <span class="p">-{{railPrice.currency}}{{railPrice.originText}}{{railPrice.suffix}}</span>
-          </div>
-          <div class="cl-dock-m-detail-empty" v-if="!railPreview.length">{{lang.goods_loading || '加载中…'}}</div>
-        </div>
-        <div class="cl-dock-m-row" v-if="railDurationRequired || railQty.allow">
-          <div class="cl-dock-m-field" v-if="railDurationRequired">
-            <span class="cl-dock-m-lbl">{{lang.cycle || '订购时长'}}</span>
-            <el-select v-model="railDurationId" size="small" @change="railSetDuration" :loading="railAvailability === 'loading'" :disabled="!railDurations.length">
-              <el-option v-for="d in railDurations" :key="d.id" :value="d.id" :label="d.name"></el-option>
-            </el-select>
-          </div>
-          <div class="cl-dock-m-field" v-if="railQty.allow">
-            <span class="cl-dock-m-lbl">{{lang.quantity || '订购数量'}}</span>
-            <el-input-number v-model="railQty.cur" size="small" :min="railQty.min" :max="railQty.max"
-              @change="railSetQty"></el-input-number>
-          </div>
-        </div>
-        <div class="cl-dock-m-coupon-toggle" v-if="railPrice.hasDiscount"
-          @click="toggleCoupon" :aria-expanded="couponOpen ? 'true' : 'false'">
-          <span>{{lang.coupon_code || '优惠码'}}</span>
-          <span class="cl-dock-m-coupon-hint">{{couponOpen ? '收起' : (railCoupon ? railCoupon : (lang.coupon_input || '输入优惠码'))}}</span>
-          <i :class="couponOpen ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
-        </div>
-        <div class="cl-dock-m-row cl-dock-m-coupon" v-show="couponOpen && railPrice.hasDiscount">
-          <el-input v-model="railCoupon" size="small" :placeholder="lang.coupon_input || '请输入优惠码'"
-            :disabled="railCouponBusy || !!railCouponApplied" @keyup.enter.native="railApplyCoupon"></el-input>
-          <el-button size="small" class="cl-dock-m-exchange" :loading="railCouponBusy" @click="railCouponApplied ? railRemoveCoupon() : railApplyCoupon()">{{railCouponApplied ? '移除' : (lang.exchange || '兑换')}}</el-button>
-        </div>
-      </div>
-      <div class="cl-rail-dock-price">
-        <span class="cl-rail-dock-label" :class="{ 'cl-dock-m-toggle': isMobileCart }"
-          @click="isMobileCart && (dockDetailOpen = !dockDetailOpen)">
-          {{lang.config_free || '配置费用'}}
-          <i v-if="isMobileCart" :class="dockDetailOpen ? 'el-icon-arrow-down' : 'el-icon-arrow-up'"></i>
-        </span>
-        <span class="cl-rail-dock-now">
-          <template v-if="railAvailability === 'ready'"><span class="cl-rail-cur">{{railPrice.currency}}</span><span class="cl-rail-dock-num">{{railPrice.calcText}}{{railPrice.suffix}}</span></template>
-          <span class="cl-rail-dock-num cl-rail-price-pending" v-else>待计算</span>
-        </span>
-        <span class="cl-rail-price-origin" v-if="railAvailability === 'ready' && railPrice.originText && railPrice.originText !== railPrice.calcText">
-          <span>{{railPrice.currency}}</span>{{railPrice.originText}}{{railPrice.suffix}}
-        </span>
-      </div>
-      <div class="cl-rail-dock-actions">
-        <button type="button" class="cl-rail-addcart" v-if="!isEditingCartItem" :title="lang.add_cart || '加入购物车'"
-          :disabled="railLoading || railAvailability !== 'ready'" @click="railAddCart">
-          <i class="el-icon-shopping-cart-2"></i>
-        </button>
-        <el-button type="primary" class="cl-rail-buy" data-cui-button-glow="primary" :disabled="railLoading || railAvailability !== 'ready'"
-          @click="railPrimaryAction">{{isEditingCartItem ? '保存修改' : (lang.product_buy_now || '立即购买')}}</el-button>
-      </div>
-      <p v-if="railAvailability !== 'ready'" class="cl-rail-status" role="status">{{railStatusText}} <el-button v-if="railAvailability === 'error'" type="text" @click="railRetryBridge">重试</el-button></p>
-    </div>
+  <div class="template cart-page cart-page--flat" data-catalog-grid="{:htmlspecialchars(json_encode($__grid), ENT_QUOTES, 'UTF-8')}" hidden>
     <el-container>
       <aside-menu @getruleslist="getRule"></aside-menu>
       <el-container>
-        <top-menu ref="topMenu"></top-menu>
-        <el-main>
+        <top-menu ref="topMenu" :cart-page-name="cartPageName"></top-menu>
+        <el-main class="cl-catalog-main">
           <!-- 自己的东西 -->
           <div class="main-card">
+            <header class="cl-catalog-header">
+              <div class="main-title" data-cui-reveal>{{ cartPageName }}</div>
+              {php}if ($__browseAssets !== '') echo '<div class="cgs-heading" data-cra1-catalog-switch>'.\CRA1\Theme\Presentation\OfficialCart::switcherButton().'</div>';{/php}
+              <div class="cl-stock-action" ref="stockEntrySlot"></div>
+            </header>
             <div v-if="topDescriptionMode === 'none' && commonData.cart_instruction == 1 && commonData.cart_instruction_content" class="cart-des"
-              v-html="commonData.cart_instruction_content">
-            </div>
-            <div class="main-title" data-cui-reveal v-else>{{ pageTitle || lang.new_goods }}</div>
+              v-html="commonData.cart_instruction_content"></div>
             <div class="main-subtitle" data-cui-reveal v-if="pageSubtitle">{{ pageSubtitle }}</div>
-            <section class="cra1-cart-top-description cra1-content-document" aria-label="商品说明" data-cra1-cart-list-description hidden></section>
-            <div class="main-content-box" :class="{'has-rail': isNormal && first_group_list.length && railState === 'bridged'}">
+            <section v-cart-description:catalog="select_first_obj.id" class="cra1-cart-top-description cra1-content-document"
+              aria-label="商品列表说明" data-cra1-cart-list-description hidden></section>
+            <div class="cl-catalog-layout" :class="{'has-categories': !catalogSwitcherReady && !isMobileCart && first_group_list.length}">
+              <nav v-if="!catalogSwitcherReady && !isMobileCart && first_group_list.length" class="cl-category-sidebar" :aria-label="navFirstLabel || '商品分类'">
+                <ul class="cl-category-list">
+                  <li v-for="parent in first_group_list" :key="parent.id" class="cl-category-group">
+                    <button type="button" class="cl-nav-item-first"
+                      :aria-expanded="String(expandedCategoryId === Number(parent.id))"
+                      :aria-controls="expandedCategoryId === Number(parent.id) ? 'cl-subcategories-' + parent.id : null"
+                      :disabled="parent.disabled || selectionConfirmPending" @click="toggleCatalogGroup(parent.id)">
+                      <span>{{ parent.name }}</span><i class="el-icon-arrow-right" aria-hidden="true"></i>
+                    </button>
+                    <div v-if="expandedCategoryId === Number(parent.id)" class="cl-category-children"
+                      :id="'cl-subcategories-' + parent.id" role="group" :aria-label="navSecondLabel || '二级分类'">
+                      <span v-if="browsePending || (secondLoading && Number(parent.id) === Number(select_first_obj.id))"
+                        class="cl-category-status" role="status">正在读取分类…</span>
+                      <span v-else-if="browseFailed" class="cl-category-status" role="status">
+                        {{ navSecondLabel || lang.second_level || '二级分类' }}暂时无法读取。<button type="button" @click="browseFirstGroup(parent.id)">重试</button>
+                      </span>
+                      <template v-else-if="displayedChildren.length">
+                        <button v-for="child in displayedChildren" :key="child.id" type="button" class="cl-nav-item-sub"
+                          :aria-pressed="String(Number(select_first_obj.id) === Number(parent.id) && Number(select_second_obj.id) === Number(child.id))"
+                          :disabled="child.disabled || selectionConfirmPending" @click="selectSecondType(child.id)">{{ child.name }}</button>
+                      </template>
+                      <span v-else class="cl-category-status" role="status">这个分类下暂无{{ navSecondLabel || lang.second_level || '二级分类' }}。</span>
+                    </div>
+                  </li>
+                </ul>
+              </nav>
+            <div class="main-content-box">
               <div class="cl-shop">
                 <div class="cl-shop-main">
                   <div v-if="catalogError" class="cui-alert cui-alert--error cra1-cart-read-error" role="alert">
@@ -124,15 +104,14 @@
                     <span>{{ productLinkNotice }}</span>
                     <el-button v-if="productLinkRetry" size="small" @click="initData">重试此商品</el-button>
                   </div>
-                  <!-- 顶部横排导航：搜索 + 一级/二级（层级标题读 v10 first/second_navigation，v6 统一蓝条标题样式） -->
-                  <div class="cl-shop-nav" v-if="first_group_list.length && (isMobileCart || isNormal || productLinkNotice)">
+                  <div class="cl-shop-nav" v-if="isMobileCart && first_group_list.length && (isNormal || !catalogSwitcherReady)">
                     <div v-if="isNormal" class="cl-nav-search">
                       <el-input :placeholder="lang.goods_search_placeholder" clearable
-                        v-model="goodsParmas.keywords" @clear="searchGoods" @keyup.enter.native="searchGoods"></el-input>
+                        v-model="catalogKeyword" @clear="searchGoods" @keyup.enter.native="searchGoods"></el-input>
                       <el-button type="primary" class="cl-nav-search-btn" @click="searchGoods"
                         :loading="searchLoading">{{lang.search}}</el-button>
                     </div>
-                    <div v-if="isMobileCart" class="cl-catalog-filters" role="group" aria-label="商品分类">
+                    <div v-if="!catalogSwitcherReady" class="cl-catalog-filters" role="group" aria-label="商品分类">
                       <button type="button" v-for="(filter, kind) in catalogFilters" :key="kind" class="cl-catalog-trigger"
                         :data-catalog-level="kind" :disabled="filter.disabled || selectionConfirmPending"
                         aria-haspopup="dialog" aria-controls="cra1-cart-picker"
@@ -147,168 +126,72 @@
                         <i class="el-icon-arrow-down" aria-hidden="true"></i>
                       </button>
                     </div>
-                    <template v-else>
-                    <div class="cl-nav-group">
-                      <div class="cl-sec-tit cl-nav-title" v-if="navFirstLabel">
-                        <cra1-cart-heading-icon label="一级产品分类" icon-id="category_primary"></cra1-cart-heading-icon><span class="cl-sec-tit-text">{{ navFirstLabel }}</span>
-                      </div>
-                      <nav class="cl-nav-list" role="tablist" :aria-label="navFirstLabel || '一级分组'">
-                        <button type="button" class="cl-nav-item cl-nav-item-first" role="tab"
-                          v-for="item in first_group_list" :key="'f'+item.id"
-                          :class="{'is-active': select_first_obj.id === item.id}"
-                          :aria-current="select_first_obj.id === item.id ? 'true' : false"
-                          @click="selectFirstType(item.id)">{{ item.name }}</button>
-                      </nav>
+                  </div>
+                  <section v-if="showGroupDesc" v-cart-description:group="select_second_obj.id"
+                    class="cra1-cart-top-description cra1-content-document" aria-label="分组说明" data-cra1-cart-group-description hidden></section>
+                  <div class="second-desc" v-if="showGroupDesc && groupDescriptionMode === 'none' && select_second_obj.description">
+                    <scroll-text mode="loop">{{ select_second_obj.description }}</scroll-text>
+                  </div>
+                  <div v-if="!isMobileCart && select_second_obj.id" class="cl-catalog-toolbar">
+                    <div class="cl-catalog-scope" aria-live="polite">
+                      <span v-if="isNormal && cardTitle" class="cl-catalog-label-text">
+                        <cra1-cart-heading-icon label="产品型号" icon-id="product_model"></cra1-cart-heading-icon>{{ cardTitle }}
+                      </span>
+                      <span>{{ catalogFilters.first.current && catalogFilters.first.current.name }}</span>
+                      <span aria-hidden="true">/</span>
+                      <h2>{{ catalogFilters.second.current && catalogFilters.second.current.name }}</h2>
+                      <span v-if="isNormal && catalogCountText" class="cl-catalog-count">{{ catalogCountText }}</span>
                     </div>
-                    <template v-if="second_group_list.length">
-                      <div class="cl-nav-group">
-                        <div class="cl-sec-tit cl-nav-title" v-if="navSecondLabel">
-                          <cra1-cart-heading-icon label="二级产品分类" icon-id="category_secondary"></cra1-cart-heading-icon><span class="cl-sec-tit-text">{{ navSecondLabel }}</span>
-                        </div>
-                        <nav class="cl-nav-list" role="tablist" :aria-label="navSecondLabel || '二级分组'">
-                          <button type="button" class="cl-nav-item cl-nav-item-sub" role="tab"
-                            v-for="item in second_group_list" :key="'s'+item.id"
-                            :class="{'is-active': select_second_obj.id === item.id}"
-                            :aria-current="select_second_obj.id === item.id ? 'true' : false"
-                            @click="selectSecondType(item.id)">{{ item.name }}</button>
-                        </nav>
-                      </div>
-                    </template>
-                    </template>
+                    <form v-if="isNormal" class="cl-scope-search" role="search" @submit.prevent="searchGoods">
+                      <el-input v-model="catalogKeyword" clearable aria-label="搜索当前分类的商品" placeholder="搜索当前分类的商品"
+                        @clear="searchGoods"></el-input>
+                      <button type="submit" :aria-label="lang.search || '搜索'" :title="lang.search || '搜索'">
+                        <i class="el-icon-search" aria-hidden="true"></i>
+                      </button>
+                    </form>
                   </div>
-                  <div class="second-desc" v-if="showGroupDesc && select_second_obj.description">
-                <scroll-text mode="loop">
-                  {{select_second_obj.description}}
-                </scroll-text>
-              </div>
-              <div class="shopping-box" v-if="isNormal" v-loading="!isMobileCart && goodSLoading && goodsList.length > 0">
+                <div v-if="isNormal" class="shopping-box"
+                  v-loading="!isMobileCart && goodSLoading && goodsList.length > 0">
                 <!-- 普通商品列表 -->
-                <template v-if="isNormal">
                   <section class="cl-products-section" :aria-label="cardTitle || '产品型号'">
-                  <!-- 卡片区标题（后台可设，默认：产品型号） -->
-                  <div class="cl-sec-tit" v-if="cardTitle">
-                    <cra1-cart-heading-icon label="产品型号" icon-id="product_model"></cra1-cart-heading-icon><span class="cl-sec-tit-text">{{ cardTitle }}</span>
-                  </div>
-                    <cra1-catalog-card v-if="isMobileCart && modelSummary"
-                      :item="modelSummary" :sections="orderedSections" :currency="commonData"
-                      :selected="Number(selectedProductId) === Number(modelSummary.id)" summary
-                      :expanded="cartPickerOpen && cartPickerKind === 'model'" @choose="openCartPicker('model')"></cra1-catalog-card>
-                    <div v-else-if="goodSLoading && !catalogCards.length"
-                      class="cl-skeleton" :class="{'cl-skeleton--summary': isMobileCart}" aria-hidden="true">
-                      <div class="cl-skel-card" v-for="n in (isMobileCart ? 1 : 8)" :key="'sk'+n">
+                    <div class="cl-sec-tit" v-if="isMobileCart && (cardTitle || featuredProduct)">
+                      <template v-if="cardTitle">
+                        <cra1-cart-heading-icon label="产品型号" icon-id="product_model"></cra1-cart-heading-icon>
+                        <span class="cl-sec-tit-text">{{ cardTitle }}</span>
+                      </template>
+                      <a v-if="featuredProduct && !entryCartEdit && !embedDirty" class="cl-featured-product"
+                        :href="catalogProductHref(featuredProduct.id)">默认商品 · {{ featuredProduct.name }}</a>
+                    </div>
+                    <div v-if="goodSLoading && !catalogCards.length" class="cl-skeleton" :style="gridStyle" aria-hidden="true">
+                      <div class="cl-skel-card" v-for="n in Math.min(limitFromGrid, currentColumns * 2)" :key="'sk'+n">
                         <div class="cl-skel-media"></div>
                         <div class="cl-skel-line cl-skel-title"></div>
                         <div class="cl-skel-line cl-skel-price"></div>
                       </div>
                     </div>
                     <div v-else-if="!catalogCards.length && !catalogError" class="no-goods">
-                      <el-empty :description="lang.no_goods"></el-empty>
+                      <el-empty :description="goodsParmas.keywords ? (isMobileCart ? '没有匹配的商品' : '当前分类没有匹配的商品') : lang.no_goods">
+                        <button v-if="goodsParmas.keywords" type="button" class="cl-search-reset"
+                          @click="clearGoodsSearch">清除搜索</button>
+                      </el-empty>
                     </div>
-                    <div v-else-if="!isMobileCart && catalogCards.length" class="cl-goods-grid" :style="gridStyle">
+                    <div v-else-if="catalogCards.length" class="cl-goods-grid" ref="productGrid" :style="gridStyle">
                       <cra1-catalog-card v-for="item in catalogCards" :key="item.id"
-                        :item="item" :sections="orderedSections" :currency="commonData"
+                        :configure-href="!embedDirty && !entryCartEdit ? catalogProductHref(item.id) : ''" :item="item" :sections="orderedSections" :currency="commonData"
                         :selected="Number(selectedProductId) === Number(item.id)"
                         @choose="selectProduct"></cra1-catalog-card>
                     </div>
-                    <p v-if="!isMobileCart && goodSLoading && !catalogError && goodsList.length"
+                    <p v-if="goodSLoading && !catalogError && goodsList.length"
                       class="cl-loadtip" role="status">{{lang.goods_loading}}</p>
+                    <cra1-catalog-pager v-if="usesCatalogPages" :page="catalogPage" :pages="catalogPages" :busy="goodSLoading || selectionConfirmPending"
+                      :count-error="catalogCountError" @choose="goCatalogPage" @retry="getProductGoodList"></cra1-catalog-pager>
+                    <button v-if="manualCatalogPage && !catalogError" type="button"
+                      class="cl-catalog-more" :disabled="goodSLoading" @click="loadMoreProducts">加载更多商品</button>
                   </section>
-                  <!-- 选配区与导航、产品型号同级；保留模块原有选择控件、卡片与计价逻辑 -->
-                  <div class="cl-config-panel" v-if="selectedProduct" ref="configPanel">
-                    <button type="button" class="cl-native-purchase-jump" v-if="isMobileCart && railState === 'fallback' && frameHeight > 1200" @click="focusNativePurchase">查看价格与订购 <i class="el-icon-arrow-down" aria-hidden="true"></i></button>
-                    <div class="cl-config-body">
-                      <div class="cl-config-skeleton" v-if="configState === 'loading'" aria-hidden="true">
-                        <div class="cl-skel-line" style="width: 30%"></div>
-                        <div class="cl-skel-buttons"><span class="cl-skel-btn" v-for="n in 4" :key="'cb'+n"></span></div>
-                        <div class="cl-skel-line" style="width: 24%"></div>
-                        <div class="cl-skel-buttons"><span class="cl-skel-btn" v-for="n in 5" :key="'cs'+n"></span></div>
-                      </div>
-                      <div class="cl-config-error" v-else-if="configState === 'error'">
-                        <el-empty description="商品配置暂时无法打开，请尝试在独立页打开；仍无法打开时请联系客服">
-                          <el-button @click="openStandalone">在独立页打开</el-button>
-                        </el-empty>
-                      </div>
-                      <iframe :key="embedSrc" :src="embedSrc" class="cl-config-frame" data-cra1-cart-catalog
-                        :class="{'is-loading': configState === 'loading'}"
-                        :style="configState === 'ready' && frameHeight ? { height: frameHeight + 'px' } : {}"
-                        :title="selectedProduct.name + ' 配置'"
-                        referrerpolicy="same-origin" @load="onFrameLoad"></iframe>
-                    </div>
-                  </div>
-                </template>
+                  {php}if ($__preview) {readfile(IDCSMART_ROOT.'public/cart/template/pc/cra1/partials/product-quote.html');readfile(IDCSMART_ROOT.'public/cart/template/pc/cra1/partials/product-quote-trigger.html');}{/php}
                 </div>
               </div>
             </div>
-<aside class="cl-rail" v-if="isNormal && first_group_list.length && !isMobileCart && railState === 'bridged'" aria-label="价格计算器">
-                <div class="cl-rail-card">
-                  <div class="cl-sec-tit">
-                    <cra1-cart-heading-icon label="配置费用" icon-id="price"></cra1-cart-heading-icon>
-                    <span class="cl-sec-tit-text">{{ railTitle }}</span>
-                  </div>
-                  <template v-if="selectedProduct && railState === 'bridged'">
-                    <!-- 当前配置明细（置于时长/数量上方，v6.2） -->
-                    <div class="cl-rail-field" v-if="railPreview.length">
-                      <div class="cl-rail-label">{{lang.cur_config || '当前配置'}}</div>
-                      <div class="cl-rail-preview">
-                        <div class="cl-rail-preview-item" v-for="(it, pi) in railPreview" :key="'pv'+pi">
-                          <span class="cl-rail-preview-name">{{ it.value ? it.name + '：' + it.value : it.name }}</span>
-                          <span class="cl-rail-preview-price" v-if="it.price">{{ it.price }}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <!-- 订购时长 + 订购数量（同行，v6.7；模块无数量能力时时长独占整行） -->
-                    <div class="cl-rail-row">
-                      <div class="cl-rail-field" v-if="railDurationRequired">
-                        <div class="cl-rail-label">{{lang.cycle || '订购时长'}}</div>
-                        <el-select v-model="railDurationId" size="small" @change="railSetDuration" :loading="railAvailability === 'loading'" :disabled="!railDurations.length">
-                          <el-option v-for="d in railDurations" :key="d.id" :value="d.id" :label="d.name"></el-option>
-                        </el-select>
-                      </div>
-                      <div class="cl-rail-field" v-if="railQty.allow">
-                        <div class="cl-rail-label">{{lang.quantity || '订购数量'}}</div>
-                        <el-input-number v-model="railQty.cur" size="small" :min="railQty.min" :max="railQty.max"
-                          @change="railSetQty"></el-input-number>
-                      </div>
-                    </div>
-                    <!-- 配置费用（有优惠时右侧灰字原价，v6.7） -->
-                    <div class="cl-rail-price">
-                      <div class="cl-rail-label">{{lang.config_free || '配置费用'}}</div>
-                      <div class="cl-rail-price-now">
-                        <template v-if="railAvailability === 'ready'"><span class="cl-rail-cur">{{railPrice.currency}}</span><span class="cl-rail-num">{{railPrice.calcText}}{{railPrice.suffix}}</span></template>
-                        <span class="cl-rail-num cl-rail-price-pending" v-else>待计算</span>
-                        <span class="cl-rail-price-origin" v-if="railAvailability === 'ready' && railPrice.originText && railPrice.originText !== railPrice.calcText">
-                          <span>{{railPrice.currency}}</span>{{railPrice.originText}}{{railPrice.suffix}}
-                        </span>
-                      </div>
-                    </div>
-                    <p v-if="railAvailability !== 'ready'" class="cl-rail-status" role="status">{{railStatusText}} <el-button v-if="railAvailability === 'error'" type="text" @click="railRetryBridge">重试</el-button></p>
-                    <!-- 优惠码（模块提供时显示） -->
-                    <div class="cl-rail-field" v-if="railPrice.hasDiscount">
-                      <div class="cl-rail-label">{{lang.coupon_code || '优惠码'}}</div>
-                      <div class="cl-rail-coupon">
-                        <el-input v-model="railCoupon" size="small" :placeholder="lang.coupon_input || '请输入优惠码'"
-                          :disabled="railCouponBusy || !!railCouponApplied" @keyup.enter.native="railApplyCoupon"></el-input>
-                        <el-button size="small" :loading="railCouponBusy" @click="railCouponApplied ? railRemoveCoupon() : railApplyCoupon()">{{railCouponApplied ? '移除' : (lang.exchange || '兑换')}}</el-button>
-                      </div>
-                    </div>
-                    <!-- 操作按钮 -->
-                    <div class="cl-rail-actions">
-                      <button type="button" class="cl-rail-addcart" v-if="!isEditingCartItem" :title="lang.add_cart || '加入购物车'"
-                        :disabled="railLoading || railAvailability !== 'ready'" @click="railAddCart">
-                        <i class="el-icon-shopping-cart-2"></i>
-                      </button>
-                      <el-button type="primary" class="cl-rail-buy" data-cui-button-glow="primary" :disabled="railLoading || railAvailability !== 'ready'"
-                        @click="railPrimaryAction">{{isEditingCartItem ? '保存修改' : (lang.product_buy_now || '立即购买')}}</el-button>
-                    </div>
-                  </template>
-                  <div class="cl-rail-empty" v-else-if="selectedProduct && railState === 'fallback'">
-                    <p>{{railFallbackText || '请在左侧配置商品参数，价格将在此实时计算。'}}</p>
-                  </div>
-                  <div class="cl-rail-empty" v-else>
-                    <p>{{ selectedProduct ? (lang.goods_loading || '加载中…') : (lang.goodsList_select_first || '请先在上方选择商品型号，价格将在此实时计算。') }}</p>
-                  </div>
-                </div>
-              </aside>
                 <!-- 域名展示 -->
                 <template v-if="isDomain && !productLinkNotice">
                   <div class="domain-box">
@@ -385,7 +268,7 @@
                                   <div class="premium-type" v-if="item.type && item.type === 'premium'">
                                     {{lang.template_text98}}
                                   </div>
-                                  <el-popover placement="bottom" trigger="hover" popper-class="cra1-domain-price-popover" v-if="item.avail === 1">
+                                  <el-popover placement="bottom" trigger="hover" popper-class="cra1-domain-price-popover" v-if="item.avail === 1 && item.priceArr.length">
                                     <div class="pirce-box" slot="reference" v-loading="item.priceLoading">
                                       <span class="now-price">{{commonData.currency_prefix}}<span
                                           style="font-size: 0.18rem;  color: var(--color-price-text);">{{item.showPrice}}{{commonData.currency_suffix}}
@@ -407,8 +290,9 @@
                                       </div>
                                     </div>
                                   </el-popover>
+                                  <el-button v-if="item.avail === 1 && !item.priceLoading && !item.priceArr.length" type="text" @click="retryDomainResult(item)">重新报价</el-button>
                                   <el-button class="add-btn" type="primary" :plain="isAddCart(item)"
-                                    :disabled="isAddCart(item)" v-if="item.avail === 1 "
+                                    :disabled="isAddCart(item) || item.priceLoading || !item.priceArr.length || !!domainCartError || domainCartSaving || isCarLoading" v-if="item.avail === 1 "
                                     @click="addCart(item)">{{lang.template_text102}}
                                   </el-button>
                                   <div class="whois-box" v-if="item.avail === 0" @click="goWhois(item)">
@@ -449,7 +333,7 @@
                                       <div class="premium-type" v-if="item.type && item.type === 'premium'">
                                         {{lang.template_text115}}
                                       </div>
-                                      <el-popover placement="bottom" trigger="hover" popper-class="cra1-domain-price-popover" v-if="item.avail === 1">
+                                      <el-popover placement="bottom" trigger="hover" popper-class="cra1-domain-price-popover" v-if="item.avail === 1 && item.priceArr.length">
                                         <div class="pirce-box" slot="reference" v-loading="item.priceLoading">
                                           <span class="now-price">{{commonData.currency_prefix}}<span
                                               style="font-size: 0.18rem;  color: var(--color-price-text);">{{item.showPrice}}{{commonData.currency_suffix}}
@@ -473,8 +357,9 @@
                                           </div>
                                         </div>
                                       </el-popover>
-                                      <el-button class="add-btn" type="primary" :plain="isAddCart(item)"
-                                        :disabled="isAddCart(item)" v-if="item.avail === 1 "
+                                      <el-button v-if="item.avail === 1 && !item.priceLoading && !item.priceArr.length" type="text" @click="retryDomainResult(item)">重新报价</el-button>
+                                  <el-button class="add-btn" type="primary" :plain="isAddCart(item)"
+                                        :disabled="isAddCart(item) || item.priceLoading || !item.priceArr.length || !!domainCartError || domainCartSaving || isCarLoading" v-if="item.avail === 1 "
                                         @click="addCart(item)">{{lang.template_text102}}</el-button>
                                     </div>
                                   </div>
@@ -484,7 +369,7 @@
                                 <el-checkbox :indeterminate="isBatchIndeterminate" v-model="isBatchAllCheck"
                                   @change="handleBatchCheckAllChange">{{lang.template_text116}}</el-checkbox>
                                 <el-button @click="addAllCart" type="primary"
-                                  :loading="addAllLoading">{{lang.template_text117}}
+                                  :disabled="!batchCanAdd || domainCartSaving || isCarLoading || !!domainCartError" :loading="addAllLoading">{{lang.template_text117}}
                                 </el-button>
                               </div>
                               <el-collapse v-model="activeNames" v-loading="batchLoading">
@@ -547,18 +432,22 @@
                             </svg>
                             {{lang.template_text124}}</span>
                         </div>
-                        <div class="car-box" v-loading="isCarLoading">
-                          <div class="car-no" v-if="carList.length === 0">
+                        <div class="car-box" v-loading="isCarLoading || domainCartSaving">
+                          <div class="car-no" v-if="domainCartError" role="status">{{domainCartError}}
+                            <el-button type="text" @click="getCarList()">重新读取</el-button>
+                          </div>
+                          <div class="car-no" v-else-if="isCarLoading">正在读取域名购物车…</div>
+                          <div class="car-no" v-else-if="carList.length === 0">
                             {{lang.template_text125}}
                             <span v-show="carList.length === 0">{{lang.template_text126}}</span>
                             <button v-if="!isLogin" type="button" class="blue-a-text" @click="goLogin">{{lang.template_text127}}</button>
                           </div>
                           <div class="car-list" v-else>
                             <el-checkbox-group v-model="checkList" @change="handleCheckedCitiesChange">
-                              <div class="car-item" v-for="(item,index) in carList" :key="index">
+                              <div class="car-item" v-for="item in carList" :key="item.positions" :data-domain-position="item.positions">
                                 <div class="caritem-top">
                                   <div class="car-name">
-                                    <el-checkbox :label="item.positions">
+                                    <el-checkbox :label="item.positions" :disabled="!!item.domainIssue">
                                       <span class="shop-name">{{item.config_options.domain}}</span>
                                     </el-checkbox>
                                     <div class="car-del" @click="deleteCart(item)">
@@ -572,18 +461,23 @@
                                     </div>
                                   </div>
                                   <div class="car-year">
-                                    <el-select v-model="item.selectYear" popper-class="cra1-domain-year-options" @change="(val)=>changeCart(val,item)">
+                                    <el-select :value="item.selectYear" :disabled="domainCartSaving || !item.priceArr.length" popper-class="cra1-domain-year-options" @change="(val)=>changeCart(val,item)">
                                       <el-option v-for="items in item.priceArr" :key="items.buyyear"
                                         :label="items.buyyear + lang.template_text101" :value="items.buyyear">
                                       </el-option>
                                     </el-select>
                                   </div>
                                 </div>
+                                <div v-if="item.domainIssue" role="status">
+                                  {{item.domainIssue}}
+                                  <el-button v-if="item.repeatedName" type="text" :disabled="domainCartSaving || isCarLoading" @click="deleteCart(item)">移除这一条</el-button>
+                                  <el-button v-if="Number(item.qty) !== 1" type="text" :disabled="domainCartSaving || isCarLoading" @click="keepOneDomain(item)">保留 1 份</el-button>
+                                </div>
                                 <div class="car-bottom">
                                   <span>{{lang.template_text87}}：</span>
                                   <div v-loading="item.priceLoading" class="car-price">
-                                    {{commonData.currency_prefix}}<span
-                                      style="font-size: 0.18rem; margin-right: 0.02rem;">{{priceCalc(item)}}{{commonData.currency_suffix}} </span>
+                                    <span v-if="priceCalc(item) !== null">{{commonData.currency_prefix}}{{priceCalc(item)}}{{commonData.currency_suffix}}</span>
+                                    <span v-else>价格待确认 <el-button v-if="item.priceState === 'error'" type="text" @click="quoteDomainRow(item)">重新报价</el-button></span>
                                   </div>
                                 </div>
                               </div>
@@ -596,7 +490,8 @@
                           <div class="mon-right">
                             <p class="now-price">
                               {{lang.template_text87}}:
-                              <span class="money-text">{{commonData.currency_prefix}}<span
+                              <span v-if="totalMoneyCalc === null || domainCartError || isCarLoading" class="money-text">价格待确认</span>
+                              <span v-else class="money-text">{{commonData.currency_prefix}}<span
                                   style="font-size: 0.24rem;">{{totalMoneyCalc.toFixed(2)}}{{commonData.currency_suffix}}</span>
                               </span>
                             </p>
@@ -608,7 +503,7 @@
                         </div>
                         <div class="car-settle">
                           <el-button type="primary" class="settle-btn" data-cui-button-glow="primary"
-                            @click="goBuyDomain">{{lang.template_text130}}</el-button>
+                            :disabled="!domainCanContinue" @click="goBuyDomain">{{lang.template_text130}}</el-button>
                         </div>
                       </div>
                     </div>
@@ -793,7 +688,7 @@
                           </div>
                           <!-- 购买按钮 -->
                           <div class="config-item buy-area">
-                            <el-button type="primary" class="buy-btn" data-cui-button-glow="primary" :disabled="disabledJump || !sslQuoteReady || sslLoadingPrice"
+                            <el-button type="primary" class="buy-btn" data-cui-button-glow="primary" :disabled="!sslQuoteReady || sslLoadingPrice || sslLoading || sslQuoteSelection !== sslSelectionKey()"
                               @click="goBuySsl">{{lang.buy_now}}</el-button>
                           </div>
                         </div>
@@ -827,20 +722,21 @@
               <el-button class="cancel-btn" @click="isShowUpload = false">{{lang.template_text136}}</el-button>
             </div>
           </el-dialog>
-        </div>
+            </div>
+            </div>
           </div>
         </el-main>
       </el-container>
     </el-container>
-    <el-drawer v-if="isMobileCart && first_group_list.length" id="cra1-cart-picker" :visible.sync="cartPickerOpen"
-      :custom-class="activeCatalogFilter ? 'cl-picker-sheet cl-catalog-sheet' : 'cl-picker-sheet cl-model-sheet'"
+    <el-drawer v-if="isMobileCart && !catalogSwitcherReady && first_group_list.length" id="cra1-cart-picker" :visible.sync="cartPickerOpen"
+      custom-class="cl-picker-sheet cl-catalog-sheet"
       :title="cartPickerTitle" direction="btt" size="auto" destroy-on-close
       :show-close="false" :wrapper-closable="!selectionConfirmPending" :close-on-press-escape="!selectionConfirmPending"
       @opened="focusCartPicker" @keydown.native="keepCartPickerFocus">
       <template v-slot:title>
         <h2 id="cra1-cart-picker-title">{{ cartPickerTitle }}</h2>
         <button type="button" ref="cartPickerClose" class="cl-picker-close"
-          :aria-label="activeCatalogFilter ? '关闭分类选择' : '关闭型号选择'"
+          aria-label="关闭分类选择"
           :disabled="selectionConfirmPending" @click="cartPickerOpen = false"><i class="el-icon-close" aria-hidden="true"></i></button>
       </template>
       <template v-if="activeCatalogFilter">
@@ -857,61 +753,43 @@
           </button>
         </div>
       </template>
-      <template v-else>
-        <div v-if="catalogError" class="cui-alert cui-alert--error cra1-cart-read-error" role="alert">
-          <span>{{ catalogError }}</span>
-          <el-button size="small" @click="retryCatalog">重新加载</el-button>
-        </div>
-        <div v-if="catalogCards.length" class="cl-model-choices" role="group" aria-label="可选型号">
-          <cra1-catalog-card v-for="item in catalogCards" :key="item.id"
-            :item="item" :sections="orderedSections" :currency="commonData"
-            :selected="Number(selectedProductId) === Number(item.id)"
-            @choose="selectProduct"></cra1-catalog-card>
-        </div>
-        <p v-if="goodSLoading && !catalogCards.length" class="cl-loadtip" role="status">{{lang.goods_loading}}</p>
-        <el-empty v-else-if="!catalogCards.length && !catalogError" :description="lang.no_goods"></el-empty>
-        <button v-if="goodsList.length && !scrollDisabled && !catalogError" type="button" class="cl-catalog-more"
-          :disabled="goodSLoading || selectionConfirmPending"
-          @click="loadMoreProducts">{{ goodSLoading ? '加载中…' : '加载更多型号' }}</button>
-      </template>
     </el-drawer>
   </div>
+  <script type="text/x-template" id="cra1-catalog-pager">
+    <div class="cl-pager-wrap">
+      <p v-if="countError" class="cl-pager-status" role="status">暂时无法读取总页数。<button type="button" @click="$emit('retry')">重试</button></p>
+      <nav v-else-if="pages > 1" class="cl-catalog-pager" aria-label="商品列表分页">
+        <div class="cl-pager-steps">
+          <button type="button" aria-label="上一页" :disabled="busy || page === 1" @click="$emit('choose', page - 1)"><i class="el-icon-arrow-left" aria-hidden="true"></i></button>
+          <button v-for="n in numbers" :key="n" type="button" :aria-label="'第 ' + n + ' 页'" :aria-current="n === page ? 'page' : null"
+            :disabled="busy" @click="$emit('choose', n)">{{ n }}</button>
+          <button type="button" aria-label="下一页" :disabled="busy || page >= pages" @click="$emit('choose', page + 1)"><i class="el-icon-arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <form v-if="pages > 3" class="cl-pager-jump" @submit.prevent="submit">
+          <span>共 {{ pages }} 页</span>
+          <input type="number" inputmode="numeric" v-model="jump" required min="1" :max="pages" step="1" aria-label="跳转页码" :disabled="busy">
+          <button type="submit" :disabled="busy">跳转</button>
+        </form>
+      </nav>
+    </div>
+  </script>
   <script type="text/x-template" id="cra1-catalog-card">
-    <div class="cl-goods-card" :class="{'cl-model-current': summary, 'is-sold-out': !sellable && !summary, 'is-selected': selected}">
+    <div class="cl-goods-card cl-list-card" :class="{'is-sold-out': !sellable, 'is-selected': selected}">
+      <span v-if="Number(item.recommend) === 1 && item.recommend_text" class="cl-card-ribbon"
+        :style="{'--cl-ribbon-color': item.recommend_color || 'var(--primary)'}">{{ item.recommend_text }}</span>
       <div class="cui-card__clip">
-        <button type="button" class="cl-card-pick"
-          :aria-label="summary ? (selected ? '更换产品型号，' : '选择产品型号，') + item.name : item.name"
-          :aria-haspopup="summary ? 'dialog' : null" :aria-controls="summary ? 'cra1-cart-picker' : null"
-          :aria-expanded="summary ? String(expanded) : null" :aria-pressed="summary ? null : String(selected)"
-          :aria-disabled="!summary && !sellable ? 'true' : null" @click="$emit('choose', item)"></button>
-        <div class="cl-card-ribbon" v-if="item.recommend === 1"
-          :style="{background: item.recommend_color || 'var(--primary)'}"><span>{{item.recommend_text}}</span></div>
         <div class="cl-card-head">
           <span class="cl-card-head-name" :title="item.name">{{ item.name }}</span>
-          <span v-if="summary" class="cl-model-switch" aria-hidden="true">
-            {{ selected ? '更换型号' : '选择型号' }}
-            <i :class="expanded ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
-          </span>
-          <span v-else class="cl-card-head-check" aria-hidden="true"><i class="el-icon-check"></i></span>
         </div>
         <div class="cl-card-body">
-          <template v-for="section in sections">
-            <div class="cl-card-desc" v-if="section === 'desc' && item.safeDescription" @load.capture="measureDescription">
-              <div class="cl-card-desc-inner" :class="{'desc-expanded': descriptionExpanded}"
-                :style="descriptionExpanded ? {} : {'-webkit-line-clamp': item.descLines || 2}" v-html="item.safeDescription"></div>
-              <button type="button" class="cl-desc-toggle" v-if="descriptionOverflow" :aria-expanded="String(descriptionExpanded)"
-                @click="descriptionExpanded = !descriptionExpanded">{{ descriptionExpanded ? lang.template_text119 : lang.template_text120 }}</button>
+          <template v-for="section in displaySections">
+            <div class="cl-card-desc" v-if="section === 'desc' && item.safeDescription">
+              <div class="cl-card-desc-inner" v-html="item.safeDescription"></div>
             </div>
             <div class="cl-card-tags" v-else-if="section === 'tags' && ((item.pay_ontrial && item.pay_ontrial.status === 1) || item.aodun_firewall_product || item.client_level_name)">
               <span class="cl-tag" v-if="item.client_level_name">{{lang.shoppingCar_tip_text15}}</span>
               <span class="cl-tag" v-if="item.pay_ontrial && item.pay_ontrial.status === 1">{{lang.support_trial}}</span>
               <span class="cl-tag" v-if="item.aodun_firewall_product">{{lang.firewall_text1}}</span>
-            </div>
-            <div class="cl-card-name" v-else-if="section === 'stock' && Number(item.stock_control) === 1" :title="item.name">
-              <span class="cl-card-qty" v-if="Number(item.stock_control) === 1 && item.qty > 0">{{lang.stock}} {{item.qty}}</span>
-              <span class="cl-card-soldout" v-else-if="!sellable">
-                <img src="/{$template_catalog_cart}/template/{$themes_cart}/img/sold_out.svg" alt="已售罄">
-              </span>
             </div>
             <div class="cl-card-active" v-else-if="section === 'promo' && (item.addon_coin === 1 || (item.activeList && item.activeList.length))">
               <span class="cl-active-name" v-if="item.addon_coin === 1">{{lang.coin_text10}}{{item.addon_coin_name}}</span>
@@ -923,8 +801,8 @@
                 <span class="cl-active-name" slot="reference">{{active.name}}</span>
               </el-popover>
             </div>
-            <div class="cl-card-foot" v-else-if="section === 'price'">
-              <div class="cl-card-price">
+            <div class="cl-card-foot" v-else-if="section === 'price' || section === 'configure'">
+              <div v-if="section === 'price'" class="cl-card-price">
                 <span class="cl-price" v-if="priceKnown">
                   <span class="cl-price-prefix">{{currency.currency_prefix}}</span><span
                     class="cl-price-num">{{priceAmount}}{{currency.currency_suffix}}</span><span
@@ -936,6 +814,15 @@
                   <span class="cl-price-prefix">{{currency.currency_prefix}}</span>{{item.price}}{{currency.currency_suffix}}
                 </span>
               </div>
+              <div class="cl-card-actions">
+                <span v-if="showStock" class="cl-card-qty">{{ lang.stock }} {{ sellable ? item.qty : 0 }}</span>
+                <a v-if="sellable && configureHref" class="cl-configure" :href="configureHref"
+                  :aria-label="'去选配，' + item.name">去选配<i class="el-icon-arrow-right" aria-hidden="true"></i></a>
+                <button v-else type="button" class="cl-configure" :disabled="!sellable"
+                  :aria-label="(sellable ? '去选配，' : '已售罄，') + item.name" @click="$emit('choose', item)">
+                  {{ sellable ? '去选配' : '已售罄' }}<i v-if="sellable" class="el-icon-arrow-right" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
           </template>
         </div>
@@ -944,13 +831,9 @@
   </script>
   <!-- =======页面独有======= -->
   <script src="/{$template_catalog}/template/{$themes}/components/scrollText/scrollText.js"></script>
-  <script src="{:cra1_theme_asset_url('native', 'components/payDialog/payDialog.js', '/clientarea/template/pc/cra1/releases/20261017-compat-v3/components/payDialog/payDialog.js')}"></script>
-  <script src="/{$template_catalog}/template/{$themes}/components/customGoods/customGoods.js"></script>
   <script src="/{$template_catalog}/template/{$themes}/components/discountCode/discountCode.js"></script>
   <script src="{:cra1_theme_asset_url('native', 'components/cra1EventCode/eventCode.js', '/clientarea/template/pc/cra1/components/cra1EventCode/eventCode.js')}"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/goodsList.js?v={:filemtime(IDCSMART_ROOT . 'public/cart/template/pc/cra1/api/goodsList.js')}"></script>
   <script src="{:cra1_theme_asset_url('cart', '20261013-security-snapshot-v1/js/cart-config.js', '/cart/template/pc/cra1/releases/20261013-security-snapshot-v1/js/cart-config.js')}"></script>
 <script src="{:cra1_theme_asset_url('cart', '20261012-cart-entry-v1/js/module-policy.js', '/cart/template/pc/cra1/releases/20261012-cart-entry-v1/js/module-policy.js')}"></script>
-<script src="{:cra1_theme_asset_url('cart', '20261012-icon-suite-v1/js/cart-controls.js', '/cart/template/pc/cra1/releases/20261012-icon-suite-v1/js/cart-controls.js')}"></script>
-<script src="{:cra1_theme_asset_url('cart', '20261017-compat-v3/js/goodsList.js', '/cart/template/pc/cra1/releases/20261017-compat-v3/js/goodsList.js')}"></script>
+<script src="{:cra1_theme_asset_url('cart', '20261012-icon-suite-v1/js/cart-headings.js', '/cart/template/pc/cra1/releases/20261012-icon-suite-v1/js/cart-headings.js')}"></script>
   <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v={:filemtime(IDCSMART_ROOT . 'public/cart/template/pc/cra1/api/product.js')}"></script>

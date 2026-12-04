@@ -58,7 +58,7 @@ export function ModuleView({ url, params, title, description, empty, onLoaded, d
         setHtml(content)
       })
       .catch((e) => {
-        if (alive) setError(window.CRA1Shared?.Errors?.message(e) || '页面暂时无法加载，请稍后重试')
+        if (alive) setError(e?.status === 401 ? '登录已失效，请重新登录。' : e?.status === 403 ? '当前账号无权查看这个页面。' : '产品页面暂时无法打开，请刷新后再试。')
       })
       .finally(() => {
         if (alive) setLoading(false)
@@ -113,14 +113,14 @@ export function ModuleView({ url, params, title, description, empty, onLoaded, d
       instances.forEach(vm=>{if(!vm._isDestroyed)vm.$destroy()})
     }
     boundary = watchModuleFailure(host,
-      () => { if (!disposed) { dispose(); setError('页面暂时无法加载，请刷新重试') } },
+      () => { if (!disposed) { dispose(); setError('产品页面暂时无法打开，请刷新后再试。') } },
       kind => { if (!disposed) setWarning(kind === 'read'
-        ? '部分内容暂时无法读取，请重试当前查询，或刷新页面。'
-        : '当前页面发生错误，请刷新页面后确认操作结果。') },
+        ? '部分产品信息暂时无法显示，你可以刷新后再看。'
+        : '暂时无法确认操作结果，请刷新后查看产品状态。') },
     )
     mountModuleScripts(host,{signal:scriptController.signal,enabled:src=>!(src.split('?')[0]==='/plugins/addon/flow_packet/template/clientarea/flowPacketUsage.js' && window.__CRA1_RUNTIME__?.features?.flow_packet!==true)})
       .then(()=>{if(!scriptController.signal.aborted){boundary.ready();stopCharts=window.CRA1ModuleDeps?.observeCharts(host);onLoaded?.(host)}})
-      .catch(()=>{if(!scriptController.signal.aborted){dispose();setError('模块所需资源未能加载。请重试，或联系管理员检查模块及网络。')}})
+      .catch(()=>{if(!scriptController.signal.aborted){dispose();setError('产品页面暂时无法打开，请刷新后再试。')}})
 
     return dispose
 
@@ -153,7 +153,7 @@ export function ModuleView({ url, params, title, description, empty, onLoaded, d
             <Button variant="outline" size="sm" onClick={() => { window.location.reload() }}>
               <RefreshCw className="size-3.5" />刷新重试
             </Button>
-            <Button variant="outline" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
+            <Button permission="Host::list" variant="outline" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
               <ArrowLeft className="size-3.5" />返回产品列表
             </Button>
           </div>

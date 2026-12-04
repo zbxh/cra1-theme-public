@@ -10,7 +10,8 @@
                     <p class="section-desc">{$data.cra1.news_desc}</p>
                     {/if}
                 </div>
-                {if ( cra1_content_value($data.cra1, 'news_link', '/document.html') != '' ) }<a href="{:cra1_content_value($data.cra1, 'news_link', '/document.html')}" class="text-sm font-medium text-brand transition-colors duration-150 hover:text-brand-hover">{:cra1_content_value($data.cra1, 'news_more_text', '进入文档中心')} →</a>{/if}
+                {php}$documentAction = cra1_content_action($data['cra1'], 'news_more_text', 'news_link', '进入文档中心', '/document.html');{/php}
+                {if $documentAction}<a href="{$documentAction.url}" class="text-sm font-medium text-brand transition-colors duration-150 hover:text-brand-hover">{$documentAction.name} →</a>{/if}
             </div>
             <div class="home-news-grid mt-10 grid gap-4" :class="!loadingNews && !newsFailed && news.length === 0 ? 'home-news-grid--compact' : ''" data-reveal>
                 <div class="home-notices bento-card glass-flat spotlight-hover flex flex-col p-6 md:p-7 cui-card">
@@ -28,7 +29,7 @@
                             </li>
                         </template>
                     </ul>
-                    <div x-cloak x-show="!loadingNotices && noticesFailed" class="empty-state mt-4 py-8" role="status"><p>页面错误，请刷新重试</p></div>
+                    <div x-cloak x-show="!loadingNotices && noticesFailed" class="empty-state mt-4 py-8" role="status"><p>公告暂时无法加载。</p><button type="button" class="empty-link" @click="retryNews('notices')">重新加载</button></div>
                     <div x-cloak x-show="loadingNotices" class="space-y-3 pt-4"><div class="skeleton-line h-4 w-full"></div><div class="skeleton-line h-4 w-4/5"></div><div class="skeleton-line h-4 w-3/5"></div></div>
                     <div x-cloak x-show="!loadingNotices && !noticesFailed && notices.length === 0" class="empty-state mt-4 py-8">暂无公告</div>
                 </div>
@@ -44,14 +45,14 @@
                             </li>
                         </template>
                     </ul>
-                    <div x-cloak x-show="!loadingNews && newsFailed" class="empty-state mt-4 py-8" role="status"><p>页面错误，请刷新重试</p></div>
+                    <div x-cloak x-show="!loadingNews && newsFailed" class="empty-state mt-4 py-8" role="status"><p>新闻暂时无法加载。</p><button type="button" class="empty-link" @click="retryNews('news')">重新加载</button></div>
                     <div x-cloak x-show="loadingNews" class="space-y-3 pt-4"><div class="skeleton-line h-4 w-full"></div><div class="skeleton-line h-4 w-4/5"></div></div>
                     <div x-cloak x-show="!loadingNews && !newsFailed && news.length === 0" class="empty-state mt-4 py-8">暂无新闻</div>
                 </div>
                 <div class="bento-card bento-cta spotlight-hover flex flex-col justify-center p-6 cui-card cui-card--featured" data-reveal style="--reveal-delay:160ms">
                     <span class="block text-lg font-semibold text-white">文档与帮助</span>
                     <span class="mt-1.5 block text-sm leading-6 text-white/75">{if ( cra1_content_explicit($data.cra1, 'news_copy.txt1') || (( isset($data.cra1.news_copy['txt1']) && $data.cra1.news_copy['txt1'] )) ) }{$data.cra1.news_copy['txt1']}{else /}接入指南、产品手册与常见问题{/if}</span>
-                    <a href="/document.html" class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-white">{:cra1_content_value($data.cra1, 'news_more_text', '进入文档中心')} <svg class="card-arrow h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+                    {if $documentAction}<a href="{$documentAction.url}" class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-white">{$documentAction.name} <svg class="card-arrow h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>{/if}
                 </div>
             </div>
         </div>

@@ -256,6 +256,9 @@ final class ThemeWorkspaceStore
             return ['content' => $content];
         }
         $resolved = $this->resolved($raw);
+        if ($scope['id'] === 'site-footer') {
+            $resolved = array_replace($resolved, cra1_footer_contact_values($resolved, cra1_system_display_config($this->root)));
+        }
         if ($scope['kind'] === 'layout') {
             $pk = $scope['pageKey']; $doc = $this->document($raw, 'page_module_orders_json');
             $doc['pages'] = $doc['pages'] ?? [];
@@ -376,6 +379,9 @@ final class ThemeWorkspaceStore
         }
         if ($scope['domain'] === 'cart' && array_key_exists('top_descriptions', $patch['content']['goodslist'] ?? [])) {
             $patch['content']['goodslist']['top_descriptions'] = \CRA1\Theme\Content\CartDescriptions::normalize($patch['content']['goodslist']['top_descriptions'], true);
+        }
+        if ($scope['domain'] === 'cart' && array_key_exists('menu_labels', $patch['content']['goodslist'] ?? [])) {
+            $patch['content']['goodslist']['menu_labels'] = \CRA1\Theme\Content\CartMenuLabels::normalize($patch['content']['goodslist']['menu_labels'], true);
         }
         if ($scope['domain']==='cart' && isset($patch['content']['goodslist']['heading_icon_styles'])) CartThemeStore::validateHeadingIconStyles($patch['content']['goodslist']['heading_icon_styles']);
         if ($scope['domain']==='cart' && isset($patch['content']['shoppingcar']['empty']['button_target'])) {

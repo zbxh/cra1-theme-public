@@ -9,6 +9,7 @@
                 {if ( cra1_content_value($data.cra1, 'band_link', '/document.html') != '' ) }<a href="{:cra1_content_value($data.cra1, 'band_link', '/document.html')}" class="text-sm font-medium text-brand transition-colors duration-150 hover:text-brand-hover">{:cra1_content_value($data.cra1, 'band_more_text', '查看接入文档')} →</a>{/if}
             </div>
             <!-- 滑轨控件：仅小屏（md 起下面容器变三列网格） -->
+            {if ( !empty($data.cra1.band_items) || !cra1_content_explicit($data.cra1, 'band_items') )}
             <div class="mt-5 flex items-center justify-between gap-3 md:hidden">
                 <div class="flex items-center gap-1.5" aria-label="浏览位置">
                     <template x-for="i in pageCount" :key="'td' + i">
@@ -25,6 +26,7 @@
                     </button>
                 </div>
             </div>
+{/if}
         </div>
         <!-- 手机端：步骤横滑；md+ 保持四列。
              容器在 .container-page 之外以保留移动端贴边的滑动暗示。 -->

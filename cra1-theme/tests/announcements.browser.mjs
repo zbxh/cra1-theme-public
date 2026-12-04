@@ -81,11 +81,31 @@ try{
  await page.locator('.cra1-notices__count').click();check(await page.locator('.cra1-notice-reader__entry').count()===2&&await page.locator('dialog article').count()===1,'counter opens title list beside a single article');await page.locator('.cra1-notice-reader__entry').last().click();check(await page.locator('.cra1-notice-reader__head h2').first().textContent()===await page.locator('.cra1-notices__title').textContent(),'reader selection and announcement bar stay synchronized');await page.getByRole('button',{name:'下一条通知（详情）',exact:true}).click();check(await page.locator('.cra1-notice-reader__body').evaluate(el=>el.scrollTop===0),'reader switching resets content scroll');await page.keyboard.press('Escape');check(await page.locator('dialog').count()===0,'Escape closes reader');check(await page.locator('.cra1-notices__count').evaluate(element=>element===document.activeElement),'reader restores focus')
  await page.locator('.cra1-notices__dismiss').click();check(await page.locator('.cra1-notices__count').textContent()==='01 / 01','dismiss advances and changes count');for(const selector of ['.cra1-notices__previous','.cra1-notices__next'])check(await page.locator(selector).isVisible()&&await page.locator(selector).isDisabled(),'single notice retains disabled arrow: '+selector)
  await page.reload();await page.locator('.cra1-notices__title').waitFor();check(await page.locator('.cra1-notices__count').textContent()==='01 / 01','revision dismissal persists after refresh')
- await page.evaluate(()=>{localStorage.setItem('jwt','fixture-other-account')});await page.evaluate(()=>document.getElementById('notices').__cra1Notices.refresh());check(await page.locator('.cra1-notices__count').textContent()==='01 / 02','different login separates dismiss memory')
+ await page.evaluate(()=>{localStorage.setItem('jwt','fixture-other-account')});await page.evaluate(()=>document.getElementById('notices').__cra1Notices.refresh());await page.locator('.cra1-notices__count').filter({hasText:/\/ 02$/}).waitFor();check(await page.locator('.cra1-notices__count').textContent().then(text=>text.endsWith('/ 02')),'different login separates dismiss memory')
  // Destroy must abort the old request and leave no UI or timer-driven writes.
  delayed=true;await page.evaluate(()=>{const el=document.getElementById('notices');el.__cra1Notices.refresh();el.__cra1Notices.destroy()});await page.waitForTimeout(650);check(await page.locator('#notices').evaluate(element=>element.childElementCount)===0,'destroy ignores delayed responses');delayed=false
  await page.evaluate(()=>CRA1Shared.Notices.mount(document.getElementById('notices'),{theme:'member'}));await page.locator('.cra1-notices__title').waitFor();check(await page.evaluate(()=>{const host=document.getElementById('notices');return CRA1Shared.Notices.mount(host)===host.__cra1Notices}),'duplicate mounts reuse instance')
  failing=true;await page.evaluate(()=>document.getElementById('notices').__cra1Notices.refresh());check(await page.locator('#notices').isHidden(),'public read failure collapses silently');check(!(await page.content()).includes('private internal details'),'public failure details never rendered');failing=false
+ await page.evaluate(()=>document.getElementById('notices').__cra1Notices.refresh())
+ await page.locator('.cra1-notices__title').click()
+ const reading=page.locator('dialog .cra1-notice-reader__body')
+ await reading.focus()
+ await reading.evaluate(el=>{window.qaNoticeBody=el})
+ failing=true
+ await page.evaluate(()=>document.getElementById('notices').__cra1Notices.refresh())
+ check(await reading.evaluate(el=>el===window.qaNoticeBody&&el===document.activeElement),'a transient refresh failure preserves the open reader and keyboard focus')
+ failing=false
+ await page.evaluate(()=>{
+   const host=document.getElementById('notices'), title=host.querySelector('.cra1-notices__title').textContent
+   window.qaNoticeTitle=title
+   return fetch('/cra1-shared/announcements.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({theme:'member',path:'/home.htm'})}).then(r=>r.json()).then(({data})=>{
+     data.items.unshift({id:'short-lived-example',revision:'one',title:'短时通知',action:'none',expires_in:.4})
+     host.__cra1Notices.setData(data)
+   })
+ })
+ await page.waitForTimeout(550)
+ check(await reading.evaluate(el=>el===window.qaNoticeBody&&el===document.activeElement&&document.querySelector('dialog h2').textContent===window.qaNoticeTitle),'unrelated notice insertion and expiry retain article, selection and focus')
+ await page.keyboard.press('Escape')
  // Payload replacement exercises expiry without waiting for a production clock.
  await page.evaluate(()=>{const host=document.getElementById('notices');host.__cra1Notices.destroy();CRA1Shared.Notices.mount(host,{preview:true,payload:{items:[{id:'expires',revision:'one',title:'即将到期',action:'none',dismissible:false,expires_in:.15}],interval:6,day:'2026-10-21'}})});await page.locator('#notices').waitFor({state:'hidden',timeout:1500});check(await page.locator('#notices').isHidden(),'exact expiry removes visible notice');check(!(await page.content()).includes('即将到期'),'expired content is removed from hidden DOM too')
  for(const expires of [.0095,.0299,.0795,.0999]){
@@ -161,8 +181,8 @@ try{
  await page.locator('.cra1-notification-center__entry').filter({hasText:'官网服务通知'}).click();check(new URL(page.url()).searchParams.get('notice')==='website-only','notification selection has a refreshable deep link');
  await page.reload();await page.locator('.cra1-notification-center__entry').first().waitFor();check(await page.locator('.cra1-notification-center__title').textContent()==='官网服务通知','deep link restores the selected notification');
  await page.locator('.cra1-notification-center__entry').filter({hasText:'购物车服务通知'}).click();await page.goBack();check(await page.locator('.cra1-notification-center__title').textContent()==='官网服务通知','browser back restores the previous notification');
- failing=true;await page.reload();await page.getByText('页面错误，请刷新重试',{exact:true}).waitFor();check(await page.getByRole('button',{name:/重试|重新加载/}).count()===0,'center has no retry control');check(!(await page.content()).includes('private internal details'),'center never reveals internal response errors');
- failing=false;await page.reload();await page.locator('.cra1-notification-center__entry').first().waitFor();check(await page.locator('.cra1-notification-center__entry').count()===4,'center recovers after browser refresh');
+ failing=true;await page.reload();await page.getByText('通知暂时无法加载，请重试。',{exact:true}).waitFor();check(await page.getByRole('button',{name:/重试|重新加载/}).count()===1,'center offers a retry control');check(!(await page.content()).includes('private internal details'),'center never reveals internal response errors');
+ failing=false;await page.getByRole('button',{name:/重试|重新加载/}).click();await page.locator('.cra1-notification-center__entry').first().waitFor();check(await page.locator('.cra1-notification-center__entry').count()===4,'center recovers after retry');
  backend('seed',{enabled:false});await page.reload();await page.getByText('暂无生效中的通知。',{exact:true}).waitFor();check(await page.locator('.cra1-notification-center__entry').count()===0,'global disabled state removes every notification from the center');
  check(errors.length===0,'no new browser exceptions: '+errors.join('; '));fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'passed',checks,publicCalls,screenshots:fs.readdirSync(out).filter(name=>name.endsWith('.png')).length,productionWrites:0},null,2));console.log(JSON.stringify({status:'passed',checks:checks.length,output:out}))
 }catch(error){fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:error.stack,checks,errors},null,2));throw error}

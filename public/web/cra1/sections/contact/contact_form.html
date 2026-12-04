@@ -29,7 +29,8 @@
                             </label>
                             <div x-cloak x-show="errorMsg" class="x-fade-down mt-4 rounded-xl bg-error/10 px-4 py-3 text-sm text-error" role="alert" x-text="errorMsg" x-transition:enter="x-enter-active" x-transition:enter-start="x-enter-start" x-transition:enter-end="x-enter-end" x-transition:leave="x-leave-active" x-transition:leave-start="x-leave-start" x-transition:leave-end="x-leave-end"></div>
                             <div class="mt-6">
-                                <button type="submit" class="btn-gradient btn px-8 cui-button cui-button--primary" :disabled="submitting">
+                                <button x-cloak x-show="uncertain" type="button" class="btn cui-button cui-button--outline" @click="uncertain = false; submit()">已核实未收到，再次提交</button>
+                                <button x-show="!uncertain" type="submit" class="btn-gradient btn px-8 cui-button cui-button--primary" :disabled="submitting">
                                     <span class="x-fade" x-show="!submitting" x-transition:enter="x-enter-active" x-transition:enter-start="x-enter-start" x-transition:enter-end="x-enter-end">提交咨询</span><span class="x-fade" x-show="submitting" x-cloak x-transition:enter="x-enter-active" x-transition:enter-start="x-enter-start" x-transition:enter-end="x-enter-end">提交中...</span>
                                 <span class="cui-arrow" data-cui-arrow aria-hidden="true">→</span></button>
                             </div>

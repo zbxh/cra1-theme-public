@@ -132,10 +132,11 @@ export default function ThemeManagement(){
   if(alive.current)setOnline(data)
  }
  async function applyCandidate(next){
-  try{await tracked('apply',{candidate:next.candidate,expectedDigest:next.sha256},'检查安装包')}
+  let result
+  try{result=await tracked('apply',{candidate:next.candidate,expectedDigest:next.sha256},'检查安装包')}
   catch(error){setCandidate(null);setOnline(null);throw error}
   if(!alive.current)return
-  setNotice('更新完成，请刷新页面加载对应资源。');setCandidate(null);setOnline(null)
+  setNotice(result?.cart_cleanup && result.cart_cleanup.state!=='complete'?'新版已生效。旧购物车文件仍待清理，请查看“备份与回退”。':'更新完成，请刷新页面加载对应资源。');setCandidate(null);setOnline(null)
   read('history')
   read('check')
  }
@@ -157,6 +158,7 @@ export default function ThemeManagement(){
  const readState=reads[currentRead]
  const checks=releaseChecks(check)
  const interrupted=history?.interrupted||checks.some(row=>row.id==='interrupted')
+ const cleanup=history?.cart_cleanup
  const needsReview=checks.some(row=>row.id!=='interrupted'&&row.status!=='pass')
  const rows=tab==='files'?checks.filter(row=>(showPass||row.status!=='pass')&&(!filter||[row.label,row.path,row.detail,row.status].join(' ').toLowerCase().includes(filter.toLowerCase()))):[]
  const pageCount=Math.max(1,Math.ceil(rows.length/50)),currentPage=Math.min(pageIndex,pageCount-1),visibleRows=rows.slice(currentPage*50,currentPage*50+50)
@@ -209,7 +211,13 @@ export default function ThemeManagement(){
   {superAdmin&&<Button data-cui-button-glow="primary" disabled={busy||!candidate.can_apply} onClick={()=>{if(window.confirm('使用当前安装包覆盖更新主题？配置与账号保留，旧版本将备份。'))act(()=>applyCandidate(candidate))}}>确认覆盖更新</Button>}
  </section>}
  </CardContent></Card></>}
- {tab==='backups'&&<Card><CardHeader><CardTitle>备份与回退</CardTitle></CardHeader><CardContent className="space-y-4">{history?.interrupted&&<Alert tone="warning">有中断更新记录。{superAdmin&&<Button disabled={busy} onClick={()=>act(async()=>{await tracked('recover',{},'恢复中断更新');setNotice('主题文件已恢复。');read('history');read('check')})}>恢复中断更新</Button>}</Alert>}{history&&<p>当前版本：{history.current?.release?versionLabel(history.current):'历史部署，尚无发行记录'}</p>}{history?.history?.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"><div><p>{versionLabel(row)}</p><p className="text-xs text-muted-foreground">{new Date(row.created_at*1000).toLocaleString()} · {row.state==='complete'?'已完成':'准备记录'}</p></div>{superAdmin&&row.id===history.current?.history&&<Button variant="outline" disabled={busy} onClick={()=>{if(window.confirm('恢复上一版主题界面与引用？已保存的主题内容保持不变。'))act(async()=>{await tracked('rollback',{history:row.id},'回退主题');setNotice('已回退，请刷新页面。');setOnline(null);setCandidate(null);read('history');read('check')})}}>回退此更新</Button>}</div>)}{history&&!history.history?.length&&<p className="text-muted-foreground">尚无通过安装程序执行的更新记录。</p>}</CardContent></Card>}
+ {tab==='backups'&&<Card><CardHeader><CardTitle>备份与回退</CardTitle></CardHeader><CardContent className="space-y-4">{history?.interrupted&&<Alert tone="warning">有中断更新记录。{superAdmin&&<Button disabled={busy} onClick={()=>act(async()=>{await tracked('recover',{},'恢复中断更新');setNotice('主题文件已恢复。');read('history');read('check')})}>恢复中断更新</Button>}</Alert>}{history&&<p>当前版本：{history.current?.release?versionLabel(history.current):'历史部署，尚无发行记录'}</p>}{cleanup&&<section aria-label="旧购物车文件" className="space-y-2 rounded-lg border p-4">
+  <h3 className="text-sm font-medium">旧购物车文件</h3>
+  <p role="status" className="break-words text-sm">{cleanup.state==='complete'?`已移出 ${cleanup.removed} 个旧文件，可随本次更新回退恢复。`:'新版已生效，旧文件清理尚未完成。'}</p>
+  {cleanup.reason&&<p className="break-all text-sm">{cleanup.reason}</p>}
+  {Object.keys(cleanup.kept||{}).length>0&&<details className="text-sm"><summary className="cursor-pointer">已保留 {Object.keys(cleanup.kept).length} 个站点文件</summary><ul className="mt-2 space-y-2">{Object.entries(cleanup.kept).map(([path,reason])=><li key={path} className="break-all">{reason} · {path}</li>)}</ul></details>}
+  {cleanup.state!=='complete'&&superAdmin&&!history.interrupted&&<Button variant="outline" disabled={busy} onClick={()=>act(async()=>{try{await call('cleanup.retry',{history:history.current.history})}finally{read('history')}})}>重新清理</Button>}
+ </section>}{history?.history?.map(row=><div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"><div><p>{versionLabel(row)}</p><p className="text-xs text-muted-foreground">{new Date(row.created_at*1000).toLocaleString()} · {row.state==='complete'?'已完成':'准备记录'}</p></div>{superAdmin&&row.id===history.current?.history&&<Button variant="outline" disabled={busy} onClick={()=>{if(window.confirm('恢复上一版主题界面与引用？已保存的主题内容保持不变。'))act(async()=>{await tracked('rollback',{history:row.id},'回退主题');setNotice('已回退，请刷新页面。');setOnline(null);setCandidate(null);read('history');read('check')})}}>回退此更新</Button>}</div>)}{history&&!history.history?.length&&<p className="text-muted-foreground">尚无通过安装程序执行的更新记录。</p>}</CardContent></Card>}
 
  {tab==='configuration'&&<ConfigurationTransfer/>}
  {superAdmin&&tab==='modules'&&<Suspense fallback={<p role="status">正在加载模块兼容…</p>}><ModulePresentation/></Suspense>}

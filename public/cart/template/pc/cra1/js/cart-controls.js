@@ -10,6 +10,45 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const same = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
   const quoteBatches = new WeakMap();
+  const cloudFormSelector = '.main-card.mf-cloud, .m-cloud-m';
+  const cloudSetupReads = new WeakMap();
+
+  // The native cloud module replaces its form values during the first getConfig.
+  // Keep the form laid out but unavailable until all initial reads (including
+  // a switch from recommended to custom configuration) have settled.
+  Vue.directive('cra1-cloud-setup', {
+    bind(element, binding, vnode) {
+      const owner = vnode.context;
+      const load = owner.getConfig;
+      if (typeof load !== 'function') return;
+      const pending = new Set();
+      const visibility = element.style.visibility;
+      cloudSetupReads.set(element, pending);
+      owner.getConfig = function initialConfig(...args) {
+        const request = load.apply(this, args);
+        if (!request || typeof request.then !== 'function') {
+          if (!pending.size && owner.getConfig === initialConfig) owner.getConfig = load;
+          return request;
+        }
+        pending.add(request);
+        element.style.visibility = 'hidden';
+        const finish = () => {
+          pending.delete(request);
+          if (pending.size) return;
+          element.style.visibility = visibility;
+          if (owner.getConfig === initialConfig) owner.getConfig = load;
+        };
+        request.then(finish, finish);
+        return request;
+      };
+    }
+  });
+
+  async function waitForInitialSetup(host) {
+    const pending = cloudSetupReads.get(host.querySelector(cloudFormSelector));
+    while (pending && pending.size) await Promise.allSettled(Array.from(pending));
+  }
+
   function updateDisk(owner,target,value) {
     let batch=quoteBatches.get(owner);
     const schedule=!batch;
@@ -393,11 +432,12 @@
     root.querySelectorAll('template').forEach(node=>{result=result.concat(all(node.content,selector));});
     return result;
   }
-  function transform(content) {
+  function transform(content, module) {
     if (typeof content !== 'string') return content;
     try {
       const template=document.createElement('template'); template.innerHTML=content;
       const fragment=template.content;
+      if (module === 'mf_cloud' || module === 'remf_cloud') fragment.querySelector(cloudFormSelector)?.setAttribute('v-cra1-cloud-setup', '');
       const cloud=!!fragment.querySelector('link[href*="/mf_cloud/"]');
       if (cloud) {
         // The CRA1 phone fork names its duration collection cycleList; its
@@ -464,5 +504,5 @@
       return content;
     }
   }
-  window.CRA1CartControls={transform,version:'20261012-cart-heading-v1'};
+  window.CRA1CartControls={transform,waitForInitialSetup,version:'20261012-cart-heading-v1'};
 })(window);

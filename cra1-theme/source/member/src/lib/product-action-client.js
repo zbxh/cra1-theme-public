@@ -22,7 +22,7 @@ export async function productActionRequest(path, { method = 'GET', params, body,
     // HTTP authentication failure is authoritative even if its body is not JSON.
     if (response.status === 401) {
       contract.unauthorized({ policy: 'redirect', token })
-      const error = new Error('登录已失效，请重新登录'); error.status = 401; throw error
+      const error = new Error('登录已失效，请重新登录'); error.code = 'UNAUTHORIZED'; error.status = 401; throw error
     }
     const data = await response.json().catch(() => { throw new Error('服务响应异常，请稍后重试') })
     if (Number(data.status) === 401) contract.unauthorized({ policy: 'redirect', token })
@@ -34,6 +34,7 @@ export async function productActionRequest(path, { method = 'GET', params, body,
       }
       const context = { method, path, status:response.ok ? Number(data.status) : response.status }
       const error = new Error(shared.Security?.challenge(data) ? '安全验证未通过，请检查验证码后重试' : shared.Errors.message(data, context))
+      error.code = response.ok && Number(data.status) > 0 ? 'API_ERROR' : 'HTTP_ERROR'
       error.status = Number(data.status) || response.status
       error.data = shared.Errors.payload(data, context)
       error.requestId = /^[a-f0-9]{20}$/.test(data.request_id) ? data.request_id : ''

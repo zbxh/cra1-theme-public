@@ -40,3 +40,6 @@
   .cart-goodslist-workspace > .block-picker .desktop-block-picker { display: none; }
   .cart-goodslist-workspace > .block-picker .admin-menu-select.mobile-block-picker { display: flex; }
 }
+
+.cart-desc-pages { display: flex; justify-content: flex-end; align-items: center; gap: .3rem; font-size: .75rem; color: var(--muted-foreground); }
+.cart-desc-pages input { width: 3.2rem; min-height: 30px; border: 1px solid var(--border); border-radius: 4px; color: var(--foreground); text-align: center; }

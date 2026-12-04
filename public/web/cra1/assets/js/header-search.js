@@ -445,7 +445,7 @@
           item.url = '/productdetail.htm?id=' + id;
         } else if (source.key === 'products') {
           item.description = [row.product_group_name_first, row.product_group_name_second].filter(Boolean).join(' / ');
-          item.url = '/cart/goodsList.htm?product_id=' + id;
+          item.url = '/cart/goods.htm?id=' + id;
         } else if (source.key === 'announcement') {
           item.description = '官方公告'; item.url = '/announce-details.html?id=' + id;
         } else if (options.context === 'website' || !Number.isInteger(Number(source.pluginId)) || Number(source.pluginId) <= 0) {

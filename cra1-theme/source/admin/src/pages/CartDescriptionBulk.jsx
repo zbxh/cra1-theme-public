@@ -4,12 +4,12 @@ import { Checkbox, Input } from '@ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@ui/dialog'
 import { api } from '../lib/api'
 import { CatalogRows } from './CartDescriptionTargets'
-import { bindingAt, covers, globalTarget, isConfigured, newReference, shareRule, targetKey } from './cart-description-rules'
+import { bindingAt, globalTarget, isConfigured, newReference, shareRule, targetKey } from './cart-description-rules'
 
-function useImpact(before, after, active) {
+function useImpact(before, after, active, showGroup) {
   const [estimate, setEstimate] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const request = active ? JSON.stringify({ before, after }) : ''
+  const request = active ? JSON.stringify({ before, after, showGroup }) : ''
   useEffect(() => {
     if (!request) return
     const controller = new AbortController()
@@ -30,7 +30,7 @@ function useImpact(before, after, active) {
   }
 }
 
-function BulkForm({ current, rules, index, catalog, orphans, linked, onClose, onApply }) {
+function BulkForm({ current, rules, index, catalog, orphans, linked, showGroup, onClose, onApply }) {
   const [query, setQuery] = useState('')
   const [checked, setChecked] = useState(() => new Set(linked.map(targetKey)))
   const [replaced, setReplaced] = useState(new Set())
@@ -40,19 +40,19 @@ function BulkForm({ current, rules, index, catalog, orphans, linked, onClose, on
   const search = useRef(null)
   const currentKey = targetKey(current)
   const linkedKeys = new Set(linked.map(targetKey))
-  const chosen = [...index.targets.values()].filter(row => row.scope !== 'global' && targetKey(row) !== currentKey
-    && checked.has(targetKey(row)) && !linkedKeys.has(targetKey(row)))
+  const chosen = [...checked].filter(key => key !== currentKey && !linkedKeys.has(key))
+    .map(key => index.targets.get(key)).filter(row => row && row.scope !== 'global')
   const conflicts = chosen.filter(row => isConfigured(bindingAt(rules, row)))
   const skipped = conflicts.filter(row => !replaced.has(targetKey(row)))
   const added = chosen.filter(row => !isConfigured(bindingAt(rules, row)) || replaced.has(targetKey(row)))
   const removed = linked.filter(row => !checked.has(targetKey(row)))
   const changes = [...added, ...removed]
   const changedKeys = new Set(changes.map(targetKey))
-  const covered = index.products.filter(row => changedKeys.has('global:0')
-    || Object.entries(row.selection).some(([scope, id]) => changedKeys.has(targetKey({ scope, id })))).length
+  const covered = review ? index.products.filter(row => changedKeys.has('global:0')
+    || Object.entries(row.selection).some(([scope, id]) => changedKeys.has(targetKey({ scope, id })))).length : 0
   const valid = changes.length > 0
   const next = review && valid ? shareRule(rules, current, added, removed, ref) : null
-  const { estimate, retry } = useImpact(rules, next, next !== null)
+  const { estimate, retry } = useImpact(rules, next, next !== null, showGroup)
 
   useEffect(() => {
     if (review) reviewHeading.current?.focus()
@@ -82,7 +82,7 @@ function BulkForm({ current, rules, index, catalog, orphans, linked, onClose, on
     <DialogHeader>
       <DialogTitle>{review ? '确认应用范围' : linked.length ? '管理共用位置' : '应用到多个位置'}</DialogTitle>
       <DialogDescription>{review ? '确认新增、取消共用和需要替换的规则。应用后请保存商品列表。'
-        : '勾选分组会设置分组规则，覆盖符合条件的现有及新增商品。修改共用说明会同步到所有关联位置。'}</DialogDescription>
+        : '勾选一级分组会应用到列表顶部，二级分组应用到组内，商品应用到选配页。修改共用说明会同步到所有关联位置。'}</DialogDescription>
     </DialogHeader>
     {review ? <div className="cart-desc-dialog-body">
       <p className="cart-desc-review-count" tabIndex={-1} ref={reviewHeading}>
@@ -91,7 +91,7 @@ function BulkForm({ current, rules, index, catalog, orphans, linked, onClose, on
       <p className="cart-desc-note" aria-live="polite">
         涉及 {covered} 个商品（已去重）。
         {next && (estimate?.error ? <>暂时无法计算前台变化。 <Button size="sm" variant="ghost" onClick={retry}>重新计算</Button></>
-          : estimate ? '相较当前草稿，' + estimate.affected + ' 个已公开商品的说明会变化。' : '正在计算前台变化…')}
+          : estimate ? '有 ' + estimate.affected + ' 个已公开商品的列表或选配页说明会变化。' : '正在计算前台变化…')}
       </p>
       <div className="cart-desc-review">
         {added.filter(row => !isConfigured(bindingAt(rules, row))).map(row => <p key={targetKey(row)}>新增 · {row.path}</p>)}

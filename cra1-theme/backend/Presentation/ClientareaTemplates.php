@@ -16,7 +16,7 @@ final class ClientareaTemplates
     }
 
     /** Keep V10's mobile → mobile default → PC → PC default order. */
-    private function levels(bool $mobile, string $pc, string $phone): array
+    public function levels(bool $mobile, string $pc, string $phone): array
     {
         $pc = $this->normalizeName($pc);
         $phone = $this->normalizeName($phone);

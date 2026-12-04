@@ -41,36 +41,24 @@
   /* ---------------------------------------------------------------------- */
   global.__cra1FeatureFlags = function () {
     if (global.__CRA1_FEAT_PROMISE__) return global.__CRA1_FEAT_PROMISE__
-    if (global.__CRA1_FEAT__ && global.__CRA1_FEAT__.ready) {
+    if (global.__CRA1_FEAT__ && global.__CRA1_FEAT__.ready && !global.__CRA1_FEAT__.unavailable) {
       return Promise.resolve(global.__CRA1_FEAT__)
     }
     var flag = global.__CRA1_FEAT__ = { recharge_open: 0, withdraw_open: 0, ready: false }
     // 快照 features 优先（主题后台投影：recharge_open/min/max、提现规则状态、
     // 充值实名要求——客户端 API 拿不到的配置都在这里）；快照缺段（旧主题后
     // 台版本）时退回接口探测。快照 Promise 与组件/React 端共享。
-    var snapP = global.__CRA1_MEMBER_SNAPSHOT_PROMISE__
-    if (!snapP) {
-      snapP = global.__CRA1_MEMBER_SNAPSHOT_PROMISE__ = fetch(
-        '/cra1-shared/snapshot.php?domain=member',
-        { credentials: 'omit' }
-      )
-        .then(function (r) { return r.ok ? r.json() : null })
-        .then(function (j) {
-          var snap = j && j.status === 200 && j.data ? j.data : null
-          if (snap) {
-            global.__CRA1_MEMBER_SNAPSHOT__ = snap
-            try { global.dispatchEvent(new CustomEvent('cra1:member-content', { detail: snap })) } catch (e) {}
-          }
-          return snap
-        })
-        .catch(function () { return null })
-    }
+    var snapP = global.CRA1Shared.Runtime.memberSnapshot()
     global.__CRA1_FEAT_PROMISE__ = snapP
       .then(function (snap) {
-        if (snap && snap.features) return snap.features
-        return {recharge_open:0,withdraw_open:0}
+        return snap && snap.features
       })
       .then(function (f) {
+        if (!f) {
+          delete global.__CRA1_FEAT_PROMISE__
+          flag.unavailable = true
+          f = {}
+        }
         flag.recharge_open = Number(f.recharge_open)===1
         flag.withdraw_open = Number(f.withdraw_open)===1
         flag.recharge_min = f.recharge_min || ''
@@ -229,6 +217,9 @@
       <div v-if="loading" class="cra1-aside__skeleton" aria-hidden="true">
         <span v-for="n in 3" :key="n" class="cra1-aside__skeleton-row"></span>
       </div>
+      <button v-if="menuReadFailed" type="button" class="cra1-primary-item" @click="doGetMenu">
+        <span class="cra1-primary-item__label">重新加载菜单</span>
+      </button>
     </nav>
 
     <!-- 右栏：当前一级的二级/三级面板 -->
@@ -314,6 +305,7 @@
       return {
         menu: [],           // 后端原始菜单树
         loading: true,
+        menuReadFailed: false,
         logo: '',
         logoFailed: false,
         brandName: '',
@@ -492,6 +484,7 @@
       this.emitRecentVisits()
       this.getCommonSetting()
       this.doGetMenu()
+      global.addEventListener('cra1:member-content', this.onMenuSnapshot)
       global.addEventListener('cra1:toggle-aside', this.onToggleAside)
       global.addEventListener('keydown', this.onKeydown)
       global.addEventListener('resize', this.onResize)
@@ -516,6 +509,7 @@
       this.hideMainLoading()
     },
     beforeDestroy() {
+      global.removeEventListener('cra1:member-content', this.onMenuSnapshot)
       global.removeEventListener('cra1:toggle-aside', this.onToggleAside)
       global.removeEventListener('keydown', this.onKeydown)
       global.removeEventListener('resize', this.onResize)
@@ -526,6 +520,7 @@
     },
     watch: {
       navOpen() {
+        if (this.navOpen && (this.menuReadFailed || this.menuSource === 'system')) this.doGetMenu()
         this.publishNavState()
       },
       menuActiveId(val) {
@@ -1124,28 +1119,7 @@
        * 拿到后写入 window.__CRA1_MEMBER_SNAPSHOT__ 并广播 cloud:member-content。
        */
       loadMemberSidebar() {
-        if (global.__CRA1_MEMBER_SNAPSHOT__) {
-          return Promise.resolve(global.__CRA1_MEMBER_SNAPSHOT__)
-        }
-        if (global.__CRA1_MEMBER_SNAPSHOT_PROMISE__) {
-          return global.__CRA1_MEMBER_SNAPSHOT_PROMISE__
-        }
-        var url = '/cra1-shared/snapshot.php?domain=member'
-        global.__CRA1_MEMBER_SNAPSHOT_PROMISE__ = fetch(url, { credentials: 'omit' })
-          .then(function (r) {
-            if (!r.ok) return null
-            return r.json()
-          })
-          .then(function (j) {
-            if (!j || j.status !== 200 || !j.data) return null
-            global.__CRA1_MEMBER_SNAPSHOT__ = j.data
-            try {
-              global.dispatchEvent(new CustomEvent('cra1:member-content', { detail: j.data }))
-            } catch (e) { /* 环境不支持自定义事件时忽略 */ }
-            return j.data
-          })
-          .catch(function () { return null })
-        return global.__CRA1_MEMBER_SNAPSHOT_PROMISE__
+        return global.CRA1Shared.Runtime.memberSnapshot()
       },
       /**
        * 把独立快照适配成内部菜单结构。
@@ -1240,15 +1214,15 @@
         var self = this
         return getMenu()
           .then(function (res) {
-            if (!res || res.data.status !== 200) return
-            var menu = self.stripGatedEntries(res.data.data.menu || [], global.__CRA1_FEAT__ || {})
+            if (!res || res.data.status !== 200 || !Array.isArray(res.data.data?.menu)) throw new Error('菜单读取失败')
+            var menu = self.stripGatedEntries(res.data.data.menu, global.__CRA1_FEAT__ || {})
             try { localStorage.setItem('frontMenus', JSON.stringify(menu)) } catch (e) {}
             self.menu = menu
             self.menuSource = 'system'
             self.navShape = 2
             self.restoreNavState()
           })
-          .catch(function () { /* 菜单失败：显示空态 */ })
+
       },
       /**
        * 读取侧栏数据。
@@ -1262,30 +1236,38 @@
        * 自动回落到系统导航 /console/v1/menu —— 保证前台始终有可用的侧栏，
        * 不会因为后台配置缺失而变成空白。
        */
-      doGetMenu() {
-        var self=this;
-        if(!global.CRA1Shared?.Access){this.loading=false;return}
-        global.CRA1Shared.Access.read().then(function(){self.loadAuthorizedMenu()}).catch(function(){self.loading=false;self.menu=[]});
+      onMenuSnapshot() {
+        if (this.menuSource === 'system') this.doGetMenu()
       },
-      loadAuthorizedMenu() {
+      doGetMenu() {
+        if (this._menuReadPending) return
+        var access = global.CRA1Shared?.Access
+        if (!access) { this.loading = false; return }
+        this.menuReadFailed = false
+        this._menuReadPending = true
+        access.read().then(() => this.loadAuthorizedMenu()).catch(() => {
+          this.menuReadFailed = !!global.CRA1Shared.Request?.getToken()
+          if (!this.menuReadFailed || !global.__CRA1_ACCESS__) {
+            this.menu = []
+            this.menuSource = ''
+          }
+        }).finally(() => {
+          this.loading = false
+          this._menuReadPending = false
+        })
+      },
+      async loadAuthorizedMenu() {
+        var snapshot = await this.loadMemberSidebar()
+        if (!snapshot) {
+          await this.loadSystemMenu()
+          snapshot = global.__CRA1_MEMBER_SNAPSHOT__
+        }
+        if (snapshot) await this.applySnapshot(snapshot)
+        this.recentPolicyReady = true
+        this.emitRecentVisits()
+        this.recordVisit()
+        if (this.recentReady) return
         var self = this
-        this.loadMemberSidebar()
-          .then(function (snapshot) {
-            if (snapshot) {
-              return self.applySnapshot(snapshot)
-            }
-            return self.loadSystemMenu()
-          })
-          .catch(function () {
-            return self.loadSystemMenu()
-          })
-          .then(function () {
-            self.loading = false
-            self.recentPolicyReady = true
-            self.emitRecentVisits()
-            self.recordVisit()
-          })
-
         // 账户信息：子账户权限广播 + 最近访问按会员分桶
         accountDetail()
           .then(function (res) {
@@ -1295,7 +1277,7 @@
             // 账号 id 就绪：最近访问记录换到该会员自己的桶（同一浏览器多会员互不混入）
             self.recentUidResolved(obj.id)
             if (obj.customfield && obj.customfield.is_sub_account == 1) {
-              accountPermissions(obj.id).then(function (r) {
+              return accountPermissions(obj.id).then(function (r) {
                 self.$emit('getruleslist', r.data.data.rule)
               })
             } else {

@@ -4,6 +4,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.CRA1_PLAYWRIGHT_MODULE||'playwright');
+const saveScreenshots=process.env.CRA1_CART_SCREENSHOTS !== '0';
 const origin=process.env.CRA1_MODULE_TEST_ORIGIN,out=process.env.CRA1_MODULE_TEST_OUT;
 if(!origin||!out)throw Error('Set CRA1_MODULE_TEST_ORIGIN and an external CRA1_MODULE_TEST_OUT.');
 fs.mkdirSync(out,{recursive:true});
@@ -32,7 +33,7 @@ try{
    const req=route.request(),u=new URL(req.url()),p=u.pathname;
    if(u.origin!==origin)return route.abort();
    // These fixtures replace products, not unrelated installed add-on business data.
-   if(req.resourceType()==='document'){const response=await route.fetch();let html=await response.text();html=html.replace(/<script\b[^>]*\bsrc=[\"']\/plugins\/addon\/[^\"']+[\"'][^>]*>[\s\S]*?<\/script>/gi,'');return route.fulfill({response,body:html});}
+   if(req.resourceType()==='document'){const response=await route.fetch({maxRedirects:0});if(response.status()>=300&&response.status()<400)return route.fulfill({response});let html=await response.text();html=html.replace(/<script\b[^>]*\bsrc=[\"']\/plugins\/addon\/[^\"']+[\"'][^>]*>[\s\S]*?<\/script>/gi,'');return route.fulfill({response,body:html});}
    if(p==='/cra1-shared/snapshot.php')return json(route,{content:{goodslist:{config_panel:{default_open:true},default_selection:{product_id:0}}}});
    if(p==='/cra1-shared/announcements.php')return json(route,{items:[]});
    if(!['GET','HEAD','OPTIONS'].includes(req.method())){report.blocked.push({path:p,method:req.method()});return route.abort();}
@@ -61,7 +62,7 @@ try{
    await page.waitForFunction(()=>!!window.vendorVM);
    check(await page.locator('.cra1-header').count()===1&&await page.locator('.cra1-aside').count()===1,'CRA1 navigation mounts once around native business content '+id+'/'+width);
    check(await page.evaluate(()=>document.documentElement.hasAttribute('data-cra1-native-cart')&&!Storage.prototype.__cra1Filtered),'native common cache keeps its third-party contract '+id+'/'+width);
-   check(await page.locator('.cl-config-frame,.cl-rail,.cl-rail-dock').count()===0,'third-party page has no theme iframe or calculator '+id+'/'+width);
+   check(await page.locator('.cl-config-frame,.cq-summary,.cq-trigger').count()===0,'third-party page has no theme iframe or calculator '+id+'/'+width);
    check(await page.evaluate(()=>window.vendorMounts===1),'module boot executes once '+id+'/'+width);
    check(await page.locator('.third-party-module .main-card').evaluate(e=>getComputedStyle(e).padding)==='7px','native card keeps its module spacing '+id+'/'+width);
    check(await page.locator('.third-party-module .search-box').evaluate(e=>getComputedStyle(e).display)==='grid','native module layout is not replaced by cart theme styles '+id+'/'+width);
@@ -74,17 +75,18 @@ try{
   check(await page.locator('#vendor-traffic').textContent()==='3072','native selection updates module values '+width);
   await page.getByRole('button',{name:'原生订购 0',exact:true}).click();
   check(await page.getByRole('button',{name:'原生订购 1',exact:true}).isVisible(),'native action stays active '+width);
-  await page.screenshot({path:path.join(out,'third-party-cart-'+width+'.png'),fullPage:true});
-  const configRead=page.waitForResponse(response=>new URL(response.url()).pathname==='/console/v1/product/504/config_option');
+  if (saveScreenshots) await page.screenshot({path:path.join(out,'third-party-cart-'+width+'.png'),fullPage:true});
+  const configReadsBefore = reads.length;
   await page.goto(origin+'/cart/goodsList.htm',{waitUntil:'domcontentloaded'});
-  await configRead;
   await page.waitForFunction(()=>location.pathname==='/cart/goods.htm'||document.querySelector('.cart-page--flat')?.__vue__?.configState==='idle');
   const catalogAddress=new URL(page.url());
   check(catalogAddress.pathname==='/cart/goodsList.htm'&&!catalogAddress.searchParams.has('product_id'),'catalogue stays open when the returned module contradicts its list metadata '+width);
   await page.locator('.cl-goods-card').first().waitFor();
-  await page.screenshot({path:path.join(out,'cart-catalogue-'+width+'.png'),fullPage:true});
+  check(reads.length === configReadsBefore, 'browsing the list leaves module configuration to the selected product page '+width);
+  if (saveScreenshots) await page.screenshot({path:path.join(out,'cart-catalogue-'+width+'.png'),fullPage:true});
   for(const id of [504,502,503]){
-   await page.locator('.cl-goods-card').filter({hasText:products.find(p=>p.id===id).name}).click();await ready(id);
+   await page.locator('.cl-goods-grid a.cl-configure[href$="id='+id+'"]').click();
+   await ready(id);
    await page.goBack({waitUntil:'load'});await page.locator('.cl-goods-card').first().waitFor();
    check(new URL(page.url()).pathname==='/cart/goodsList.htm','back returns to the catalogue without a redirect loop '+id+'/'+width);
   }
@@ -101,5 +103,5 @@ try{
  }
  check(report.blocked.length===0,'no unexpected business writes were attempted');
  check(report.errors.length===0,'no unhandled browser errors');report.status='passed';save();
-}catch(error){report.status='failed';report.error=error.stack;save();if(page&&!page.isClosed())await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});process.exitCode=1;}
+}catch(error){report.status='failed';report.error=error.stack;save();if(page&&!page.isClosed())if (saveScreenshots) await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});process.exitCode=1;}
 finally{await browser.close();console.log(JSON.stringify({status:report.status,checks:report.checks.length,error:report.error}));}

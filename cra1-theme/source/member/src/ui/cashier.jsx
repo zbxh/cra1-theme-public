@@ -11,7 +11,7 @@ export default function Cashier({orderId,onClose,hostId,operation,context,return
     setError('')
     sharedReady().then(shared=>{
       if(!active)return
-      if(!shared.Payments)throw new Error('支付组件尚未就绪，请刷新后重试')
+      if(!shared.Payments)throw new Error('收银台暂时无法打开，请从订单详情再试一次')
       shared.Payments.navigate({orderId:id,hostId:hostId || orderId?.hostId,operation:operation || orderId?.operation,context:context || orderId?.context,returnTo})
     }).catch(e=>{if(active)setError(window.CRA1Shared?.Errors?.message(e) || '支付暂时无法打开，请稍后重试')})
     return()=>{active=false}

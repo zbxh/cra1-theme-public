@@ -103,23 +103,7 @@
     return result;
   }
   async function snapshot() {
-    if (root.__CRA1_MEMBER_SNAPSHOT__ && Array.isArray(root.__CRA1_MEMBER_SNAPSHOT__.sidebar)) return root.__CRA1_MEMBER_SNAPSHOT__;
-    var response;
-    if (root.__CRA1_MEMBER_SNAPSHOT_PROMISE__) {
-      var timer;
-      try {
-        response = await Promise.race([root.__CRA1_MEMBER_SNAPSHOT_PROMISE__, new Promise(function (resolve, reject) {
-          timer = root.setTimeout(function () { reject(new Error('会员页面读取超时')); }, 10000);
-        })]);
-      } finally { root.clearTimeout(timer); }
-    }
-    else {
-      var controller = new AbortController(), timer = root.setTimeout(function () { controller.abort(); }, 10000);
-      try {
-        var json = await root.fetch('/cra1-shared/snapshot.php?domain=member', { credentials: 'omit', cache: 'no-store', signal: controller.signal });
-        if (json.ok) { var payload = await json.json(); if (payload && payload.status === 200) response = payload.data; }
-      } finally { root.clearTimeout(timer); }
-    }
+    var response = await shared.Runtime.memberSnapshot(shared.theme !== 'website');
     return response && Array.isArray(response.sidebar) ? response : null;
   }
   async function read(options) {
@@ -130,7 +114,7 @@
     var locale = language(options), stamp = generation;
     await shared.Access.read();
     if (current !== token() || stamp !== generation) return [];
-    if (cached && cached.language === locale && Date.now() - cached.time < 30000) return cached.items;
+    if (cached && cached.language === locale && cached.snapshot === root.__CRA1_MEMBER_SNAPSHOT__ && Date.now() - cached.time < 30000) return cached.items;
     if (pending && pending.language === locale) return pending.promise;
     var active = function () { return current === token() && stamp === generation; };
     var promise = (async function () {
@@ -146,7 +130,7 @@
       }
       if (!active()) return [];
       var items = project(menu, { language: locale, projected: !!data, pluginIds: pluginIds(context), features: Object.assign({}, context.features || {}, data && data.features || {}) });
-      cached = { language: locale, time: Date.now(), items: items };
+      cached = { language: locale, time: Date.now(), snapshot: data ? root.__CRA1_MEMBER_SNAPSHOT__ : undefined, items: items };
       return items;
     })();
     pending = { language: locale, promise: promise };
@@ -162,6 +146,12 @@
   }
   shared.MemberSearchPages = {
     invalidate: invalidate,
+    list: async function (options) {
+      var current = token();
+      if (!current) return [];
+      var rows = await read(options || {});
+      return current === token() ? rows.filter(function (item) { return shared.Access.canUrl(item.url); }) : [];
+    },
     search: async function (keywords, options) {
       options = options || {};
       var term = String(keywords || '').trim(), current = token();

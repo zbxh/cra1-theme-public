@@ -9,6 +9,7 @@
 @import "./pages/auth.css";
 @import "./pages/serverPanel/auto-renew.css";
 @import "./pages/product-list.css";
+@import "./pages/home-workspace.css";
 
 /* Shared Mist surfaces, readable text and titanium actions. */
 @theme {

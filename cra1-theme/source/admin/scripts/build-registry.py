@@ -108,7 +108,7 @@ for id,s in list(scopes.items()):
    if 'page:'+pk+':content' in scopes: scopes['page:'+pk+':content']['references'].append(id)
 for s in scopes.values():
  s['keys']=list(dict.fromkeys(k for f in s['fields'] for k in f['keys']))
-member={'home':['home_quick_links','home_todo','home_news','home_security','home_banner'],'products':['product_list'],'server':['host_orders'],'ticket':['ticket_assist'],'login':['auth_login'],'regist':['auth_regist']}
+member={'home':['home_quick_links','home_todo','home_news','home_security','home_banner','home_layout'],'products':['product_list'],'server':['host_orders'],'ticket':['ticket_assist'],'login':['auth_login'],'regist':['auth_regist']}
 mlabels={'home':'会员首页','products':'产品列表','server':'服务器面板','ticket':'工单提交助手','login':'登录页','regist':'注册页'}
 for id,keys in member.items(): scopes['member:'+id]={'id':'member:'+id,'label':mlabels[id],'domain':'member','kind':'member-content','keys':keys,'fields':[]}
 for id,label in [('appearance','外观设置'),('sidebar','菜单管理')]: scopes['member:'+id]={'id':'member:'+id,'label':label,'domain':'member','kind':'member-'+id,'keys':[id],'fields':[]}
@@ -134,7 +134,11 @@ description_rule=scalar('mode html')
 contracts['cart']['content']['goodslist']['top_descriptions']={
     'global':description_rule,**{scope:{'$map':description_rule} for scope in ('first','second','product')}
 }
+contracts['cart']['content']['goodslist']['menu_labels']={
+    scope:{'$map':scalar('text preset shine')} for scope in ('first','second','product')
+}
 mc['product_list']['overrides']={'$map':mc['product_list']['default']}
+mc['home_layout']={'enabled':'scalar','modules':{'$list':scalar('id allowed visible width style')}}
 mc['home_banner']['items']={'$list':scalar('id title description link image enabled')}
 mc['ticket_assist']['categories']={'$list':{'$ref':'ticketNode'}}
 mc['ticket_assist']['type_placeholders']={'$list':scalar('type_id placeholder')}

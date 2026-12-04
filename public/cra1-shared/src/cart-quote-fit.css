@@ -1,0 +1,21 @@
+/* These attributes are attached only to a desktop price calculator. */
+[data-cra1-fee-toggle][hidden] { display:none !important; }
+[data-cra1-fit-quote][data-cra1-short-rail] {
+  box-sizing:border-box; max-height:var(--cra1-quote-room) !important; overflow-y:auto !important;
+}
+[data-cra1-fit-quote] [data-cra1-fee-list][data-cra1-fee-view] {
+  box-sizing:border-box; min-height:0; max-height:var(--cra1-fee-height) !important; overflow:hidden !important;
+}
+[data-cra1-fit-quote] [data-cra1-fee-list][data-cra1-fee-view="open"] { overflow-y:auto !important; scrollbar-width:thin; }
+[data-cra1-fit-quote] [data-cra1-fee-hidden] { visibility:hidden; }
+[data-cra1-fit-quote] [data-cra1-fee-toggle]:not([hidden]) {
+  display:flex; align-items:center; gap:7px; min-height:32px; margin:0; padding:0 4px 0 0;
+  border:0; border-radius:4px; background:transparent; color:var(--cui-ink,#22292b); cursor:pointer;
+  font:550 13px/1.45 var(--cui-font,system-ui,sans-serif);
+}
+[data-cra1-fee-toggle]::after {
+  content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-2px) rotate(45deg);
+}
+[data-cra1-fee-toggle][aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
+[data-cra1-fee-toggle]:hover { text-decoration:underline; }
+[data-cra1-fit-quote] :is([data-cra1-fee-toggle],[data-cra1-fee-list]):focus-visible { outline:2px solid var(--cui-focus-ring,#4b585b); outline-offset:2px; }

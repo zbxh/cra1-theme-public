@@ -3,7 +3,7 @@
             <div class="grid gap-8 lg:grid-cols-[1fr_360px]">
                 <article class="min-w-0">
                     <h2 class="section-title mt-4">{if ( cra1_content_explicit($data.cra1, 'about_company_copy.title') || (( isset($data.cra1.about_company_copy['title']) && $data.cra1.about_company_copy['title'] )) ) }{$data.cra1.about_company_copy['title']}{else /}企业信息{/if}</h2>
-                    <p class="section-desc">{if ( cra1_content_explicit($data.cra1, 'about_company_copy.desc') || (( isset($data.cra1.about_company_copy['desc']) && $data.cra1.about_company_copy['desc'] )) ) }{$data.cra1.about_company_copy['desc']}{else /}以下信息来自站点的真实配置；未配置的字段不会被虚构展示。{/if}</p>
+                    <p class="section-desc">{if ( cra1_content_explicit($data.cra1, 'about_company_copy.desc') || (( isset($data.cra1.about_company_copy['desc']) && $data.cra1.about_company_copy['desc'] )) ) }{$data.cra1.about_company_copy['desc']}{else /}了解我们的企业信息。{/if}</p>
                     <div class="band mt-8 border-l-4 border-primary bg-white/70 px-5 py-4 text-lg font-semibold text-ink">
                         {$data.config.enterprise_name}
                     </div>

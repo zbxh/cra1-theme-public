@@ -36,17 +36,25 @@ export default function AccountPage() {
   const [account, setAccount] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const accountRead = useRef(0)
+  const canReadAccount = can('Account::index')
 
   const load = useCallback(() => {
+    const request = ++accountRead.current
     setError('')
     setLoading(true)
-    get(can('Account::index') ? '/account' : '/index')
-      .then((res) => { const value = res.data?.account || {}; window.CRA1Avatar?.register(value); setAccount(value) })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [])
+    get(canReadAccount ? '/account' : '/index')
+      .then((res) => {
+        if (request !== accountRead.current) return
+        const value = res.data?.account
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('暂时无法读取账户资料。')
+        window.CRA1Avatar?.register(value); setAccount(value)
+      })
+      .catch(() => { if (request === accountRead.current) setError('暂时无法读取账户资料。') })
+      .finally(() => { if (request === accountRead.current) setLoading(false) })
+  }, [canReadAccount])
 
-  useEffect(load, [load])
+  useEffect(() => { load(); return () => { ++accountRead.current } }, [load])
   useEffect(() => {
     const update = e => setAccount(value => value && String(value.id) === String(e.detail?.id)
       ? { ...value, theme_avatar: e.detail.theme_avatar } : value)
@@ -55,7 +63,7 @@ export default function AccountPage() {
   }, [])
 
   if (loading) return <AccountSkeleton />
-  if (error) return <Alert tone="error">页面错误，请刷新重试</Alert>
+  if (error) return <Alert tone="error"><p>{error}</p><Button variant="outline" size="sm" className="mt-2" onClick={load}>重新加载账户资料</Button></Alert>
 
   /* 头像：统一走共享实现（/web/cra1/assets/js/avatar.js，与官网、会员中心顶栏同一套算法）。
      文件由 footer.php 全局加载；若尚未就绪则回退为首字母 + 品牌蓝底。 */

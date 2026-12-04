@@ -322,7 +322,7 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
       const r = await api.vnc({})
       const url = r.data?.url || r.data?.vnc_url
       if (url) window.open(url, '_blank')
-      else toast('未获取到控制台地址', 'error')
+      else toast('VNC 控制台暂时无法打开，请稍后再试', 'error')
     } catch (e) {
       toast(e.message, 'error')
     } finally {
@@ -418,7 +418,7 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
       ) : null}
       {host.status === 'Failed' ? (
         <Alert tone="error">
-          实例开通失败，请检查配置或联系管理员处理后重新开通。
+          这台服务器未能开通。请联系客服核对开通进度。
         </Alert>
       ) : null}
 
@@ -512,7 +512,7 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
                 {/* 保留常用入口，其他操作集中到实例操作；手机端同样为两列。 */}
                 <div className="flex w-full shrink-0 flex-col gap-2 sm:w-64">
                   {caps.manualManage ? (
-                    <Alert tone="info" className="text-xs sm:max-w-none">该实例由管理员手动管理</Alert>
+                    <Alert tone="info" className="text-xs sm:max-w-none">这台服务器暂不支持自助操作，如需调整请联系客服。</Alert>
                   ) : (
                     <>
                       {/* 行1：VNC 控制台 + 登录信息（用户要求同行） */}
@@ -739,7 +739,8 @@ function UpgradeMenu({ module, caps, host, setDlg }) {
 /* ---------------- 实时占用（RadialBar × 2） ---------------- */
 function ResourceReadState({ label, error, onRetry }) {
   return <div className="py-4 text-center text-xs text-muted-foreground" role="status">
-    <p>{error ? '页面错误，请刷新重试' : `正在读取${label}…`}</p>
+    <p>{error ? `${label}暂时无法加载。` : `正在读取${label}…`}</p>
+    {error && onRetry && <Button size="sm" variant="link" onClick={() => onRetry()}>重新加载</Button>}
   </div>
 }
 

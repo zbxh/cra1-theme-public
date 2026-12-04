@@ -1,4 +1,4 @@
-import { websiteApi } from '../lib/api'
+import { websiteApi, workspaceApi } from '../lib/api'
 import registry from '../workspace.registry.json'
 /**
  * 官网主题字段控件（WebsiteTheme 与 PageModuleManager 共用）
@@ -134,6 +134,20 @@ function RowsField({ field, value, onChange, config }) {
   const cols = field.cols || []
   const maxLevel = field.maxLevel || 3
   const isNavigation = field.key === 'cloud_menu_text'
+  const isFloat = field.key === 'float_items_text'
+  const [contacts,setContacts]=useState([])
+  const [contactError,setContactError]=useState(false)
+  const [contactRead,setContactRead]=useState(0)
+  useEffect(()=>{
+    if(!isFloat)return
+    let live=true
+    workspaceApi.get('website','site-support').then(r=>{
+      if(r.status!==200)throw new Error()
+      const doc=JSON.parse(r.data.values.header_support_json)
+      if(live){setContacts(doc.groups.filter(g=>g.enabled).flatMap(g=>g.items.filter(c=>c.enabled).map(c=>({id:c.id,label:c.text||c.value,group:g.title}))));setContactError(false)}
+    }).catch(()=>{if(live)setContactError(true)})
+    return ()=>{live=false}
+  },[isFloat,contactRead])
   const [navCatalog, setNavCatalog] = useState({ loading: true, tree: [], error: '' })
   const loadNavCatalog = () => {
     setNavCatalog(s => ({ ...s, loading: true }))
@@ -141,7 +155,7 @@ function RowsField({ field, value, onChange, config }) {
       .catch(e => setNavCatalog({ loading: false, tree: [], error: e.message || '目录读取未完成，请重试' }))
   }
   useEffect(() => { if (isNavigation) loadNavCatalog() }, [field.key])
-  const visibleCol = c => c.type !== 'menu-sidebar' && (!field.visual?.visibleColumns || field.visual.visibleColumns.includes(c.key))
+  const visibleCol = c => !['menu-sidebar','stored'].includes(c.type) && (!field.visual?.visibleColumns || field.visual.visibleColumns.includes(c.key))
   const [products,setProducts]=useState([]),rowId=useId()
   useEffect(()=>{if(cols.some(c=>c.key==='id'||c.type==='product-match'))websiteApi.productOptions().then(r=>{if(r.status===200)setProducts(r.data?.products||[])}).catch(()=>{})},[field.key])
   const list = useMemo(() => parseRows(value, cols), [value, cols])
@@ -163,6 +177,7 @@ function RowsField({ field, value, onChange, config }) {
   }
 
   function titleOf(it) {
+    if(isFloat&&it.row.contact_ref&&!it.row.name)return contacts.find(c=>c.id===it.row.contact_ref)?.label||'引用的客服'
     const first=['name','title','label','text','question'].find(k=>it.row[k])||cols.find(c=>!['page','id','image','img','url'].includes(c.key))?.key
     return it.row.name==='__desc__'?'表格补充说明':String(it.row[first]||'未命名条目')
   }
@@ -251,6 +266,10 @@ function RowsField({ field, value, onChange, config }) {
     writeTree(data)
   }
   const treeNodeMeta = (n) => {
+    if (isFloat && (n.row.submenu || n.children.length)) {
+      const count = n.children.filter(child => !child.hidden && (child.row.name.trim()||child.row.contact_ref)).length
+      return n.row.submenu ? `二级菜单 · ${count} 项可见` : '二级菜单已关闭'
+    }
     const url = cols.find((c) => c.url)?.key
     return [url ? String(n.row[url] || '') : '', n.row.source === 'cart' ? '购物车目录 · 自动同步' : ''].filter(Boolean).join(' · ')
   }
@@ -266,8 +285,8 @@ function RowsField({ field, value, onChange, config }) {
     <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
       <DialogContent className="max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>{(editing?.index ?? -1) >= 0 ? '编辑' : '添加'}{field.label}</DialogTitle>
-          <DialogDescription>该项的全部参数在此一次改完</DialogDescription>
+          <DialogTitle>{(editing?.index ?? -1) >= 0 ? '编辑' : '添加'}{isFloat ? (editing?.child ? '二级菜单项' : '悬浮工具') : field.label}</DialogTitle>
+          <DialogDescription>{isFloat ? (editing?.child ? '头像和说明可选。没有链接的子项可用于展示联系方式。' : '开启二级后，访客可悬停或点击工具查看子项。没有可见子项时使用本项链接。') : '该项的全部参数在此一次改完'}</DialogDescription>
         </DialogHeader>
         {editing && (
           <form
@@ -292,7 +311,12 @@ function RowsField({ field, value, onChange, config }) {
                   const insert = (nodes, parentId) => {
                     if (!parentId) { nodes.push(inserted); return true }
                     for (const n of nodes) {
-                      if (n.id === parentId) { n.children = n.children || []; n.children.push(inserted); return true }
+                      if (n.id === parentId) {
+                        n.children = n.children || []
+                        if (isFloat && !n.children.length) n.row.submenu = '1'
+                        n.children.push(inserted)
+                        return true
+                      }
                       if (n.children?.length && insert(n.children, parentId)) return true
                     }
                     return false
@@ -311,9 +335,9 @@ function RowsField({ field, value, onChange, config }) {
               setEditing(null)
             }}
           >
-            {cols.filter(c=>visibleCol(c)&&!(c.key==='source'&&editing.child)&&!(field.boundPage&&c.key==='page')&&!(editing.row.name==='__desc__'&&['name','tag'].includes(c.key))).map((c) => (
-              <div key={c.key}>
-                <Label htmlFor={rowId+c.key} className="mb-1.5 block">{c.label}{c.required ? ' *' : ''}</Label>
+            {cols.filter(c=>visibleCol(c)&&(!c.level || c.level===(editing.child ? 2 : 1))&&!(c.key==='source'&&editing.child)&&!(isFloat&&editing.child&&editing.row.contact_ref&&c.key==='url')&&!(field.boundPage&&c.key==='page')&&!(editing.row.name==='__desc__'&&['name','tag'].includes(c.key))).map((c) => (
+              <div key={c.key} className={isFloat && c.type === 'checkbox' ? 'flex items-center justify-between gap-3' : undefined}>
+                <Label htmlFor={rowId+c.key} className={isFloat && c.type === 'checkbox' ? '' : 'mb-1.5 block'}>{c.label}{c.required && !editing.row.contact_ref ? ' *' : ''}</Label>
                 {c.key==='id'?<Select id={rowId+c.key} aria-label="关联商品" value={editing.row.id||''} onChange={e=>setEditing(s=>({...s,row:{...s.row,id:e.target.value}}))}><option value="">不关联商品（作为分组）</option>{editing.row.id&&!products.some(p=>String(p.id)===editing.row.id)&&<option value={editing.row.id}>原有关联商品</option>}{products.map(p=><option key={p.id} value={p.id}>{[p.group,p.sub,p.name].filter(Boolean).join(' / ')}</option>)}</Select>:c.type === 'textarea' ? (
                   <Textarea id={rowId+c.key} rows={c.rows || 3} value={editing.row[c.key] ?? ''} placeholder={c.placeholder}
                             onChange={(e) => setEditing((s) => ({ ...s, row: { ...s.row, [c.key]: e.target.value } }))} />
@@ -329,6 +353,14 @@ function RowsField({ field, value, onChange, config }) {
                     })}</div>
                     {String(editing.row[c.key] || '').split(',').filter((x) => x && x !== '*').length === 1 && <p className="text-xs text-warning">单页专属条目请到该页面的内容标签编辑；公共条目至少引用两个页面。</p>}
                   </div>
+                ) : isFloat && c.type==='contact-ref' ? (<>
+                  <Select id={rowId+c.key} value={editing.row.contact_ref||''} onChange={e=>setEditing(s=>({...s,row:{...s.row,contact_ref:e.target.value}}))}>
+                    <option value="">自行填写联系方式</option>{editing.row.contact_ref&&!contacts.some(c=>c.id===editing.row.contact_ref)&&<option value={editing.row.contact_ref}>原客服当前不可用</option>}
+                    {contacts.map(item=><option key={item.id} value={item.id}>{item.group} · {item.label}</option>)}</Select>
+                  {contactError?<Button size="sm" variant="ghost" onClick={()=>setContactRead(n=>n+1)}>重新读取客服</Button>:<small>引用后可保留独立头像和说明，名称留空时使用客服名称。</small>}</>
+                ) : isFloat && c.type === 'checkbox' ? (
+                  <SwitchControl id={rowId+c.key} label={c.label} checked={!!editing.row[c.key]}
+                    onCheckedChange={on => setEditing(s => ({...s, row:{...s.row, [c.key]:on ? '1' : ''}}))}/>
                 ) : c.type === 'checkbox' ? (
                   <label className="flex items-center gap-2 text-[13px]">
                     <input type="checkbox"
@@ -349,7 +381,7 @@ function RowsField({ field, value, onChange, config }) {
                 ) : c.type === 'icon' ? (
                   /* 图标列：预览 + 主题自带图标点选 + 图标库搜索 + 手动填写 */
                   <IconPicker value={editing.row[c.key] ?? ''} label={c.label || '图标'} placeholder={c.placeholder}
-                              defaultKey={isNavigation ? 'default:website:menu' : field.key==='cap_cards_text' ? 'clock' : field.key==='footer_promise_items_text' ? 'shield-check' : field.key==='float_items_text' ? 'link' : ''}
+                              defaultKey={isNavigation ? 'default:website:menu' : field.key==='cap_cards_text' ? 'clock' : field.key==='footer_promise_items_text' ? 'shield-check' : isFloat ? (editing.child ? '' : 'link') : ''}
                               iconStyle={editing.row.__iconStyles?.[c.key] || null}
                               onChange={(v, style) => setEditing((s) => ({ ...s, row: { ...s.row, [c.key]: v, __iconStyles: { ...s.row.__iconStyles, [c.key]: style } } }))} />
                 ) : c.type === 'image' ? <MediaPicker value={editing.row[c.key] || ''} label={c.label} onChange={(v) => setEditing({...editing,row:{...editing.row,[c.key]:v}})}/> : c.url || c.type === 'link' ? (
@@ -357,7 +389,7 @@ function RowsField({ field, value, onChange, config }) {
                   <LinkPicker value={editing.row[c.key] ?? ''} placeholder={c.placeholder}
                               onChange={(v) => setEditing((s) => ({ ...s, row: { ...s.row, [c.key]: v } }))} />
                 ) : (
-                  <Input id={rowId+c.key} value={editing.row[c.key] ?? ''} placeholder={c.placeholder}
+                  <Input id={rowId+c.key} required={isFloat && c.required && !editing.row.contact_ref} pattern={isFloat && c.required && !editing.row.contact_ref ? '.*\\S.*' : undefined} value={editing.row[c.key] ?? ''} placeholder={c.placeholder}
                          onChange={(e) => setEditing((s) => ({ ...s, row: { ...s.row, [c.key]: e.target.value } }))} />
                 )}
               </div>
@@ -437,8 +469,13 @@ function RowsField({ field, value, onChange, config }) {
           tree={tree}
           setTree={writeTree}
           maxLevel={maxLevel}
+          levelLabels={isFloat ? {1:'工具',2:'子项'} : undefined}
           canAddChild={n => n.row.source !== 'cart'}
-          dropPositions={isNavigation ? (moved, target) => {
+          dropPositions={isFloat ? (moved, target) => {
+            const root = tree.some(n => n.id === target?.id)
+            if (tree.some(n => n.id === moved?.id)) return root ? ['before','after'] : []
+            return root ? ['inside'] : ['before','after']
+          } : isNavigation ? (moved, target) => {
             if (target?.row.source === 'cart') return ['before', 'after']
             if (moved?.row.source === 'cart') return tree.some(n => n.id === target?.id) ? ['before', 'after'] : []
             return ['before', 'inside', 'after']

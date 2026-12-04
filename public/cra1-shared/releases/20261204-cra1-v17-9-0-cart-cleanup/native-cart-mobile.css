@@ -1,0 +1,36 @@
+/* Generated from public/cra1-shared/src. Edit the source and rebuild. */
+/* Installed cabinet templates may reserve a desktop sidebar in their order bar. */
+@media (max-width: 767px) {
+  .goods .config-box .content .main-card.mf-dcim ~ .f-order {
+    position: static;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 16px;
+  }
+  .goods .mf-dcim ~ .f-order > .l-empty,
+  .goods .mf-dcim ~ .f-order .line-empty { display: none; }
+  .goods .mf-dcim ~ .f-order > .el-main {
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    overflow: visible;
+  }
+  .goods .mf-dcim ~ .f-order > .el-main > .main-card,
+  .goods .mf-dcim ~ .f-order .main-card > .left {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-width: 0;
+    height: auto;
+  }
+  .goods .mf-dcim ~ .f-order .main-card { padding: 0; }
+  .goods .mf-dcim ~ .f-order :is(.time, .num, .mid, .bot-price, .right, .buy) { margin: 0; min-width: 0; }
+  .goods .mf-dcim ~ .f-order .l-txt { display: block; margin: 0 0 4px; }
+  .goods .mf-dcim ~ .f-order :is(.duration-select, .el-input-number, .el-input__inner) { width: 100%; max-width: 100%; }
+  .goods .mf-dcim ~ .f-order .el-input-number { min-width: 92px; height: 36px; line-height: 34px; }
+  .goods .mf-dcim ~ .f-order .el-input-number .el-input__inner { height: 36px; padding: 0 28px; }
+  .goods .mf-dcim ~ .f-order :is(.el-input-number__decrease, .el-input-number__increase) { top: 1px; bottom: 1px; width: 26px; line-height: 34px; }
+  .goods .mf-dcim ~ .f-order .right { display: flex; flex-wrap: wrap; gap: 8px; }
+  .goods .mf-dcim ~ .f-order .right .buy { width: auto; flex: 1 1 auto; }
+}

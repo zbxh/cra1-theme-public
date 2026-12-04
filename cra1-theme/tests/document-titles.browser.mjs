@@ -21,7 +21,7 @@ const check = (ok, label) => { assert.ok(ok, label); checks.push(label) }
 const docs = { 1: '隐私协议', 2: '服务协议', 37: '服务价格与说明', 4: '', 8: '演示云' }
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
-  let calls = 0, delayed, resolveDocument
+  let calls = 0, delayed, resolveDocument, retryCase = 'failed'
   await context.route('**/*', async route => {
     const u = new URL(route.request().url()), p = u.pathname
     const json = data => route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) })
@@ -29,7 +29,9 @@ try {
       calls++
       if (delayed) await delayed
       const id = p.split('/').pop()
-      if (id === '5') return json({ status: 503, msg: '暂时无法读取，请稍后重试' })
+      if (id === '5' && retryCase === 'failed') return json({ status: 503, msg: '暂时无法读取，请稍后重试' })
+      if (id === '5' && retryCase === 'incomplete') return json({ status: 200, data: {} })
+      if (id === '5' && retryCase === 'recovered') return json({status:200, data:{help:{id:5,title:'重新打开的文档',content:'<p>示例文档</p>'}}})
       return json({ status: 200, data: { help: id === '6' ? {} : { id: Number(id), title: docs[id], content: '<p>演示文档内容。</p>', attachment: [] } } })
     }
     if (p.endsWith('/announcements.php')) return json({ status: 200, data: { items: [] } })
@@ -43,13 +45,25 @@ try {
   })
   const page = await context.newPage()
   page.on('pageerror', e => errors.push(e.message))
-  for (const [id, expected] of [['1', '隐私协议-演示云'], ['2', '服务协议-演示云'], ['37', '服务价格与说明-演示云'], ['4', '未命名文档-演示云'], ['8', '演示云'], ['5', '文档加载失败-演示云'], ['6', '文档不存在或已下架-演示云'], ['', '缺少文档参数-演示云']]) {
+  for (const [id, expected] of [['1', '隐私协议-演示云'], ['2', '服务协议-演示云'], ['37', '服务价格与说明-演示云'], ['4', '未命名文档-演示云'], ['8', '演示云'], ['5', '文档加载失败-演示云'], ['6', '文档不存在或已下架-演示云'], ['', '请选择要查看的文档-演示云']]) {
     const before = calls
     await page.goto('http://theme.invalid/agreement.htm' + (id ? '?id=' + id : ''))
     await page.waitForFunction(title => document.title === title, expected)
     check(await page.title() === expected, 'actual title for document ' + (id || 'missing parameter'))
     check(await page.locator('title').count() === 1, 'only one title element for document ' + (id || 'missing parameter'))
     if (!id) check(calls === before, 'missing id never sends a help request')
+    if (id === '5') {
+      const retry = page.getByRole('button',{name:'重新加载文档'})
+      retryCase = 'incomplete'
+      await retry.click()
+      await retry.waitFor()
+      check(calls === before+2 && await page.getByText('文档不存在或已下架').count() === 0, 'incomplete data stays recoverable')
+      retryCase = 'recovered'
+      await retry.click()
+      await page.getByText('重新打开的文档',{exact:true}).waitFor()
+      check(calls === before+3 && await page.title() === '重新打开的文档-演示云', 'retry restores the original document and its title')
+    }
+    if (id === '6') check(await page.getByRole('button',{name:'返回首页',exact:true}).isVisible(), 'direct unavailable document has a useful exit')
     if (out && ['1', '2', '37'].includes(id)) await page.screenshot({ path: path.join(out, 'document-' + id + '-1440.png'), fullPage: true })
   }
   delayed = new Promise(resolve => { resolveDocument = resolve })

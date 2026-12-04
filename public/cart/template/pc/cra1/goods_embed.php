@@ -1,4 +1,5 @@
 {php}require_once IDCSMART_ROOT.'public/cra1-shared/cart-runtime.php';cra1_cart_runtime((string)($themes??''));{/php}
+{php}echo \CRA1\Theme\Presentation\OfficialCart::editGuardScript();{/php}
 <!-- goods_embed：融合页的配置承载薄壳（CRA1 主题）。
      与 goods_iframe 的区别：
        1. 不加载 goods_iframe.css（那里 .ifram-hiden 会隐藏模块原生加购/立即购买控件，
@@ -9,7 +10,11 @@
 <script src="/{$template_catalog}/template/{$themes}/js/common/jquery.mini.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/pc/default/js/common/jquery.mini.js')}"></script>
 <link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261012-icon-suite-v1/css/cart-theme.css', '/cart/template/pc/cra1/releases/20261012-icon-suite-v1/css/cart-theme.css')}">
 <link rel="stylesheet" href="{:cra1_theme_asset_url('cart', '20261011-titanium-v1/css/goods_embed.css', '/cart/template/pc/cra1/releases/20261011-titanium-v1/css/goods_embed.css')}">
+{php}if (!\CRA1\Theme\Context::isCRA1((string)($themes ?? ''))) {{/php}
 <script src="{:cra1_theme_asset_url('native', 'js/module-deps.js', '/clientarea/template/pc/cra1/js/module-deps.js')}"></script>
+{php}}{/php}
+  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v={:filemtime(IDCSMART_ROOT . 'public/cart/template/pc/cra1/api/product.js')}"></script>
+  <script src="{:cra1_theme_asset_url('cart', '20261017-compat-v3/js/goods_embed.js', '/cart/template/pc/cra1/releases/20261017-compat-v3/js/goods_embed.js')}"></script>
 </head>
 
 <body class="cra1-cart-embed">
@@ -28,8 +33,6 @@
   </div>
   <!-- =======页面独有======= -->
   <script src="{:cra1_theme_asset_url('native', 'components/payDialog/payDialog.js', '/clientarea/template/pc/cra1/releases/20261017-compat-v3/components/payDialog/payDialog.js')}"></script>
-  <script src="/{$template_catalog_cart}/template/{$themes_cart}/api/product.js?v={:filemtime(IDCSMART_ROOT . 'public/cart/template/pc/cra1/api/product.js')}"></script>
-  <script src="{:cra1_theme_asset_url('cart', '20261017-compat-v3/js/goods_embed.js', '/cart/template/pc/cra1/releases/20261017-compat-v3/js/goods_embed.js')}"></script>
   <script src="{:cra1_theme_asset_url('cart', '20261013-security-snapshot-v1/js/cart-config.js', '/cart/template/pc/cra1/releases/20261013-security-snapshot-v1/js/cart-config.js')}"></script>
   <script src="{:cra1_theme_asset_url('cart', '20261012-cart-entry-v1/js/module-policy.js', '/cart/template/pc/cra1/releases/20261012-cart-entry-v1/js/module-policy.js')}"></script>
   <script src="{:cra1_theme_asset_url('cart', '20261012-icon-suite-v1/js/cart-controls.js', '/cart/template/pc/cra1/releases/20261012-icon-suite-v1/js/cart-controls.js')}"></script>

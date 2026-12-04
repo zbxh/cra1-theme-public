@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace CRA1\Theme\Storage;
 use PDO;
 use CRA1\Theme\Content\CartDescriptions;
+use CRA1\Theme\Content\CartMenuLabels;
 use CRA1ThemeSecurity;
 use stdClass;
 use Throwable;
@@ -81,6 +82,7 @@ final class CartThemeStore
             'content'        => [
                 'goodslist' => [
                     'top_descriptions' => CartDescriptions::defaults(),
+                    'menu_labels' => CartMenuLabels::defaults(),
                     // 页面文案（一条记录；空=多语言默认）
                     'copy' => [
                         'title'       => '',
@@ -89,12 +91,15 @@ final class CartThemeStore
                         'tabs_title'  => '选配方式', // 选配方式切换区标题（iframe 内 tabs 上方）
                         'show_desc'   => true,
                     ],
-                    // 受控网格：三档列数 + 每批行数 + 描述行数
+                    // 响应式列数与每次读取的商品数量分别配置。
                     'grid' => [
                         'desktop_columns' => 3,
                         'tablet_columns'  => 2,
                         'mobile_columns'  => 1,
-                        'rows_per_load'   => 3,
+                        'loading_mode'    => 'ajax',
+                        'desktop_page_size' => 12,
+                        'mobile_page_size'  => 6,
+                        'rows_per_load'   => 3, // 兼容旧版行数设置
                         'desc_max_lines'  => 2,
                     ],
                     // 卡片展示区块 rows：{key, enabled}；顺序即展示顺序（模板固定容器内按此渲染）
@@ -218,6 +223,27 @@ final class CartThemeStore
         return is_array($rules) ? $rules : [];
     }
 
+    /** Page one uses the same validated grid as later pages before the snapshot arrives. */
+    public function catalogGrid(): array
+    {
+        $defaults = self::defaults()['content']['goodslist']['grid'];
+        try { $raw = $this->readJson($this->mainFile); }
+        catch (\Throwable $error) { return $defaults; }
+        return $this->mergeSub($defaults, $raw['content']['goodslist']['grid'] ?? [], 'goodslist', 'grid');
+    }
+
+    public function menuLabels(): array
+    {
+        try {
+            $raw = $this->readJson($this->mainFile);
+        } catch (\Throwable $error) {
+            // Decorations are optional when the catalog is available but theme settings cannot be read.
+            return [];
+        }
+        $rules = $raw['content']['goodslist']['menu_labels'] ?? [];
+        return is_array($rules) ? $rules : [];
+    }
+
     /** 确保前台快照与主配置一致（自愈） */
     public function ensureSnapshot(): void
     {
@@ -279,6 +305,9 @@ final class CartThemeStore
                 if (array_key_exists('heading_icon_styles',$patch['content']['goodslist']??[])) self::validateHeadingIconStyles($patch['content']['goodslist']['heading_icon_styles']);
                 if (is_array($patch['content']['goodslist'] ?? null) && array_key_exists('top_descriptions', $patch['content']['goodslist'])) {
                     $patch['content']['goodslist']['top_descriptions'] = CartDescriptions::normalize($patch['content']['goodslist']['top_descriptions'], true);
+                }
+                if (array_key_exists('menu_labels', $patch['content']['goodslist'] ?? [])) {
+                    $patch['content']['goodslist']['menu_labels'] = CartMenuLabels::normalize($patch['content']['goodslist']['menu_labels'], true);
                 }
                 $current['content'] = $this->mergeContent($current['content'], $patch['content']);
             }
@@ -364,8 +393,9 @@ final class CartThemeStore
                     'desktop_columns' => (int) $c['goodslist']['grid']['desktop_columns'],
                     'tablet_columns'  => (int) $c['goodslist']['grid']['tablet_columns'],
                     'mobile_columns'  => (int) $c['goodslist']['grid']['mobile_columns'],
-                    // rows_per_load：前台 goodsList.js 的 limitFromGrid 依赖它算每批条数
-                    // （早前投影漏了该键，后台可编但前台恒回落默认 3 行 —— 幽灵字段）
+                    'loading_mode'    => $c['goodslist']['grid']['loading_mode'],
+                    'desktop_page_size' => (int) $c['goodslist']['grid']['desktop_page_size'],
+                    'mobile_page_size'  => (int) $c['goodslist']['grid']['mobile_page_size'],
                     'rows_per_load'   => (int) $c['goodslist']['grid']['rows_per_load'],
                     'desc_max_lines'  => (int) $c['goodslist']['grid']['desc_max_lines'],
                 ],
@@ -589,6 +619,10 @@ final class CartThemeStore
                     $out[$group][$k] = CartDescriptions::normalize($v);
                     continue;
                 }
+                if ($group === 'goodslist' && $k === 'menu_labels') {
+                    $out[$group][$k] = CartMenuLabels::normalize($v);
+                    continue;
+                }
                 if ($group === 'goodslist' && $k === 'card_sections') {
                     $out[$group][$k] = $this->sanitizeSections($v);
                     continue;
@@ -607,6 +641,18 @@ final class CartThemeStore
     {
         if (!is_array($patch)) {
             return $base;
+        }
+        // Older configurations stored rows only. Resolve each device once, before explicit sizes are merged.
+        if ($group === 'goodslist' && $sub === 'grid' && isset($patch['rows_per_load'])) {
+            $rows = $this->boundedInt($patch['rows_per_load'], $group, $sub, 'rows_per_load', $base['rows_per_load']);
+            foreach (['desktop', 'mobile'] as $device) {
+                $sizeKey = $device . '_page_size';
+                $colKey = $device . '_columns';
+                if (!array_key_exists($sizeKey, $patch)) {
+                    $columns = $this->boundedInt($patch[$colKey] ?? $base[$colKey], $group, $sub, $colKey, $base[$colKey]);
+                    $patch[$sizeKey] = min(24, $rows * $columns);
+                }
+            }
         }
         $out = $base;
             foreach ($patch as $k => $v) {
@@ -632,6 +678,10 @@ final class CartThemeStore
             }
             if (is_int($base[$k])) {
                 $out[$k] = $this->boundedInt($v, $group, $sub, $k, (int) $base[$k]);
+                continue;
+            }
+            if ($group === 'goodslist' && $sub === 'grid' && $k === 'loading_mode') {
+                if (in_array($v, ['ajax', 'pagination'], true)) $out[$k] = $v;
                 continue;
             }
             if ($k === 'button_target') {
@@ -665,6 +715,8 @@ final class CartThemeStore
                 case 'desktop_columns': return ($n >= self::COL_DESKTOP[0] && $n <= self::COL_DESKTOP[1]) ? $n : $fallback;
                 case 'tablet_columns':  return ($n >= self::COL_TABLET[0] && $n <= self::COL_TABLET[1]) ? $n : $fallback;
                 case 'mobile_columns':  return ($n >= self::COL_MOBILE[0] && $n <= self::COL_MOBILE[1]) ? $n : $fallback;
+                case 'mobile_page_size':
+                case 'desktop_page_size': return ($n >= 1 && $n <= 100) ? $n : $fallback;
                 case 'rows_per_load':   return ($n >= self::ROWS_PER_LOAD[0] && $n <= self::ROWS_PER_LOAD[1]) ? $n : $fallback;
                 case 'desc_max_lines':  return ($n >= 1 && $n <= 12) ? $n : $fallback;
             }

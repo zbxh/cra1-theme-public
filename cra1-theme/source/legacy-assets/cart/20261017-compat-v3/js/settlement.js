@@ -1,4 +1,5 @@
 (function (window, undefined) {
+  const cartChangedText = '购物车里的商品已变动，请返回购物车重新核对。';
   function readJSON(value, fallback) {
     try { return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; }
   }
@@ -39,33 +40,49 @@
           });
         }
         const temp = this.getQuery(location.search);
-        const freshCheckout = !temp.cart && Boolean(sessionStorage.product_information);
-        const intentKey = 'cra1:checkout:intent:' + (temp.cart ? 'cart' : 'product');
         try {
-          if (freshCheckout || !sessionStorage.getItem(intentKey)) sessionStorage.setItem(intentKey, String(Date.now()) + '-' + Math.random().toString(36).slice(2));
-          this.checkoutIntent = sessionStorage.getItem(intentKey);
-        } catch (_) { this.contextError = '无法保存结算记录，请检查浏览器存储设置后刷新页面。'; }
-        if (temp.cart) {
-          // 购物车过来
-          const selected = readJSON(sessionStorage.shoppingCartList, null);
-          if (!Array.isArray(selected) || !selected.length || selected.some(i => !/^\d+$/.test(String(i)) || !Number.isSafeInteger(Number(i)))) {
-            this.contextError = '未找到有效的结算商品，请返回购物车重新选择。';
-          } else this.selectGoodsList = [...new Set(selected.map(Number))];
-          this.isFormShoppingCart = true;
-        } else {
-          const fresh = sessionStorage.product_information;
-          const obj = product(readJSON(fresh || sessionStorage.settleItem, null));
-          this.isFormShoppingCart = false;
-          if (!obj || (temp.id && Number(temp.id) !== obj.product_id)) {
-            this.contextError = '结算信息已失效，请返回商品页面重新选择配置。';
+          if (temp.cart) {
+            const saved = window.history.state?.cra1CartCheckout;
+            this.checkoutIntent = saved?.intent || sessionStorage.getItem('cra1:checkout:intent:cart');
+            this.cartSelection = saved?.selection || sessionStorage.getItem('cra1:checkout:cart-selection');
+            const selected = saved?.positions || readJSON(sessionStorage.shoppingCartList, null);
+            this.isFormShoppingCart = true;
+            if (!this.checkoutIntent || !Array.isArray(selected) || !selected.length ||
+                selected.some(i => !/^\d+$/.test(String(i)) || !Number.isSafeInteger(Number(i))) ||
+                !/^[a-f0-9]{64}$/.test(this.cartSelection || '')) {
+              this.contextError = '未找到本次勾选的商品，请返回购物车重新选择。';
+            } else {
+              this.selectGoodsList = selected.map(Number);
+              window.history.replaceState({...window.history.state, cra1CartCheckout: {
+                intent:this.checkoutIntent, selection:this.cartSelection, positions:this.selectGoodsList,
+              }}, '');
+            }
           } else {
-            this.productObj = obj;
-            if (fresh) {
-              sessionStorage.settleItem = JSON.stringify(obj);
-              sessionStorage.removeItem('product_information');
+            this.isFormShoppingCart = false;
+            const owner = window.CRA1Shared.Checkout.owner();
+            const savedId = temp.purchase_intent || window.history.state?.cra1ProductCheckout;
+            let intent = savedId, obj;
+            if (savedId && /^[a-zA-Z0-9-]{12,90}$/.test(savedId)) {
+              const record = readJSON(sessionStorage.getItem('cra1:direct:' + savedId), null);
+              if (record && record.owner === owner) obj = product(record.product);
+            } else if (!savedId) {
+              const draft = readJSON(sessionStorage.getItem('product_information'), null);
+              if (draft && !('position' in Object(draft)) && !('cra1_revision' in Object(draft))) obj = product(draft);
+            }
+            if (!obj || (temp.id && Number(temp.id) !== obj.product_id)) {
+              this.contextError = '这次购买的配置已失效，请返回商品页重新选择。';
+            } else {
+              if (!savedId) {
+                intent = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+                sessionStorage.setItem('cra1:direct:' + intent, JSON.stringify({owner, product:obj}));
+                window.history.replaceState({...window.history.state, cra1ProductCheckout:intent}, '');
+                sessionStorage.removeItem('product_information');
+              }
+              this.checkoutIntent = intent;
+              this.productObj = obj;
             }
           }
-        }
+        } catch (_) { this.contextError = '无法读取本次购买记录，请确认浏览器允许保存会话后重新选择商品。'; }
         this.getCommonData();
         // this.getPayLisy();
       },
@@ -95,9 +112,12 @@
         document.getElementById("mainLoading").style.display = "none";
         document.getElementsByClassName("template")[0].style.display = "block";
       },
+      beforeDestroy() {
+        this.quotesStopped = true;
+        this.permissionReadId++;
+      },
       data() {
         return {
-          initArr: [],
           contextError: '',
           loadError: '',
           quoteError: '',
@@ -106,16 +126,18 @@
           agreeText: "",
           commonData: {}, // 公告接口数据
           addons_js_arr: [],
-          showPayBtn: false,
+          orderPermission: 'pending',
+          permissionReason: '',
+          cartRevision: '',
+          permissionReadId: 0,
 
           totalPriceLoading: false,
+          quotesStopped: false,
 
-          goodIdList: [],
           isUseDiscountCode: false,
           productObj: {
             customfield: {},
           }, // 单独结算的商品对象
-          shoppingList: [], // 所有购物车列表
           listLoading: false,
           selectGoodsList: [],
           isFormShoppingCart: true, // 是否从购物车页面结算
@@ -130,6 +152,7 @@
           createdOrderId: null,
           submissionUncertain: false,
           checkoutIntent: '',
+          cartSelection: '',
         };
       },
 
@@ -142,16 +165,16 @@
           }
         },
         filterMoney(money) {
-          if (isNaN(money) || money * 1 < 0) {
-            return "0.00";
-          } else {
-            return formatNuberFiexd(money);
-          }
+          const amount = window.CRA1Shared.Checkout.quoteAmount(money);
+          return amount === null ? '价格待确认' : formatNuberFiexd(amount);
         },
       },
       computed: {
         canSettle() {
-          return !this.submissionUncertain && !this.contextError && !this.loadError && !this.quoteError && !this.listLoading && !this.totalPriceLoading && !this.subBtnLoading && this.showGoodsList.length > 0 && this.showGoodsList.every(item => item.quoteReady && !item.priceLoading);
+          return this.orderPermission === 'allowed' && !this.submissionUncertain && !this.contextError && !this.loadError && !this.quoteError && !this.listLoading && !this.totalPriceLoading && !this.subBtnLoading && this.allQuotesReady;
+        },
+        allQuotesReady() {
+          return this.showGoodsList.length > 0 && this.showGoodsList.every(item => item.quoteReady && !item.priceLoading);
         },
         finallyPrice() {
           return this.totalPrice;
@@ -164,6 +187,7 @@
           );
         },
         totalPrice() {
+          if (!this.allQuotesReady) return null;
           return formatNuberFiexd(
             this.showGoodsList.reduce((pre, cur) => {
               return pre + cur.calcItemPrice * 1;
@@ -171,6 +195,7 @@
           );
         },
         orginPrice() {
+          if (!this.allQuotesReady) return null;
           return formatNuberFiexd(
             this.showGoodsList.reduce((pre, cur) => {
               return pre + cur.price * 1;
@@ -193,10 +218,28 @@
         },
       },
       methods: {
-        getRule() {
-          const access=window.CRA1Shared?.Access;
-          if(!access){this.showPayBtn=false;return;}
-          access.read().then(data=>{this.showPayBtn=access.can(data,this.isFormShoppingCart?'Cart::settle':'Product::settle')&&access.can(data,'Pay::pay')}).catch(()=>{this.showPayBtn=false});
+        async getRule(fresh = false) {
+          if (this.subBtnLoading && !fresh) return;
+          const readId = ++this.permissionReadId;
+          const access = window.CRA1Shared?.Access;
+          let permission = 'unavailable';
+          let data, reason = '';
+          try {
+            data = fresh ? (await window.CRA1Shared.Request.request('/theme/access')).data : await access.read();
+            if (data?.all === true || (data?.all === false && Array.isArray(data.known) && Array.isArray(data.rules))) {
+              const settleRule = this.isFormShoppingCart ? 'Cart::settle' : 'Product::settle';
+              if (!access.can(data, settleRule)) reason = '请联系主账号开通订购产品权限。';
+              else if (!access.can(data, 'Pay::pay')) reason = '请联系主账号开通支付权限。';
+              else if (!access.can(data, 'Order::index')) reason = '请联系主账号开通订单记录权限，再提交订单。';
+              permission = reason ? 'denied' : 'allowed';
+            }
+          } catch (_) {
+            // An unreadable grant is distinct from a confirmed denial.
+          }
+          if (readId !== this.permissionReadId) return;
+          this.orderPermission = permission;
+          this.permissionReason = reason;
+          if (permission === 'allowed') return data;
         },
         showFun(arr, str) {
           if (typeof arr == "string") {
@@ -212,52 +255,74 @@
             return isShow;
           }
         },
+        async readSelectedCart() {
+          let rows;
+          try {
+            const response = await window.CRA1Shared.Request.request('/cart', {headers: {'X-CRA1-Cart':'read', 'Cache-Control': 'no-cache'}});
+            rows = response?.data?.list;
+            const revision = response?.data?.cra1_revision;
+            if (Number(response?.status) !== 200 || !Array.isArray(rows) || !/^[a-f0-9]{64}$/.test(revision || '')) throw new Error();
+            this.cartRevision = revision;
+          } catch (_) {
+            const error = new Error('暂时无法核对购物车，请稍后重试。');
+            error.code = 'CART_SELECTION_READ_FAILED';
+            throw error;
+          }
+          const selection = window.CRA1Shared.Checkout.cartSelection(rows, this.selectGoodsList, this.checkoutIntent);
+          if (!selection || selection !== this.cartSelection) {
+            const error = new Error(cartChangedText);
+            error.code = 'CART_SELECTION_CHANGED';
+            throw error;
+          }
+          return rows;
+        },
         // 获取购物车列表
         async getCartList() {
-          if (this.listLoading || this.contextError) return;
+          if (this.quotesStopped || this.listLoading || this.totalPriceLoading || this.contextError) return;
           this.listLoading = true;
-          this.loadError = ''; this.quoteError = '';
-          this.initArr = [];
-          this.showGoodsList = []; this.goodIdList = [];
+          this.loadError = '';
+          this.quoteError = '';
+          this.showGoodsList = [];
           try {
-          if (this.isFormShoppingCart) {
-            // 从购物车结算
-            const data = checkedData(await cartList());
-            if (!Array.isArray(data.list)) throw new Error('购物车读取失败，请重试');
-            this.shoppingList = data.list;
-            for (const position of this.selectGoodsList) {
-              const item = product(this.shoppingList[position]);
-              if (!item) { this.contextError = '购物车商品已变更，请返回购物车重新选择。'; return; }
-              this.initArr.push(item);
+            const selected = [];
+            if (this.isFormShoppingCart) {
+              const cart = await this.readSelectedCart();
+              for (const position of this.selectGoodsList) {
+                const item = product(cart[position]);
+                if (!item) {
+                  this.contextError = '购物车商品已变更，请返回购物车重新选择。';
+                  return;
+                }
+                selected.push(item);
+              }
+            } else {
+              const data = checkedData(await productDetail(this.productObj.product_id));
+              if (!data.product) {
+                this.loadError = '暂时无法读取这款商品，请重新读取或返回商品列表。';
+                return;
+              }
+              this.productObj.name = data.product.name;
+              selected.push(this.productObj);
             }
-          } else {
-            // 从商品详情结算
-            const data = checkedData(await productDetail(this.productObj.product_id));
-            if (!data.product) throw new Error('商品已失效，请返回商品页面重新选择');
-            this.productObj.name = data.product.name;
-            this.initArr.push({ ...this.productObj });
-          }
 
-          this.initArr.forEach((item) => {
-            item.isLoading = true;
-            item.priceLoading = false;
-            item.price = 0; // 商品单价
-            item.code_discount = 0; // 商品优惠码抵扣金额
-            item.isUseDiscountCode = false;
-            item.level_discount = 0; // 商品等级优惠折扣金额
-            item.eventDiscount = 0;
-            item.calcItemPrice = 0;
-            item.quoteReady = false;
-            item.quoteError = '';
-            this.goodIdList.push(item.product_id);
-          });
-          this.showGoodsList = [...this.initArr];
-          this.totalPriceLoading = true;
-          await Promise.all(this.initArr.map(item => this.getConfigOption(item)));
+            // Initialize every quote field before Vue observes the row.
+            this.showGoodsList = selected.map(item => ({
+              ...item, info: null, preview: [], usageRates: [], price: null, calcItemPrice: null,
+              level_discount: 0, code_discount: 0, eventDiscount: 0, quoteReady: false, priceLoading: true,
+            }));
+            this.totalPriceLoading = true;
+            this.listLoading = false;
+            await window.CRA1Shared.Checkout.loadCartQuotes(
+              this.showGoodsList, this.getConfigOption, () => !this.quotesStopped
+            );
           } catch (err) {
-            this.loadError = err?.data?.msg || err.message || '商品读取失败，请重试';
-            this.initArr = []; this.showGoodsList = [];
-          } finally { this.listLoading = false; this.totalPriceLoading = false; }
+            if (err.code === 'CART_SELECTION_CHANGED') this.contextError = cartChangedText;
+            else this.loadError = this.isFormShoppingCart ? '暂时无法核对购物车，请重新读取。' : '暂时无法读取商品，请重新读取。';
+            this.showGoodsList = [];
+          } finally {
+            this.listLoading = false;
+            this.totalPriceLoading = false;
+          }
         },
         // 获取商品配置项价格
         getConfigOption(item) {
@@ -270,11 +335,16 @@
             qty: item.qty,
           };
           item.priceLoading = true;
-          return configOption(item.product_id, params)
-            .then(async (res) => {
+          item.quoteReady = false;
+          return Promise.resolve()
+            .then(() => configOption(item.product_id, params))
+            .then((res) => {
               const data = checkedData(res);
-              if (!Array.isArray(data.preview) || !Number.isFinite(Number(data.price)) || !Number.isFinite(Number(data.price_total)) || Number(data.price_total) < 0) throw new Error('价格信息不完整，请重试');
+              const price = window.CRA1Shared.Checkout.quoteAmount(data.price);
+              const priceTotal = window.CRA1Shared.Checkout.quoteAmount(data.price_total);
+              if (!Array.isArray(data.preview) || price === null || priceTotal === null) throw new Error('价格信息不完整，请重试');
               item.info = data;
+              item.usageRates = window.CRA1Shared.Checkout.usageRates(data, this.commonData, lang);
               const son_previews = [];
               if (res.data.data.other && res.data.data.other.son_previews) {
                 res.data.data.other.son_previews.forEach((i) => {
@@ -291,8 +361,8 @@
                 });
               }
               item.preview = res.data.data.preview.concat(son_previews);
-              item.price = res.data.data.price * 1;
-              item.calcItemPrice = res.data.data.price_total * 1;
+              item.price = price;
+              item.calcItemPrice = priceTotal;
               item.level_discount =
                 res.data.data.price_client_level_discount * 1 || 0;
               item.code_discount =
@@ -301,22 +371,22 @@
                 res.data.data.price_event_promotion_discount * 1 || 0;
               item.quoteReady = true;
             })
-            .catch((err) => {
+            .catch(() => {
+              item.info = null;
               item.preview = [];
+              item.usageRates = [];
+              item.price = null;
+              item.calcItemPrice = null;
               item.quoteReady = false;
-              item.quoteError = err?.data?.msg || err.message || '价格计算失败';
               this.quoteError = '商品价格暂时无法确认，请重新计算后再结算。';
             })
             .finally(() => {
               item.priceLoading = false;
-              item.isLoading = false;
-              this.showGoodsList = [...this.initArr];
-              this.$forceUpdate();
             });
         },
 
         async goPay() {
-          if(this.subBtnLoading)return;
+          if (this.subBtnLoading || this.orderPermission !== 'allowed') return;
           if(this.createdOrderId){
             try { window.CRA1Shared.Payments.navigate({orderId:this.createdOrderId,operation:'purchase',returnTo:'/cart/orderResult.htm?order_id='+this.createdOrderId}); }
             catch(error){this.$message.error('订单已创建，请从财务中心继续支付，无需重新下单');}
@@ -328,16 +398,25 @@
             return;
           }
           this.subBtnLoading = true;
-          try {
-            const access=await window.CRA1Shared.Request.request('/theme/access');
-            if(access.data?.required_profile){
-              sessionStorage.setItem('cra1:checkout-return',location.pathname+location.search+location.hash);
-              location.href='/account.htm?complete_checkout=1';return;
+          const access = await this.getRule(true);
+          if (!access) {
+            this.subBtnLoading = false;
+            return;
+          }
+          if (access.required_profile) {
+            try {
+              const target = new URL(location.href);
+              if (!this.isFormShoppingCart) target.searchParams.set('purchase_intent', this.checkoutIntent);
+              sessionStorage.setItem('cra1:checkout-return', target.pathname + target.search + target.hash);
+              location.href = '/account.htm?complete_checkout=1';
+            } catch (_) {
+              this.subBtnLoading = false;
+              this.$message.error('暂时打不开资料页面，请刷新后再试。');
             }
-          } catch(error) {this.subBtnLoading=false;this.$message.error(error.message || '暂时无法核对账户资料，请重试');return;}
-          this.subBtnLoading = true;
+            return;
+          }
           const settleApi = this.isFormShoppingCart
-            ? cart_settle
+            ? body => Axios.post('/cart/settle', body, {headers:{'X-CRA1-Cart':this.cartRevision}})
             : product_settle;
           const params = this.isFormShoppingCart
             ? {
@@ -351,7 +430,11 @@
                 qty: this.productObj.qty,
               };
           const identity=this.isFormShoppingCart ? this.showGoodsList.map(item=>({product_id:item.product_id,config_options:item.config_options,customfield:item.customfield,self_defined_field:item.self_defined_field,qty:item.qty})) : params;
-          window.CRA1Shared.Checkout.submit(this.isFormShoppingCart ? 'cart' : 'product', params, () => settleApi(params), {intent:this.checkoutIntent,identity})
+          return window.CRA1Shared.Checkout.submit(this.isFormShoppingCart ? 'cart' : 'product', params, () => settleApi(params), {
+            intent: this.checkoutIntent,
+            identity,
+            beforeSend: this.isFormShoppingCart ? this.readSelectedCart : undefined,
+          })
             .then((res) => {
               checkedData(res);
               const id=res.data.data.order_id;
@@ -360,31 +443,41 @@
               window.CRA1Shared.Payments.navigate({orderId:id,operation:'purchase',returnTo:'/cart/orderResult.htm?order_id='+id,gateway:this.payType});
             })
             .catch((err) => {
+              if (err.code === 'CART_SELECTION_CHANGED' || (this.isFormShoppingCart && (err.data?.code === 'CART_CHANGED' || Number(err.data?.status || err.status) === 409))) {
+                this.contextError = cartChangedText;
+                this.showGoodsList = [];
+                return;
+              }
+              if (err.code === 'CART_SELECTION_READ_FAILED') {
+                this.$message.error('暂时无法核对购物车，请稍后再点“提交订单”。');
+                return;
+              }
               if(err.code === 'CHECKOUT_LOOKUP_FAILED') {
                 this.$message.error(err.message);
                 return;
               }
-              const status=Number(err.status || err.data?.status || err.response?.data?.status || err.response?.status);
-              if(!this.createdOrderId && (!status || status >= 500 || status === 200 || err.code === 'BAD_RESPONSE')) {
+              if (this.createdOrderId) {
+                this.$message.warning('订单已创建，请点击“继续支付当前订单”，或到财务中心查看。');
+                return;
+              }
+              if (!window.CRA1Shared.Checkout.definite(err)) {
                 this.submissionUncertain=true;
                 this.$message.warning('暂时无法确认下单结果，请先到财务中心查看是否已生成订单，避免重复下单。');
                 return;
               }
-              if (err.data?.data?.certification === 0) {
-                this.$message.error({
-                  duration: 0,
-                  showClose: true,
-                  dangerouslyUseHTMLString: true,
-                  message: `${err.data.msg} 
-                   <a style="margin-left:5px;" target="_blank" href="/plugin/${getPluginId(
-                     "IdcsmartCertification"
-                   )}/authentication_select.htm">${lang.wx_tip7}</a>
-                  `,
-                  type: "error",
-                });
-              } else {
-                this.$message.error(err?.data?.msg || err.message || '订单提交失败，请重试');
+              const body = err.response?.data || err.data || err;
+              const message = window.CRA1Shared.Errors.message(body, {fallback:'订单未能提交，请核对商品和资料后重试。'});
+              if (String(body.data?.certification) === '0') {
+                const id = getPluginId('IdcsmartCertification');
+                if (/^[1-9]\d*$/.test(String(id))) {
+                  const h = this.$createElement;
+                  this.$message.error({duration:0, showClose:true, message:h('span', [
+                    message + ' ', h('a', {attrs:{href:'/plugin/' + id + '/authentication_select.htm'}}, '去实名认证'),
+                  ])});
+                  return;
+                }
               }
+              this.$message.error(message);
             })
             .finally(() => {
               this.subBtnLoading = false;

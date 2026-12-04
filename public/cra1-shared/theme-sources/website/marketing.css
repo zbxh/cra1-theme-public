@@ -289,7 +289,6 @@
   .marketing-hero-footer { gap: .5rem; }
   .marketing-tabs button { min-height: 3.4rem; font-size: .75rem; }
   .cra1-marketing--home .promo-strip { padding-block: 1.4rem; }
-  .cra1-marketing--home .promo-panel.hidden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cra1-marketing--home .promo-entry { padding: .6rem .4rem; }
   .cra1-marketing--home .promo-entry .truncate { white-space: normal; }
   .cra1-marketing--home .promo-entry .line-clamp-2 { display: block; -webkit-line-clamp: unset; }

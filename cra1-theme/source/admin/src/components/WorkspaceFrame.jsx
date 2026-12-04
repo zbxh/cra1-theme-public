@@ -31,6 +31,26 @@ function ConflictDialog({ workspace, open, onClose }) {
     }}>合并到草稿</Button></DialogFooter>
   </DialogContent></Dialog>
 }
+function revealFocusedControl(event) {
+  const workspace = event.currentTarget;
+  const control = event.target;
+  if (!workspace.contains(control)) return; // Portalled dialogs scroll independently.
+  requestAnimationFrame(() => {
+    if (document.activeElement !== control || !control.matches(':focus-visible')) return;
+    const bounds = control.getBoundingClientRect();
+    const header = workspace.closest('.admin-main')?.querySelector('.admin-header');
+    const bar = workspace.querySelector('.workspace-savebar');
+    let inset = header?.getBoundingClientRect().bottom || 0;
+    if (bar && !bar.contains(control) && getComputedStyle(bar).position === 'sticky') {
+      const barBounds = bar.getBoundingClientRect();
+      if (barBounds.top <= bounds.bottom) inset = Math.max(inset, barBounds.bottom);
+    }
+    if (bounds.top < inset + 8 && bounds.height < window.innerHeight - inset) {
+      window.scrollBy(0, Math.floor(bounds.top - inset - 8));
+    }
+  });
+}
+
 export default function WorkspaceFrame({ domain, scopeId, editorId, title, saveDescription, previewCartTarget, children }) {
   const w = useWorkspace(domain, editorId ? `editor:${domain}:${editorId}` : scopeId)
   const [sync, setSync] = useState('')
@@ -39,7 +59,7 @@ export default function WorkspaceFrame({ domain, scopeId, editorId, title, saveD
   useEffect(() => { if (w.remote) setConflictOpen(true) }, [w.remote])
   if (w.loading) return <div className="space-y-3 p-6" role="status"><div className="h-8 w-48 animate-pulse rounded bg-surface-alt" /><div className="h-48 animate-pulse rounded bg-surface-alt" />正在读取配置…</div>
   if (w.error || !w.data) return <Alert tone="error"><p>{w.error || '未读取到配置内容，请重新读取'}</p><Button variant="outline" className="mt-3" onClick={()=>w.reload().catch(()=>{})}>重新读取</Button></Alert>
-  return <section className="workspace-frame">
+  return <section className="workspace-frame" onFocusCapture={revealFocusedControl}>
     <div className="workspace-savebar"><div className="min-w-0"><p className="truncate text-sm font-medium">{title || w.data.scope.label}</p><p className="text-xs text-muted-foreground">{w.dirty ? '有未保存修改' : '已保存'} · {saveDescription||(editorId?'保存本配置页的全部修改':'只保存此处修改')}</p></div>
       <div className="flex flex-wrap gap-2">{editorId&&<DraftPreview workspace={w} editorId={editorId} cartTarget={previewCartTarget}/>}<Button variant="outline" disabled={w.saving || !w.dirty} onClick={w.revert}><RotateCcw className="size-4" />撤销当前页修改</Button><Button data-cui-button-glow="primary" disabled={w.saving || !w.dirty || !!w.remote} onClick={w.save}><Save className="size-4" />{w.saving ? '保存中…' : `保存${title || w.data.scope.label}`}</Button></div>
     </div>

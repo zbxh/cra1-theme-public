@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '../ui/card
 import { Field, Input, Select, Textarea } from '../ui/input'
 import { Button } from '../ui/button'
 import { Alert } from '../ui/feedback'
+import { useRead } from '../lib/use-read'
 import CustomFields from '../ui/custom-fields'
 import { useToast } from '../ui/toast'
 
@@ -68,13 +69,44 @@ export default function ProfileEditor({ account, onSaved }) {
 function ReminderSettings({account}){
   const toast=useToast(),[busy,setBusy]=useState(false)
   const [credit,setCredit]=useState({credit_remind:Number(account.credit_remind||0),credit_remind_amount:account.credit_remind_amount||'0'})
-  const [traffic,setTraffic]=useState({}),[error,setError]=useState(''),[attempt,retry]=useState(0)
+  const [error,setError]=useState('')
   const balanceAvailable=Number(commonData().balance_notice_show)===1
   const modules=window.__CRA1_RUNTIME__?.traffic_modules || []
-  useEffect(()=>{let alive=true;setError('');Promise.allSettled(modules.map(async module=>{try{const r=await get('/account/traffic_warning',{module});if(alive)setTraffic(t=>({...t,[module]:r.data}))}catch(e){if(alive)setError('页面错误，请刷新重试')}}));return()=>{alive=false}},[attempt])
   if(!balanceAvailable && modules.length===0)return null
   return <Card><CardHeader><CardTitle>余额与流量提醒</CardTitle></CardHeader><CardContent className="space-y-4">{error&&<Alert tone="error">{error}</Alert>}
     {balanceAvailable&&<div className="flex flex-wrap items-end gap-3"><Field label="余额提醒" htmlFor="credit-remind"><Select id="credit-remind" value={credit.credit_remind} disabled={busy} onChange={e=>setCredit(c=>({...c,credit_remind:Number(e.target.value)}))}><option value="0">关闭</option><option value="1">开启</option></Select></Field>{credit.credit_remind===1&&<Field label="低于此金额提醒" htmlFor="credit-threshold"><Input id="credit-threshold" type="number" min="0" value={credit.credit_remind_amount} onChange={e=>setCredit(c=>({...c,credit_remind_amount:e.target.value}))} disabled={busy}/></Field>}<Button disabled={busy} onClick={async()=>{setBusy(true);try{await post('/account/credit/remind',credit);toast('余额提醒已保存','success')}catch(e){setError(e.message)}finally{setBusy(false)}}}>保存余额提醒</Button></div>}
-    {Object.entries(traffic).map(([module,data])=><div key={module} className="flex flex-wrap items-end gap-3"><Field label={module==='mf_cloud'?'云服务器流量提醒':'服务器流量提醒'} htmlFor={`traffic-${module}`}><Select id={`traffic-${module}`} value={Number(data.warning_switch)===1?data.leave_percent:0} disabled={busy} onChange={e=>{const n=Number(e.target.value);setTraffic(t=>({...t,[module]:{warning_switch:n?1:0,leave_percent:n}}))}}><option value="0">关闭</option>{[5,10,15,20].map(n=><option key={n} value={n}>剩余 {n}% 时提醒</option>)}</Select></Field><Button disabled={busy} onClick={async()=>{setBusy(true);try{await put('/account/traffic_warning',{module,...data});toast('流量提醒已保存','success')}catch(e){setError(e.message)}finally{setBusy(false)}}}>保存流量提醒</Button></div>)}
+    {modules.map(module=><TrafficReminder key={module} module={module} busy={busy} setBusy={setBusy} />)}
   </CardContent></Card>
+}
+
+function TrafficReminder({ module, busy, setBusy }) {
+  const toast = useToast()
+  const label = module === 'mf_cloud' ? '云服务器流量提醒' : '服务器流量提醒'
+  const [draft, setDraft] = useState(null)
+  const settings = useRead(async () => {
+    const { data } = await get('/account/traffic_warning', { module })
+    if (![0, 1, '0', '1'].includes(data?.warning_switch) ||
+        (Number(data.warning_switch) === 1 && ![5,10,15,20].includes(Number(data.leave_percent)))) throw new Error('暂时无法读取流量提醒')
+    return data
+  }, [module])
+  if (settings.loading) return <p role="status">正在读取{label}…</p>
+  if (settings.error) return <Alert tone="error">暂时无法读取{label}。<Button size="sm" variant="outline" className="ml-2" onClick={settings.retry}>重新加载</Button></Alert>
+  const percent = draft ?? (Number(settings.data.warning_switch) === 1 ? Number(settings.data.leave_percent) : 0)
+  async function save() {
+    setBusy(true)
+    try {
+      await put('/account/traffic_warning', { module, warning_switch: percent ? 1 : 0, leave_percent: percent })
+      toast('流量提醒已保存', 'success')
+    } catch (e) { toast(e.message, 'error') }
+    finally { setBusy(false) }
+  }
+  return <div className="flex flex-wrap items-end gap-3">
+    <Field label={label} htmlFor={`traffic-${module}`}>
+      <Select id={`traffic-${module}`} value={percent} disabled={busy} onChange={e => setDraft(Number(e.target.value))}>
+        <option value="0">关闭</option>
+        {[5, 10, 15, 20].map(n => <option key={n} value={n}>剩余 {n}% 时提醒</option>)}
+      </Select>
+    </Field>
+    <Button disabled={busy} onClick={save}>保存流量提醒</Button>
+  </div>
 }

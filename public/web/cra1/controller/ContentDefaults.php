@@ -24,6 +24,24 @@ function cra1_system_display_config(?string $root = null): array
     return $out;
 }
 
+/** The footer and its editor display the same inherited values until a field is edited. */
+function cra1_footer_contact_values(array $theme, array $system): array
+{
+    $fields = [
+        'footer_contact_name'  => 'enterprise_name',
+        'footer_contact_phone' => 'enterprise_telephone',
+        'footer_contact_email' => 'enterprise_mailbox',
+        'footer_qrcode_url'    => 'enterprise_qrcode',
+    ];
+    $values = [];
+    foreach ($fields as $key => $systemKey) {
+        $value = trim((string) ($theme[$key] ?? ''));
+        $values[$key] = $value !== '' || cra1_content_explicit($theme, $key)
+            ? $value : trim((string) ($system[$systemKey] ?? ''));
+    }
+    return $values;
+}
+
 /** Shared, read-only presentation defaults used by the editor and templates. */
 function cra1_content_defaults_catalog(): array
 {
@@ -40,6 +58,23 @@ function cra1_copy_normalize_text(string $text): string
     // Older single-quoted PHP defaults stored literal \\n between key/value rows.
     // Only a row boundary is repaired; normal text, CSS and JS are untouched.
     return preg_replace('/\\\\n(?=[!>]*[A-Za-z][A-Za-z0-9_]*\\|)/', "\n", $text);
+}
+
+function cra1_module_copy_text(string $module, string $raw): string
+{
+    $text = cra1_copy_normalize_text($raw);
+    if ($module === 'about_company') {
+        return preg_replace('/^(desc\|)以下信息来自站点的真实配置；未配置的字段不会被虚构展示。(?=\r?$)/m', '$1了解我们的企业信息。', $text);
+    }
+    if ($module !== 'core_form') return $text;
+    // Older feedback forms stored their seven text fields under txt3 through txt9.
+    if (preg_match('/^!?txt9\|/m', $text) && !preg_match('/^!?(?:txt1|txt2|contact_label)\|/m', $text)) {
+        $slots = ['txt3'=>'txt1','txt4'=>'txt2','txt5'=>'txt3','txt6'=>'txt4','txt7'=>'txt5','txt8'=>'txt6','txt9'=>'contact_label'];
+        $text = preg_replace_callback('/^(!?)(txt[3-9])\|/m', static function ($match) use ($slots) {
+            return $match[1].$slots[$match[2]].'|';
+        }, $text);
+    }
+    return preg_replace('/^(txt2\|)暂无可用反馈类型(?=\r?$)/m', '$1当前暂不支持在线反馈。如需帮助，请联系客服。', $text);
 }
 
 function cra1_copy_has_saved_value(array $config, string $key): bool
@@ -60,7 +95,7 @@ function cra1_copy_effective_map(string $page, string $module, array $config): a
     if (!$explicit && !cra1_copy_has_saved_value($config, $key)) return $map;
     if ($explicit && trim((string) ($config[$key] ?? '')) === '') return array_fill_keys(array_keys($fallbacks), '');
     $saved = [];
-    foreach (preg_split('/\r?\n/', cra1_copy_normalize_text((string) ($config[$key] ?? ''))) as $line) {
+    foreach (preg_split('/\r?\n/', cra1_module_copy_text($module, (string) ($config[$key] ?? ''))) as $line) {
         [$hidden, $line] = cra1_line_hidden($line);
         $parts = explode('|', $line, 2);
         if ($hidden || count($parts) !== 2 || trim($parts[0]) === '') continue;
@@ -80,7 +115,7 @@ function cra1_copy_editor_text(string $page, string $module, array $config): str
 {
     $key = 'copy_' . $module . '_text';
     $map = cra1_copy_effective_map($page, $module, $config);
-    $text = cra1_copy_has_saved_value($config, $key) ? cra1_copy_normalize_text((string) ($config[$key] ?? '')) : '';
+    $text = cra1_copy_has_saved_value($config, $key) ? cra1_module_copy_text($module, (string) ($config[$key] ?? '')) : '';
     $lines = trim($text) === '' ? [] : preg_split('/\r?\n/', $text);
     $present = [];
     foreach ($lines as &$line) {
@@ -118,7 +153,7 @@ function cra1_copy_editor_patch(string $module, array $config, string $submitted
     }
     if (!$changed) return null;
     $key = 'copy_' . $module . '_text';
-    $saved = cra1_copy_has_saved_value($config, $key) ? cra1_copy_normalize_text((string)($config[$key] ?? '')) : '';
+    $saved = cra1_copy_has_saved_value($config, $key) ? cra1_module_copy_text($module, (string)($config[$key] ?? '')) : '';
     $lines = [];
     foreach (preg_split('/\r?\n/', $saved) as $line) {
         if (trim($line) === '') continue;

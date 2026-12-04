@@ -9,6 +9,11 @@ const errorSource = source('public/cra1-shared/src/errors.js')
 const requestSource = source('public/cra1-shared/src/request.js')
 function errors() { const env={}; vm.runInNewContext(errorSource, env); return env.CRA1Shared.Errors.message }
 const msg = errors()
+test('operator instructions become customer actions without losing account or product validation',()=>{
+  assert.equal(msg({data:{status:400,msg:'请联系管理员配置支付网关'}}),'当前支付方式暂不可用，请稍后再试或联系客服')
+  assert.equal(msg('请在管理后台启用插件'),'这项服务暂时无法使用。如需帮助，请联系客服')
+  for(const reason of ['请先配置安全组','请联系主账号管理员授权','API 密钥格式不正确','插件未启用']) assert.equal(msg(reason),reason)
+})
 for (const value of [
   '余额不足，请先充值', '验证码错误，请重新输入', '当前账号无权执行此操作',
   '密码必须包含大写字母、小写字母和数字，长度为 8 至 32 位',

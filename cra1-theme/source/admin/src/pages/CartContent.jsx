@@ -20,6 +20,8 @@ import LinkPicker from './LinkPicker'
 import IconPicker from '../ui/IconPicker'
 import headingDefinitions from '../cart.headings.json'
 import CartDescriptionsEditor from './CartDescriptionsEditor'
+import { useCartCatalog } from './CartDescriptionTargets'
+import CartMenuLabelsEditor from './CartMenuLabelsEditor'
 import './cart-descriptions.css'
 
 function HeadingIconsForm({ value, onChange }) {
@@ -39,8 +41,8 @@ function HeadingIconsForm({ value, onChange }) {
  * §4：每组相关文案 = 一条记录（行内摘要 + 编辑弹窗）；多条同类数据 = rows 三件套。
  * 记录：
  *   - 商品列表页文案（标题/副标题/卡片按钮/已选中按钮/分组简介）
- *   - 商品卡网格与密度（桌面/平板/手机列数、每批行数、描述行数）
- *   - 商品卡展示区块（rows：desc 恒含；顺序即展示顺序）
+ *   - 商品卡网格与密度（各端列数、每页商品数）
+ *   - 商品卡展示区块与选配入口的库存
  *   - 购物车空态（标题/描述/按钮文字/目标）
  *   - 空态推荐位（开关+标题+商品 rows，商品用真实 product_id）
  *   - 结算页文案 / 订单结果页文案
@@ -54,6 +56,7 @@ const SECTION_LABELS = {
   promo: '活动信息',
   price: '价格/周期',
 }
+const AUTOMATIC_PRODUCT_LABEL = '当前分类的首个可售商品'
 
 function Text({ label, desc, value, onChange, placeholder, max }) {
   return (
@@ -162,6 +165,7 @@ function ProductSelect({ value, onChange, products }) {
 
 export default function CartContent({ workspace, scope = 'goodslist', block, cartTarget, onCartTarget }) {
   const toast = useToast()
+  const directory = useCartCatalog(scope === 'goodslist' && (!block || block === 'menu_labels' || block === 'top_descriptions'))
   const actionsRef = useRef(null)
   const [loading, setLoading] = useState(!workspace)
   const [saving, setSaving] = useState(false)
@@ -228,6 +232,13 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
   /* ---- rows 拖拽 hooks（必须在提前 return 之前调用，保证 hooks 顺序稳定） ---- */
   const recItems = config?.content?.shoppingcar?.recommendations?.items || []
   const secItems = config?.content?.goodslist?.card_sections || []
+  const stockSection = secItems.find((section) => section.key === 'stock')
+  const sortableSections = secItems.filter((section) => section.key !== 'stock')
+  const setSectionEnabled = (key, enabled) => setConfig((cfg) => {
+    const goodslist = cfg.content.goodslist
+    const card_sections = goodslist.card_sections.map((section) => section.key === key ? { ...section, enabled } : section)
+    return { ...cfg, content: { ...cfg.content, goodslist: { ...goodslist, card_sections } } }
+  })
   const recName = (pid) => products.find((x) => x.id === pid)?.name || `商品 #${pid}`
   const recDrag = useFlatDrag({
     count: () => recItems.length,
@@ -242,12 +253,12 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
     onAnnounce: setLiveMsg,
   })
   const secDrag = useFlatDrag({
-    count: () => secItems.length,
+    count: () => sortableSections.length,
     onMove: (from, to) => {
-      if (from === to || from < 0 || to < 0 || from >= secItems.length || to >= secItems.length) return
+      if (from === to || !sortableSections[from] || !sortableSections[to]) return
       const next = secItems.slice()
-      const [it] = next.splice(from, 1)
-      next.splice(to, 0, it)
+      const [it] = next.splice(secItems.indexOf(sortableSections[from]), 1)
+      next.splice(secItems.indexOf(sortableSections[to]), 0, it)
       setConfig((cfg) => ({
         ...cfg,
         content: { ...cfg.content, goodslist: { ...cfg.content.goodslist, card_sections: next } },
@@ -318,7 +329,7 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
       key: 'goodslist.grid',
       group: 'goodslist', sub: 'grid',
       label: '商品卡网格与密度',
-      fields: [['桌面列数', gl.grid.desktop_columns], ['平板列数', gl.grid.tablet_columns], ['手机列数', gl.grid.mobile_columns], ['每批行数', gl.grid.rows_per_load], ['描述行数', gl.grid.desc_max_lines]],
+      fields: [['商品加载方式', gl.grid.loading_mode === 'pagination' ? '翻页' : 'AJAX 加载'], ['PC 端每页商品数', gl.grid.desktop_page_size], ['手机端每页商品数', gl.grid.mobile_page_size], ['PC 端每行卡片数', gl.grid.desktop_columns], ['平板列数', gl.grid.tablet_columns], ['手机列数', gl.grid.mobile_columns]],
     },
     {
       key: 'goodslist.card_sections',
@@ -326,7 +337,7 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
       label: '商品卡展示区块',
       fields: [['启用区块', gl.card_sections.filter((s) => s.enabled).map((s) => SECTION_LABELS[s.key] || s.key).join('、') || '（名称恒显）']],
     },
-    { key:'goodslist.default_selection', group:'goodslist', sub:'default_selection', label:'默认商品选择', fields:[['默认商品',products.find(p=>String(p.id)===String(gl.default_selection.product_id))?.name || (gl.default_selection.product_id?'原有商品':'首个可售商品')]] },
+    { key:'goodslist.default_selection', group:'goodslist', sub:'default_selection', label:'默认商品选择', fields:[['默认商品',products.find(p=>String(p.id)===String(gl.default_selection.product_id))?.name || (gl.default_selection.product_id?'原有商品':AUTOMATIC_PRODUCT_LABEL)]] },
     { key:'goodslist.config_panel', group:'goodslist', sub:'config_panel', label:'配置区行为', fields:[['默认展开',gl.config_panel.default_open ? '是' : '否']] },
     { key:'goodslist.heading_icons', group:'goodslist', sub:'heading_icons', label:'标题图标', fields:[['自定义图标',Object.values(gl.heading_icons || {}).filter(Boolean).length+' 个']] },
     {
@@ -379,26 +390,64 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
     if (g === 'goodslist' && sub === 'copy') {
       return (
         <>
-          <Text label="页面标题" desc="替代默认的「订购产品」" value={cur.title} onChange={(v) => setDraft((old) => ({ ...old, title: v }))} />
+          <Text label="页面标题" desc="未选择商品或二级分组时显示，留空使用默认标题。" value={cur.title} onChange={(v) => setDraft((old) => ({ ...old, title: v }))} />
           <Text label="副标题" desc="标题下方的一行说明" value={cur.subtitle} onChange={(v) => setDraft((old) => ({ ...old, subtitle: v }))} />
           <Text label="卡片列表标题" desc="商品卡片区上方的区块标题；留空则不显示" value={cur.card_title} onChange={(v) => setDraft((old) => ({ ...old, card_title: v }))} placeholder="产品型号" />
           <Text label="选配方式标题" desc="「快速配置/自定义配置」切换区上方的区块标题" value={cur.tabs_title} onChange={(v) => setDraft((old) => ({ ...old, tabs_title: v }))} placeholder="选配方式" />
-          <Toggle label="显示分组简介" desc="二级分组的说明文字（超出滚动）" on={cur.show_desc !== false} onChange={(v) => setDraft((old) => ({ ...old, show_desc: v }))} />
+          <Toggle label="显示分组简介" desc="在商品列表的二级分组内显示自定义说明，未设置时显示 V10 分组简介。" on={cur.show_desc !== false} onChange={(v) => setDraft((old) => ({ ...old, show_desc: v }))} />
         </>
       )
     }
     if (g === 'goodslist' && sub === 'grid') {
       return (
         <>
-          <div aria-label="商品卡片排列示意" className="grid gap-2 rounded border border-line p-3" style={{gridTemplateColumns:`repeat(${cur.desktop_columns},minmax(0,1fr))`}}>{Array.from({length:cur.desktop_columns}).map((_,i)=><div key={i} className="rounded border border-line bg-surface-alt p-2 text-center text-xs">商品卡片</div>)}</div><NumberPick label="桌面端每行卡片数" desc="≥1280px 屏幕；2–4 列" value={cur.desktop_columns} options={[2, 3, 4]} onChange={(v) => setDraft((old) => ({ ...old, desktop_columns: v }))} />
-          <NumberPick label="平板端每行卡片数" desc="768–1279px；1–3 列" value={cur.tablet_columns} options={[1, 2, 3]} onChange={(v) => setDraft((old) => ({ ...old, tablet_columns: v }))} />
-          <NumberPick label="手机端每行卡片数" desc="<768px；1–2 列（360px 窄屏强制 1 列防溢出）" value={cur.mobile_columns} options={[1, 2]} onChange={(v) => setDraft((old) => ({ ...old, mobile_columns: v }))} />
-          <NumberPick label="每次滚动加载行数" desc="每批加载 = 行数 × 当前列数（1–6 行）" value={cur.rows_per_load} options={[1, 2, 3, 4, 5, 6]} onChange={(v) => setDraft((old) => ({ ...old, rows_per_load: v }))} />
-          <NumberPick label="描述最大行数" desc="卡片描述超出后折叠（1–12 行）" value={cur.desc_max_lines} options={[1, 2, 3, 4, 5, 6, 8, 10, 12]} onChange={(v) => setDraft((old) => ({ ...old, desc_max_lines: v }))} />
+          <div className="space-y-2">
+            <Label htmlFor="cart-goods-loading-mode">商品加载方式</Label>
+            <Select id="cart-goods-loading-mode" aria-label="商品加载方式" value={cur.loading_mode || 'ajax'}
+              onChange={(e) => setDraft((old) => ({ ...old, loading_mode: e.target.value }))}>
+              <option value="ajax">AJAX 加载</option><option value="pagination">翻页</option>
+            </Select>
+            <p className="text-xs text-muted-foreground">{cur.loading_mode === 'pagination'
+              ? '顾客按页浏览商品。超过 3 页时，可以输入页码跳转。'
+              : '电脑和手机滚动到列表底部时，自动追加下一批商品。'}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[['desktop_page_size', 'PC 端每页商品数'], ['mobile_page_size', '手机端每页商品数']].map(([key, label]) => (
+              <div className="space-y-1.5" key={key}>
+                <Label htmlFor={'cart-' + key}>{label}</Label>
+                <Input id={'cart-' + key} type="number" inputMode="numeric" min={1} max={100} step={1}
+                  value={cur[key]} onChange={(e) => {
+                    const raw = e.target.value
+                    const size = raw === '' ? '' : Math.max(1, Math.min(100, Math.trunc(Number(raw))))
+                    setDraft(old => ({ ...old, [key]: size }))
+                  }} onBlur={() => {
+                    if (cur[key] === '') setDraft(old => ({ ...old, [key]: cartDefaults.content.goodslist.grid[key] }))
+                  }} />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">每端可设置 1–100 款。AJAX 按此数量分批加载，翻页按此数量展示。平板使用手机端每页商品数。</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <NumberPick label="PC 端每行卡片数" desc="1025px 起，默认 3 列" value={cur.desktop_columns} options={[2, 3, 4]} onChange={(v) => setDraft(old => ({ ...old, desktop_columns: v }))} />
+            <NumberPick label="平板端每行卡片数" desc="768–1024px" value={cur.tablet_columns} options={[1, 2, 3]} onChange={(v) => setDraft(old => ({ ...old, tablet_columns: v }))} />
+            <NumberPick label="手机端每行卡片数" desc="低于 768px，360px 及以下单列" value={cur.mobile_columns} options={[1, 2]} onChange={(v) => setDraft(old => ({ ...old, mobile_columns: v }))} />
+          </div>
+          <div aria-label="PC 端商品卡片排列示意" className="grid gap-2 rounded border border-line p-3" style={{gridTemplateColumns:`repeat(${cur.desktop_columns}, minmax(0, 1fr))`}}>
+            {Array.from({ length: cur.desktop_columns }, (_, i) => <div key={i} className="rounded border border-line bg-surface-alt p-2 text-center text-xs">商品卡片</div>)}
+          </div>
         </>
       )
     }
-    if (g === 'goodslist' && sub === 'default_selection') return <div className="space-y-2"><Label>默认商品</Label><Select aria-label="默认商品" value={String(cur.product_id || 0)} onChange={(e) => setDraft({ product_id:Number(e.target.value) })}><option value="0">首个可售商品</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select><p className="text-xs text-muted-foreground">指定商品不在当前分组或不可售时，前台使用首个可售商品。</p></div>
+    if (g === 'goodslist' && sub === 'default_selection') return (
+      <div className="space-y-2">
+        <Label>默认商品</Label>
+        <Select aria-label="默认商品" value={String(cur.product_id || 0)} onChange={(e) => setDraft({ product_id:Number(e.target.value) })}>
+          <option value="0">{AUTOMATIC_PRODUCT_LABEL}</option>
+          {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </Select>
+        <p className="text-xs text-muted-foreground">手机端在列表标题旁提供该商品的快捷入口，仅在当前分组可售时显示。</p>
+      </div>
+    )
     if (g === 'goodslist' && sub === 'config_panel') return <Toggle label="默认展开配置区" on={cur.default_open} onChange={(v) => setDraft({ default_open:v })} />
     if (g === 'shoppingcar' && sub === 'empty') {
       return (
@@ -482,10 +531,10 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
           <CardTitle>商品卡展示区块</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-xs text-muted">卡片名称固定展示；以下区块可拖拽排序、逐条显隐。拖拽或键盘（空格抓取 → 方向键 → 空格放置）操作。</p>
+          <p className="text-xs text-muted">商品名称始终显示。以下区块可分别显示、隐藏或拖动排序。也可以按空格抓取，用方向键移动，再按空格放置。</p>
           <div className={cn('rounded-lg border border-line', DRAG_LIST_BASE)} role="list" aria-label="展示区块">
             <DragAnnouncer message={liveMsg} />
-            {secItems.map((sec, i) => (
+            {sortableSections.map((sec, i) => (
               <div
                 key={sec.key}
                 role="listitem"
@@ -497,17 +546,14 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
                 {secDrag.isOver(i) && <DropBadge pos={secDrag.dropPos} />}
                 <div className="min-w-0 flex-1 text-[13px] font-medium text-ink">
                   {SECTION_LABELS[sec.key] || sec.key}
-                  {sec.key === 'desc' && <span className="ml-2 text-xs text-muted"></span>}
                 </div>
-                <RowIconBtn label={sec.enabled === false ? '显示' : '隐藏'} onClick={() => {
-                  const list = secItems.map((x, xi) => xi === i ? { ...x, enabled: x.enabled === false } : x)
-                  setConfig((cfg) => ({ ...cfg, content: { ...cfg.content, goodslist: { ...cfg.content.goodslist, card_sections: list } } }))
-                }}>
+                <RowIconBtn label={sec.enabled === false ? '显示' : '隐藏'} onClick={() => setSectionEnabled(sec.key, sec.enabled === false)}>
                   <Power className="size-4" />
                 </RowIconBtn>
               </div>
             ))}
           </div>
+          {stockSection && <Toggle label="显示库存状态" desc="限量商品的剩余库存显示在选配按钮左侧。" on={stockSection.enabled !== false} onChange={(enabled) => setSectionEnabled('stock', enabled)} />}
         </CardContent>
       </Card>
       )}
@@ -515,11 +561,19 @@ export default function CartContent({ workspace, scope = 'goodslist', block, car
       {scope === 'goodslist' && (!block || block === 'top_descriptions') && <Card>
         <CardHeader><CardTitle>商品顶部说明</CardTitle></CardHeader>
         <CardContent>
-          <CartDescriptionsEditor selected={cartTarget} onSelect={onCartTarget} rules={c.goodslist.top_descriptions || {}} onChange={rules =>
+          <CartDescriptionsEditor directory={directory} selected={cartTarget} onSelect={onCartTarget} showGroup={c.goodslist.copy.show_desc !== false} rules={c.goodslist.top_descriptions || {}} onChange={rules =>
             setConfig(previous => ({ ...previous, content: { ...previous.content, goodslist: {
               ...previous.content.goodslist, top_descriptions: rules,
             } } }))
           } />
+        </CardContent>
+      </Card>}
+
+      {scope === 'goodslist' && (!block || block === 'menu_labels') && <Card>
+        <CardHeader><CardTitle>菜单标签</CardTitle></CardHeader>
+        <CardContent>
+          <CartMenuLabelsEditor directory={directory} rules={c.goodslist.menu_labels || {}}
+            onChange={rules => setPath('goodslist', 'menu_labels', rules)} />
         </CardContent>
       </Card>}
 

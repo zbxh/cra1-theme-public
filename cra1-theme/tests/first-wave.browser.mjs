@@ -40,7 +40,7 @@ function templateHtml(name){
  for(const [key,val]of Object.entries({template_catalog_cart:'cart',themes_cart:'pc/cra1',template_catalog:'clientarea',themes:'pc/cra1'}))template=template.replaceAll('{$'+key+'}',val)
  return head+template+footer
 }
-const bootstrap=`<script>localStorage.setItem('jwt',${JSON.stringify(token)});sessionStorage.shoppingCartList='[0]';window.__CRA1_SHELL_READY__=false;</script>`
+const bootstrap=`<script>localStorage.setItem('jwt',${JSON.stringify(token)});window.__CRA1_SHELL_READY__=false;</script>`
 const server=http.createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,'http://127.0.0.1');let p=url.pathname;if(p==='/cra1-shared/compat.php')p='/console/v1/theme/'+String(url.searchParams.get('target')).replace(/^\//,'');let raw='';for await(const part of req)raw+=part;let body={};try{body=JSON.parse(raw||'{}')}catch{}
@@ -136,6 +136,11 @@ await ctx.route('**/*',route=>{
  return route.abort()
 })
 const page=await ctx.newPage();page.on('pageerror',e=>errors.push({page:page.url(),message:e.message}));page.on('response',r=>{if(r.status()>=400&&/\.(js|css)$/.test(new URL(r.url()).pathname))assetErrors.push({url:r.url(),status:r.status()})})
+async function confirmCartSelection() {
+ await page.locator('.footer-left .all-check:not(.is-disabled)').click()
+ await page.locator('.footer-box .buy-btn').click()
+ await page.waitForURL('**/cart/settlement.htm?cart=1')
+}
 async function shot(name,width){await page.setViewportSize({width,height:1000});await page.waitForTimeout(100);check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${name} no document overflow at ${width}`);await page.screenshot({path:path.join(out,`${name}-${width}.png`),fullPage:true})}
 try{
  if(process.env.CRA1_FIRST_WAVE_PERF==='1'){
@@ -148,6 +153,10 @@ try{
   for(const phase of ['baseline','candidate']){
    useBaseline=phase==='baseline'
    for(const [name,url,selector]of [['tickets','/plugin/99/ticket.htm','.tabledata .el-table__body tr'],['cart','/cart/shoppingCar.htm','.shopping-goods .item-total'],['confirmation','/cart/settlement.htm?cart=1','.shopping-goods'],['products','/productList.htm','text="应用托管服务"']]){
+    if (name==='confirmation') {
+     await page.goto(origin+'/cart/shoppingCar.htm')
+     await confirmCartSelection()
+    }
     for(const cache of ['cold','warm']){
      await cdp.send('Network.setCacheDisabled',{cacheDisabled:cache==='cold'})
      for(let i=0;i<count+(cache==='warm'?1:0);i++){
@@ -187,7 +196,7 @@ try{
  if(process.env.CRA1_FIRST_WAVE_FOCUS!=='module'){
  for(const name of ['ticket','ticketDetails','addTicket']){await page.goto(origin+'/plugin/99/'+name+'.htm?id=7');await page.waitForTimeout(900);for(const width of [1920,1440,768,390,320])await shot(name,width);if(name==='ticket'){check(await page.locator('.cra1-ticket-mobile-card').count()===5,'mobile cards use all native ticket rows');await page.getByRole('button',{name:'查看完整表格'}).click();check(await page.locator('.tabledata>.el-table').isVisible(),'native table and plugin controls remain accessible');await page.evaluate(()=>{const th=document.createElement('th');th.textContent='插件新增操作';document.querySelector('.tabledata .el-table__header-wrapper tr').append(th)});await page.waitForFunction(()=>!document.querySelector('.cra1-ticket-mobile-enabled'));check(await page.locator('.tabledata>.el-table').isVisible()&&await page.locator('.cra1-ticket-mobile').count()===0,'late plugin columns restore full native table')}}
  await page.goto(origin+'/cart/shoppingCar.htm');await page.waitForTimeout(900);check(await page.locator('.shopping-goods').count()>0,'cart products rendered');for(const width of [1920,1440,768,390,320])await shot('cart',width)
- await page.goto(origin+'/cart/settlement.htm?cart=1');await page.waitForTimeout(900);check(await page.locator('.shopping-goods').count()>0,'confirmation real quote rendered');for(const width of [1920,1440,768,390,320])await shot('confirmation',width)
+ await confirmCartSelection();await page.waitForTimeout(900);check(await page.locator('.shopping-goods').count()>0,'confirmation real quote rendered');for(const width of [1920,1440,768,390,320])await shot('confirmation',width)
  }
  await page.goto(origin+'/productList.htm');await page.locator('.cra1-product-card').waitFor();for(const width of [1920,1440,768,390,320])await shot('products',width)
  if(process.env.CRA1_FIRST_WAVE_NATIVE_MODULE==='west_domain'){
@@ -196,7 +205,7 @@ try{
  await page.goto(origin+'/productdetail.htm?id=31');await page.waitForFunction(()=>window.clientOperateVue?.initLoading===false);check(await page.locator('.common_product_detail').isVisible(),'installed common module mounts through its original template');for(const width of [1920,1440,768,390,320])await shot('native-common',width)
  }else{
  await page.goto(origin+'/productdetail.htm?id=31');await page.getByRole('button',{name:'模块自定义操作'}).waitFor();await page.waitForFunction(()=>window.__fixtureModuleOrder?.length>=3);check(await page.evaluate(()=>JSON.stringify(window.__fixtureModuleOrder))==='[1,2,3]','module scripts preserve dependency and external SDK order');await page.getByRole('button',{name:'模块自定义操作'}).click();await page.getByText('操作已触发',{exact:true}).waitFor();for(const width of [1920,1440,768,390,320])await shot('product',width)
- moduleFail=true;await page.reload();await page.getByText('页面错误，请刷新重试',{exact:true}).waitFor();check(!await page.getByText('暂无可显示的内容。',{exact:true}).isVisible(),'module failure is distinct from a successful empty result');check(await page.getByRole('button',{name:'重新加载',exact:true}).count()===0,'module error offers no retry');moduleFail=false;await page.reload();await page.getByRole('button',{name:'模块自定义操作'}).waitFor()
+ moduleFail=true;await page.reload();await page.getByText('产品页面暂时无法打开，请刷新后再试。',{exact:true}).waitFor();check(!await page.getByText('暂无可显示的内容。',{exact:true}).isVisible(),'module failure is distinct from a successful empty result');check(await page.getByRole('button',{name:'刷新重试',exact:true}).isEnabled(),'module view offers refresh');moduleFail=false;await page.getByRole('button',{name:'刷新重试',exact:true}).click();await page.getByRole('button',{name:'模块自定义操作'}).waitFor()
  }
  }
  check(errors.length===0,'no browser runtime errors');check(assetErrors.length===0,'no missing scripts or styles')

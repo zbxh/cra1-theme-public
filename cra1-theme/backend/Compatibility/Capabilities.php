@@ -38,11 +38,11 @@ final class Capabilities
             if (!self::module('mf_cloud', [])) return false;
             $class = '\\server\\mf_cloud\\controller\\home\\AppPresetController';
             if (!class_exists($class) || !method_exists($class, 'tasks') || !method_exists($class, 'logs')) return false;
-            // A leftover controller is insufficient: its registered routes and schema must exist.
-            $route = file_get_contents(CRA1_THEME_ROOT.'/public/plugins/server/mf_cloud/route.php');
-            if (strpos($route, 'app_preset_task') === false) return false;
-            \think\facade\Db::name('module_mf_cloud_app_preset_task')->limit(1)->field('id')->select();
-            return true;
+            // Tasks and their logs come from the module's API, including upstream providers.
+            $routeFile = CRA1_THEME_ROOT.'/public/plugins/server/mf_cloud/route.php';
+            if (!is_file($routeFile) || !is_readable($routeFile)) return false;
+            $routes = file_get_contents($routeFile);
+            return is_string($routes) && strpos($routes, 'app_preset_task') !== false;
         }, false);
     }
 }

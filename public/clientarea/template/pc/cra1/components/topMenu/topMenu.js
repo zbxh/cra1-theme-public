@@ -19,7 +19,10 @@
 const topMenu = {
   name: 'cra1TopMenu',
   // The installed native goods page passes its cart event count through :num.
-  props: { num: { type: Number, default: 0 } },
+  props: {
+    num: { type: Number, default: 0 },
+    cartPageName: { type: String, default: () => document.documentElement.getAttribute('data-cra1-cart-product-name') || '' },
+  },
   template: /* html */ `
 <!--
   外壳容器用 display:contents：.cra1-shell__body 的 flex 子项仍然是 header 与公告条本身，
@@ -192,6 +195,7 @@ const topMenu = {
     },
     // 面包屑当前项：由 URL 推断，避免每个页面都要传参
     pageTitle() {
+      if (this.cartPageName) return this.cartPageName
       if (this.tabTitle) return this.tabTitle
       const path = location.pathname.replace(/^\//, '')
       // 插件页 /plugin/:id/:view.htm —— 按插件 ID 映射（对应 idcsmart_plugin 表）

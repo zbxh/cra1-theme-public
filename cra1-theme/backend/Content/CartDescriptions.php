@@ -9,6 +9,11 @@ use InvalidArgumentException;
 final class CartDescriptions
 {
     public const SCOPES = ['product', 'second', 'first', 'global'];
+    public const PLACEMENTS = [
+        'catalog' => ['first', 'global'],
+        'group' => ['second'],
+        'product' => ['product'],
+    ];
 
     public static function defaults(): array
     {
@@ -123,31 +128,38 @@ final class CartDescriptions
         return $rules;
     }
 
-    public static function project(array $rules, array $selection, int $now): array
+    public static function project(array $rules, array $selection, int $now, string $placement): array
     {
-        return self::resolve($rules, $selection, static fn(string $html): array => ContentDocument::project($html, $now));
+        return self::resolve($rules, $selection, $placement, static fn(string $html): array => ContentDocument::project($html, $now));
     }
 
     /** Compare what the current catalog would actually display, including timed content and overrides. */
-    public static function affectedProducts(array $before, array $after, array $selections, int $now): int
+    public static function affectedProducts(array $before, array $after, array $selections, int $now, bool $showGroup = true): int
     {
         $documents = [];
         $render = static function (string $html) use (&$documents, $now): array {
             return $documents[$html] ?? ($documents[$html] = ContentDocument::project($html, $now));
         };
         $count = 0;
+        $placements = $showGroup ? array_keys(self::PLACEMENTS) : ['catalog', 'product'];
         foreach ($selections as $selection) {
-            $a = self::resolve($before, $selection, $render);
-            $b = self::resolve($after, $selection, $render);
-            if ($a['mode'] !== $b['mode'] || $a['html'] !== $b['html']) $count++;
+            foreach ($placements as $placement) {
+                $a = self::resolve($before, $selection, $placement, $render);
+                $b = self::resolve($after, $selection, $placement, $render);
+                // Only list positions can fall back to an existing V10 instruction.
+                if ($a['html'] !== $b['html'] || ($placement !== 'product' && $a['mode'] !== $b['mode'])) {
+                    $count++;
+                    break;
+                }
+            }
         }
         return $count;
     }
 
-    private static function resolve(array $rules, array $selection, callable $render): array
+    private static function resolve(array $rules, array $selection, string $placement, callable $render): array
     {
         $next = null;
-        foreach (self::SCOPES as $scope) {
+        foreach (self::PLACEMENTS[$placement] as $scope) {
             $id = $scope === 'global' ? 0 : self::id($selection[$scope] ?? 0);
             $rule = self::ruleAt($rules, $scope, $id);
             if (!is_array($rule)) continue;
@@ -171,9 +183,9 @@ final class CartDescriptions
     }
 
     /** The browser receives only the effective content and its next refresh delay. */
-    public static function storefront(array $rules, array $selection, int $now): array
+    public static function storefront(array $rules, array $selection, int $now, string $placement): array
     {
-        $value = self::project($rules, $selection, $now);
+        $value = self::project($rules, $selection, $now, $placement);
         return [
             'mode'=>$value['mode'],
             'html'=>$value['html'],
@@ -184,26 +196,6 @@ final class CartDescriptions
     /** Only a unique, full classification path can identify a rule on another site. */
     public static function remap(array $rules, array $source, array $target, int &$unmatched): array
     {
-        foreach (['first', 'second', 'product'] as $scope) {
-            $candidates = [];
-            foreach ($target[$scope] ?? [] as $id => $path) $candidates[json_encode($path)][] = $id;
-            $assign = [];
-            foreach ($rules[$scope] ?? [] as $id => $rule) {
-                $path = $source[$scope][$id] ?? null;
-                $matches = is_array($path) ? ($candidates[json_encode($path)] ?? []) : [];
-                if (count($matches) !== 1) {
-                    $unmatched++;
-                    continue;
-                }
-                $assign[$matches[0]][] = $rule;
-            }
-            $rules[$scope] = [];
-            foreach ($assign as $id => $items) {
-                if (count($items) === 1) $rules[$scope][$id] = $items[0];
-                else $unmatched += count($items);
-            }
-            ksort($rules[$scope]);
-        }
-        return self::prune($rules);
+        return self::prune(\CRA1\Theme\Compatibility\CartCatalog::remapRules($rules, $source, $target, $unmatched));
     }
 }

@@ -1,8 +1,9 @@
+import HomeWorkspace, { ProductLink } from './home-workspace'
 import {useAccess,Guard} from '../ui/access'
 import {pluginLink} from '../lib'
 import { iconStyleVars } from '../lib/icon-style'
 import { articleSource, articleSourceInfo, articleRequest, articleRows } from '../lib/article-timeline'
-import { useState, useEffect, useRef, useId } from 'react'
+import { useState, useEffect, useMemo, useRef, useId } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import {
   Server, Wallet, CalendarClock, Plus, ArrowUpRight,
@@ -16,8 +17,7 @@ import { Alert, EmptyState, Skeleton } from '../ui/feedback'
 import { get, formatDate, memberContentConfig, featureFlags } from '../lib'
 import { cn } from '../ui/utils'
 import { DueCell } from '../components/due-cell'
-import { homeProductCategories, loadHomeProducts } from '../lib/home-products'
-import { memberProductCategories } from '../lib/member-navigation'
+import { homeProductCategories } from '../lib/home-products'
 
 /* 财务类快捷入口受特征位约束：提现规则关闭时剔除 withdrawal 链接（全站口径
    一致，见 lib.js featureFlags） */
@@ -92,71 +92,80 @@ const HOST_STATUS = {
 }
 
 export default function HomePage() {
-  const [account, setAccount] = useState(null)
-  const [quickLinks, setQuickLinks] = useState(null)   // null = 未加载；[] = 无可用入口
-  const [homeTodo, setHomeTodo] = useState(null)       // 后台「待办事项」配置
-  const [homeBanner, setHomeBanner] = useState(null)   // 后台「推荐位」配置
-  const [homeNews, setHomeNews] = useState(null)       // 后台「公告时间轴」配置
-  const [homeSecurity, setHomeSecurity] = useState(null) // 后台「安全概览」配置
+  const [accountResult, setAccountResult] = useState(null)
+  const token=window.CRA1Shared?.Request?.getToken()
+  const account=accountResult?.token===token?accountResult?.value:null
+  const [config,setConfig] = useState(null)
+  const [configFailed,setConfigFailed] = useState(false)
+  const [configAttempt,setConfigAttempt] = useState(0)
+  const [flags,setFlags] = useState(null)
+  const { access } = useAccess()
+  const quickLinks = useMemo(()=>{
+    const section=config?.home_quick_links
+    if(Number(section?.enabled)!==1)return []
+    const links=(section.items||[]).filter(item=>Number(item.enabled)===1 && item.url && window.CRA1Shared.Access.canUrl(window.CRA1Shared.Navigation.href(item)))
+    return filterFinanceLinks(links,flags||{ready:true,withdraw_open:0})
+  },[config,flags,access])
+  const homeTodo=config?.home_todo, homeBanner=config?.home_banner, homeNews=config?.home_news, homeSecurity=config?.home_security
   const [error, setError] = useState('')
   const [accountAttempt, setAccountAttempt] = useState(0)
 
-  // 首页内容模块（快捷入口/待办/推荐位）；快照晚于首屏到达时监听刷新。
-  // 财务类入口受特征位约束：提现规则关闭时隐藏「申请提现」等 withdrawal 链接
   useEffect(() => {
-    let alive = true
-    Promise.all([memberContentConfig(), featureFlagsReady()]).then(([c, feat]) => {
-      if (!alive) return
-      const ql = c?.home_quick_links
-      const items = ql && Number(ql.enabled) === 1
-        ? (ql.items || []).filter((x) => Number(x.enabled) === 1 && x.url)
-        : []
-      setQuickLinks(filterFinanceLinks(items, feat).filter(item=>window.CRA1Shared.Access.canUrl(window.CRA1Shared.Navigation.href(item))))
-      setHomeTodo(c?.home_todo || null)
-      setHomeBanner(c?.home_banner || null)
-      setHomeNews(c?.home_news || null)
-      setHomeSecurity(c?.home_security || null)
-    })
-    return () => { alive = false }
+    const request=new AbortController()
+    setConfigFailed(false)
+    memberContentConfig({fresh:configAttempt>0,signal:request.signal}).then(result=>{
+      if(request.signal.aborted)return
+      setConfig(result)
+      setConfigFailed(!result)
+    }).catch(()=>{if(!request.signal.aborted)setConfigFailed(true)})
+    return ()=>request.abort()
+  },[configAttempt])
+  useEffect(()=>{
+    let alive=true
+    featureFlagsReady().then(value=>{if(alive)setFlags(value)})
+    return ()=>{alive=false}
   }, [])
 
   useEffect(() => {
     let alive = true
     setError('')
     get('/index')
-      .then((res) => { if (alive) setAccount(res.data?.account || null) })
+      .then((res) => { if (alive) setAccountResult({token,value:res.data?.account || null}) })
       .catch((e) => { if (alive) setError(e.message) })
     return () => { alive = false }
-  }, [accountAttempt])
+  }, [accountAttempt,token])
 
   return (
-    <div className="space-y-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <HomeQuickbar />
 
-      {error && <Alert tone="error">页面错误，请刷新重试</Alert>}
+      {error && <Alert tone="error">账户概览暂时无法读取。 <Button size="sm" variant="ghost" onClick={()=>setAccountAttempt(n=>n+1)}>重试账户概览</Button></Alert>}
+      {configFailed && <Alert tone="warning">首页设置暂时无法读取。 <Button size="sm" variant="ghost" onClick={()=>setConfigAttempt(n=>n+1)}>重试首页设置</Button></Alert>}
 
+      {!config && !configFailed && <p role="status" className="text-sm text-muted-foreground">正在读取首页设置…</p>}
+      {config && <HomeWorkspace key={token} config={config} quickLinks={quickLinks} account={account} renderWidget={(id,style,products)=>({
+        banner:<BannerRow cfg={homeBanner}/>,todo:<TodoSection cfg={homeTodo} account={account}/>,
+        quick:<QuickLinks items={quickLinks||[]} style={style}/>,hosts:<HostSection {...products}/>,news:<NewsSection cfg={homeNews} style={style}/>,
+        tickets:<TicketSection/>,security:<SecurityOverview cfg={homeSecurity} account={account}/>
+      })[id]} renderLegacy={products=><div className="flex min-w-0 flex-col gap-4">
       {/* 推荐位（阿里云营销位式图文卡）：后台 home_banner 配置 */}
       <BannerRow cfg={homeBanner} />
 
       {/* 第二行：待办事项 2/3 + 常用功能 1/3 */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2">
-          <TodoSection cfg={homeTodo} account={account} />
-        </div>
-        <div className="min-w-0 lg:col-span-1">
-          {quickLinks && quickLinks.length > 0 ? <QuickLinks items={quickLinks} /> : null}
-        </div>
+      <div data-home-row="tasks" className="grid gap-4 empty:hidden lg:grid-flow-col lg:auto-cols-fr [&>*]:min-w-0 lg:[&>:first-child:nth-last-child(2)]:col-span-2">
+        <TodoSection cfg={homeTodo} account={account} />
+        {quickLinks?.length > 0 && <QuickLinks items={quickLinks} />}
       </div>
 
       {/* 我的产品（分类 tab + 产品卡片网格） */}
-      <HostSection />
+      <Guard permission="Host::homeHostList"><HostSection {...products} /></Guard>
 
       {/* 底部三栏：公告时间轴 | 我的工单 | 账户安全概览 */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div data-home-row="activity" className="grid gap-4 empty:hidden lg:grid-flow-col lg:auto-cols-fr [&>*]:min-w-0">
         <NewsSection cfg={homeNews} />
-        <Guard permission="addon\\idcsmart_ticket\\controller\\clientarea\\TicketController::ticketList"><TicketSection /></Guard>
+        {window.__CRA1_RUNTIME__?.features?.ticket && <Guard permission={'addon\\idcsmart_ticket\\controller\\clientarea\\TicketController::ticketList'}><TicketSection /></Guard>}
         <SecurityOverview cfg={homeSecurity} account={account} />
-      </div>
+      </div></div>}/>}
     </div>
   )
 }
@@ -601,7 +610,7 @@ function BannerRow({ cfg }) {
 /* 常用功能宫格（后台「首页快捷入口」配置渲染）                                    */
 /* -------------------------------------------------------------------------- */
 
-function QuickLinks({ items }) {
+function QuickLinks({ items, style = 'standard' }) {
   /* 按最长标签估算最小列宽。窄屏退到单列，过长的标签可换行。
      字宽估算：text-xs(12px) 下 CJK ≈12px/字，拉丁/数字 ≈7px；
      固定开销 = 图标 32 + 图标文字间距 10 + 左右内边距 20 ≈ 62px。 */
@@ -620,7 +629,7 @@ function QuickLinks({ items }) {
           className="cui-member-card-inner grid gap-1 p-1"
           role="list"
           aria-label="常用功能"
-          style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCell}px), 1fr))` }}
+          style={{ gridTemplateColumns: style==='list'?'minmax(0, 1fr)':`repeat(auto-fill, minmax(min(100%, ${minCell}px), 1fr))` }}
         >
           {items.map((it) => {
             const Icon = QUICK_ICONS[it.icon] || Package
@@ -629,7 +638,7 @@ function QuickLinks({ items }) {
               <li key={it.id}>
                 <a
                   href={url}
-                  className="cui-member-tile group flex items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className={cn('cui-member-tile group flex items-center gap-2.5 rounded-lg border border-transparent px-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',style==='list'?'min-h-11 py-1':'py-2.5')}
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-md cui-business-icon cui-business-icon--tile" data-cra1-icon-label={it.label} data-cui-icon-style={it.icon_style ? '1' : undefined} style={iconStyleVars(it.icon_style)}>
                     {it.icon_resolved?.url ? (it.icon_resolved.colorable ? <span className="cui-icon-mask" style={{'--cui-icon-url':`url("${it.icon_resolved.url}")`,width:16,height:16}} aria-hidden="true"/> : <img src={it.icon_resolved.url} width="16" height="16" alt=""/>) : <Icon className="size-4" aria-hidden="true" />}
@@ -649,29 +658,17 @@ function QuickLinks({ items }) {
 /* 我的产品                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function HostSection() {
-  const [rows, setRows] = useState([])
-  const [renewalError, setRenewalError] = useState(false)
-  const [navigation, setNavigation] = useState([])
+function HostSection({ inventory, navigation }) {
+  const { can } = useAccess()
+  const canList = can('Host::list') && window.CRA1Shared.Access.canUrl('/productList.htm')
+  const rows = inventory.value?.rows || []
+  const renewalError = inventory.value?.renewalError
+  const loading = inventory.status === 'loading'
+  const error = inventory.status === 'error'
   const [cat, setCat] = useState('all')
   const [visibleCount, setVisibleCount] = useState(12)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [attempt, setAttempt] = useState(0)
 
-  useEffect(() => {
-    setLoading(true)
-    setError('')
-    setRenewalError(false)
-    let alive = true
-    Promise.all([loadHomeProducts(get, () => !alive), memberProductCategories()])
-      .then(([result, categories]) => { if (alive) { setRows(result.rows); setRenewalError(result.renewalError); setNavigation(categories) } })
-      .catch((e) => { if (alive) setError(e.message) })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
-  }, [attempt])
-
-  const categories = homeProductCategories(rows, navigation)
+  const categories = homeProductCategories(rows, navigation.value || [])
   const selected = categories.find(c => c.key === cat) || categories[0]
   const shown = selected.rows.slice(0, visibleCount)
 
@@ -689,11 +686,11 @@ function HostSection() {
             <CardTitle className="flex items-center gap-2">
               <Package className="size-4 text-brand" aria-hidden="true" />我的产品
             </CardTitle>
-            <CardDescription>{loading ? '正在读取产品分类…' : error ? '产品列表暂时无法加载' : `按导航关联的商品分类，共 ${rows.length} 项`}</CardDescription>
+            <CardDescription>{loading ? '正在读取产品…' : error ? '产品列表暂时无法加载' : `共 ${rows.length} 项产品`}</CardDescription>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
+          {canList && <Button variant="ghost" size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
             全部产品<ArrowRight className="size-3.5" />
-          </Button>
+          </Button>}
         </div>
         {/* Match sidebar names, order and product associations exactly. */}
         <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1.5" role="tablist" aria-label="产品分类">
@@ -716,10 +713,16 @@ function HostSection() {
         </div>
       </CardHeader>
       <CardContent>
+        {navigation.status === 'error' && (
+          <Alert tone="warning" className="mb-4">
+            产品分类暂时无法读取。
+            <Button type="button" size="sm" variant="ghost" onClick={navigation.retry}>重试分类</Button>
+          </Alert>
+        )}
         {!loading && renewalError && (
           <Alert tone="warning" className="mb-4">
             部分产品的续费资格暂时无法读取。
-            <Button type="button" size="sm" variant="ghost" onClick={() => setAttempt(n => n + 1)}>重新加载</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={inventory.retry}>重新加载</Button>
           </Alert>
         )}
         {loading ? (
@@ -727,13 +730,13 @@ function HostSection() {
             {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)}
           </div>
         ) : error ? (
-          <ReadFailure message="产品列表暂时无法读取" onRetry={() => setAttempt(n => n + 1)} />
+          <ReadFailure message="产品列表暂时无法读取" onRetry={inventory.retry} />
         ) : shown.length === 0 ? (
           <EmptyState
             icon={Server}
             title="暂无在用或可续费恢复的产品"
-            description="可在“全部产品”中查看其他产品及其状态"
-            action={<Button size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
+            description={canList ? '可在“全部产品”中查看其他产品及其状态' : undefined}
+            action={canList && <Button size="sm" onClick={() => { window.location.href = '/productList.htm' }}>
               查看全部产品
             </Button>}
           />
@@ -749,11 +752,11 @@ function HostSection() {
                      className="cui-card cui-member-card-inner cui-member-tile flex gap-3 p-4">
                   {/* 左：名称/标识/IP/配置 */}
                   <div className="min-w-0 flex-1">
-                    <a href={`/productdetail.htm?id=${h.id}`}
-                       className="block truncate text-[13px] font-medium text-ink hover:text-brand"
+                    <ProductLink host={h}
+                       className="block truncate text-[13px] font-medium text-ink [&:any-link:hover]:text-brand"
                        title={h.product_name || '—'}>
                       {h.product_name || '—'}
-                    </a>
+                    </ProductLink>
                     <p className="mt-1 truncate text-xs text-muted-foreground" title={h.name || ''}>
                       {h.name || '—'}
                     </p>
@@ -899,7 +902,7 @@ function TicketSection() {
 /* 公告 / 新闻                                                                  */
 /* -------------------------------------------------------------------------- */
 
-function NewsSection({ cfg }) {
+function NewsSection({ cfg, style = 'standard' }) {
   const [result, setResult] = useState({ key: '', rows: [], loading: true, failed: false })
   const [attempt, setAttempt] = useState(0)
 
@@ -950,12 +953,12 @@ function NewsSection({ cfg }) {
           <EmptyState className="py-8" icon={source === 'help' ? FileText : Newspaper} title={`暂无${info.label}`} description="内容发布后会显示在这里" />
         ) : (
           /* 竖向时间轴（华为云公告式）：左侧圆点+连线，右侧日期+标题 */
-          <ol className="relative space-y-4 before:absolute before:bottom-1.5 before:left-[5px] before:top-1.5 before:w-px before:bg-line" aria-label={title + '时间轴'}>
+          <ol className={style==='list'?'divide-y divide-line':'relative space-y-4 before:absolute before:bottom-1.5 before:left-[5px] before:top-1.5 before:w-px before:bg-line'} aria-label={title + (style==='list'?'列表':'时间轴')}>
             {rows.map((n) => (
-              <li key={n.id} className="relative pl-6">
-                <span className="absolute left-0 top-1.5 size-[11px] rounded-full border-2 border-brand bg-surface" aria-hidden="true" />
-                <a href={pluginLink(source, info.view, `id=${Number(n.id)}`)} className="group block">
-                  {n.create_time && <span className="text-xs text-muted-foreground">{formatDate(n.create_time)}</span>}
+              <li key={n.id} className={style==='list'?undefined:'relative pl-6'}>
+                {style!=='list' && <span className="absolute left-0 top-1.5 size-[11px] rounded-full border-2 border-brand bg-surface" aria-hidden="true" />}
+                <a href={pluginLink(source, info.view, `id=${Number(n.id)}`)} className={style==='list'?'group flex min-h-11 items-center justify-between gap-2 py-1.5':'group block'}>
+                  {n.create_time && <span className={cn('text-xs text-muted-foreground',style==='list'&&'order-last shrink-0')}>{formatDate(n.create_time)}</span>}
                   <span className="mt-0.5 line-clamp-2 text-[13px] leading-5 text-body transition-colors duration-150 group-hover:text-brand">
                     {n.title}
                   </span>
@@ -1015,6 +1018,7 @@ function SecurityOverview({ cfg, account }) {
       done: cert ? cert.is_certification === true : false,
       loading: certLoading,
       unknown: cert === null,
+      retry: () => setAttempt(n => n + 1),
       href: pluginLink('certification'),
     })
   }
@@ -1029,7 +1033,7 @@ function SecurityOverview({ cfg, account }) {
   }
 
   const doneN = checks.filter((c) => c.done).length
-  const percent = checks.length ? Math.round((doneN / checks.length) * 100) : 0
+  const percent = checks.length ? Math.round((doneN / checks.length) * 100) : null
   const pending = checks.some(c => c.loading)
   const unknown = checks.some(c => c.unknown || c.loading)
 
@@ -1045,13 +1049,13 @@ function SecurityOverview({ cfg, account }) {
             <CardTitle className="flex items-center gap-2">
               <Shield className="size-4 text-brand" aria-hidden="true" />账户安全概览
             </CardTitle>
-            <CardDescription>完善以下信息，提升账户安全性</CardDescription>
+            <CardDescription>{checks.length ? '完善以下信息，提升账户安全性' : '目前没有需要核对的安全项目'}</CardDescription>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+      {checks.length > 0 && <CardContent className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
         {/* 环形仪表 */}
-        <div className="relative shrink-0" role="img" aria-label={unknown ? '安全状态暂未确认' : `安全评分 ${percent} 分`}>
+        <div className="relative shrink-0" role="img" aria-label={pending ? '安全状态检测中' : unknown ? '安全状态暂未确认' : `安全评分 ${percent} 分`}>
           <svg width="132" height="132" viewBox="0 0 132 132">
             <circle cx="66" cy="66" r={R} fill="none" stroke="#E5E8ED" strokeWidth="10" />
             <circle
@@ -1090,7 +1094,9 @@ function SecurityOverview({ cfg, account }) {
               <span className={cn('min-w-0 flex-1 truncate', c.done ? 'text-body' : 'font-medium text-ink')}>
                 {c.label}
               </span>
-              {c.unknown && !c.loading && <span className="text-xs text-muted-foreground">页面错误，请刷新重试</span>}
+              {c.unknown && !c.loading && (c.retry
+                ? <Button size="sm" variant="link" onClick={c.retry}>重新查询认证状态</Button>
+                : <a href={c.href} className="shrink-0 text-xs font-medium text-brand hover:underline">查看账户资料</a>)}
               {!c.loading && !c.unknown && !c.done && (
                 <a href={c.href} className="shrink-0 text-xs font-medium text-brand hover:underline">去完善</a>
               )}
@@ -1100,7 +1106,7 @@ function SecurityOverview({ cfg, account }) {
             </li>
           ))}
         </ul>
-      </CardContent>
+      </CardContent>}
     </Card>
   )
 }

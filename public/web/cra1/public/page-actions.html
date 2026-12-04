@@ -1,0 +1,11 @@
+{foreach $data.cra1.page_hero_actions as $action}
+{if $action.domain_submit}
+<button type="submit" form="cra1-domain-search" data-domain-submit :disabled="busy" class="btn-gradient btn cui-button cui-button--primary">
+    <span x-show="!busy">{$action.name}</span><span x-cloak x-show="busy">查询中…</span><span class="cui-arrow" data-cui-arrow aria-hidden="true">→</span>
+</button>
+{elseif $action.primary /}
+<a href="{$action.url}" class="btn-gradient btn cui-button cui-button--primary" data-cui-button-glow="primary">{$action.name}<span class="cui-arrow" data-cui-arrow aria-hidden="true">→</span></a>
+{else /}
+<a href="{$action.url}" class="btn btn-outline btn-primary cui-button cui-button--outline">{$action.name}<span class="cui-arrow" data-cui-arrow aria-hidden="true">↗</span></a>
+{/if}
+{/foreach}

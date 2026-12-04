@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const source = fs.readFileSync(new URL('../../public/cra1-shared/preview-runtime.js', import.meta.url), 'utf8')
 let checks = 0
 const cases = [
-  ['website', 'home'], ['member', 'home'], ['cart', 'home'],
+  ['website', 'home'], ['member', 'home'], ['member','products'], ['cart', 'home'],
   ['cart', 'settlement', true], ['cart', 'settlement', false],
 ]
 for (const [domain, editorId, settlementMounts] of cases) {
@@ -39,6 +39,22 @@ for (const [domain, editorId, settlementMounts] of cases) {
   assert.equal(window.__CRA1_RUNTIME__.error, undefined); checks++
   const access = await (await window.fetch('/cra1-shared/compat.php?target=access')).json()
   assert.equal(access.data.all, true); checks++
+  const memberAccess = await (await window.fetch('/cra1-shared/compat.php?target=%2Faccess')).json()
+  assert.equal(memberAccess.data.all, true); checks++
+  if (editorId === 'products') {
+    for (const [query,count] of [['tab=current',1],['tab=using',1],['tab=deleted',0],['only_pinned=1',0],['keywords=不存在',0],['product_id[0]=7&product_id[1]=1',1]]) {
+      const products = await (await window.fetch('/console/v1/cra1-theme/member/product-list?'+query)).json()
+      assert.equal(products.data.list.length,count);assert.equal(products.data.count,count);checks+=2
+    }
+    const notes = await (await window.fetch('/console/v1/cra1-theme/member/product-list?keywords=示例数据')).json()
+    assert.equal(notes.data.count,1); assert.equal(notes.data.pins_available,true); checks+=2
+    const workspace = await (await window.fetch('/console/v1/cra1-theme/member/workspace')).json()
+    assert.equal(workspace.data.filters[0].name,'示例产品筛选'); checks++
+    const renewal = '/cra1-shared/instance.php?target=%2Fhost%2F1%2Frenew'
+    const quote = await (await window.fetch(renewal)).json()
+    assert.equal(quote.data.host[0].price,39); checks++
+    assert.notEqual((await (await window.fetch(renewal,{method:'POST'})).json()).status,200); checks++
+  }
   for (const [url, method] of [['/console/v1/order', 'POST'], ['/console/v1/host/1', 'DELETE'], ['/console/v1/mf_cloud/1/reboot', 'POST'], ['/console/v1/ticket', 'POST'], ['/console/v1/pay', 'POST']]) {
     const result = await (await window.fetch(url, { method })).json()
     assert.notEqual(result.status, 200); checks++

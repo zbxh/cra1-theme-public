@@ -10,7 +10,13 @@ const assertResponse = (r) => { if (r.status !== 200) { const e = new Error(r.ms
 
 export function WorkspaceProvider({ children }) {
   const [records, setRecords] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem(sessionKey) || '{}') } catch { return {} }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(sessionKey) || '{}')
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {}
+      return Object.fromEntries(Object.entries(saved).filter(([, draft]) =>
+        draft?.values && typeof draft.values === 'object' && draft.original && typeof draft.original === 'object'
+      ))
+    } catch { return {} }
   })
   const ref = useRef(records)
   const flights = useRef(new Map())
@@ -24,14 +30,14 @@ export function WorkspaceProvider({ children }) {
   }, [])
   useEffect(() => {
     ref.current = records
+    const dirty = {}
+    for (const [id, r] of Object.entries(records)) {
+      if (r.values && r.original && !equal(r.values, r.original)) dirty[id] = { domain: r.domain, scopeId: id, values: r.values, original: r.original, revision: r.revision, revisions:r.revisions || r.data?.revisions }
+    }
     try {
-      const dirty = {}
-      for (const [id, r] of Object.entries(records)) {
-        if (r.values && r.original && !equal(r.values, r.original)) dirty[id] = { domain: r.domain, scopeId: id, values: r.values, original: r.original, revision: r.revision, revisions:r.revisions || r.data?.revisions }
-      }
       sessionStorage.setItem(sessionKey, JSON.stringify(dirty))
       setPersistenceError('')
-    } catch { setPersistenceError('浏览器无法缓存草稿；当前草稿仍保留，刷新前请保存。') }
+    } catch { setPersistenceError(Object.keys(dirty).length ? '浏览器无法缓存草稿，刷新前请保存当前修改。' : '') }
   }, [records])
   useEffect(() => {
     const leave = (e) => { if (Object.values(ref.current).some((r) => r.values && r.original && !equal(r.values, r.original))) { e.preventDefault(); e.returnValue = '' } }
@@ -85,7 +91,13 @@ export function WorkspaceProvider({ children }) {
         .map(([key]) => load(domain, key, true)))
     } catch (e) { update(id, (old) => ({ ...old, saving: false, saveError: e.message })) }
   }, [update, load])
-  const clear = useCallback(() => { sessionStorage.removeItem(sessionKey); sessionStorage.removeItem(`${sessionKey}:route`); setRecords({}); ref.current = {} }, [])
+  const clear = useCallback(() => {
+    for (const key of [sessionKey, `${sessionKey}:route`]) {
+      try { sessionStorage.removeItem(key) } catch {}
+    }
+    ref.current = {}
+    setRecords({})
+  }, [])
   return <Context.Provider value={{ records, update, load, save, clear, persistenceError, sessionKey }}>{children}</Context.Provider>
 }
 export function useWorkspaces() { return useContext(Context) }

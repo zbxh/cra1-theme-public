@@ -70,6 +70,16 @@ final class MemberController
                     }
                     $result = ['status'=>200,'data'=>$data];
                     break;
+                case 'workspace': case 'saveWorkspace':
+                    if ($action === 'saveWorkspace') {
+                        if ($request->param('action') === 'layout') {
+                            $site = \CRA1\Theme\Files::json(CRA1_THEME_ROOT.'/runtime/cra1_theme/member_center.json', true);
+                            if (!(int)($site['content']['home_layout']['enabled'] ?? 1)) return json(['status'=>403,'msg'=>'本站已关闭个人布局'],403);
+                        } elseif (!NativeAuthorization::allows('app\\home\\controller\\HostController::list')) return $this->denied();
+                    }
+                    $workspace = new \CRA1\Theme\Storage\MemberWorkspace(CRA1_THEME_ROOT,(int)get_client_id(),$self);
+                    $result = $action === 'workspace' ? ['status'=>200,'data'=>$workspace->read()] : $workspace->change($request->param());
+                    break;
                 case 'productPin':
                     if (!NativeAuthorization::allows('app\\home\\controller\\HostController::list')) return $this->denied();
                     $pinned = $request->param('pinned');

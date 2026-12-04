@@ -168,15 +168,14 @@
               "key": "float_items_text",
               "label": "右侧悬浮导航",
               "type": "rows",
-              "addLabel": "添加悬浮按钮",
-              "hint": "名称建议 **2 字**（最多 3 字）——条目仅 52px 宽、名称常显在图标下方，字数一多会被挤压换行。返回顶部按钮始终内置。图标可选内置键或图标库（点击「选择图标」搜索 Iconify / Icons8，保存后自动缓存到本站）。",
+              "addLabel": "添加悬浮工具",
+              "hint": "编辑工具可开启二级菜单，点击工具行的「添加下级」填写名称、说明、头像和链接。没有可显示的子项时使用工具自身的链接。",
               "cols": [
                 {
                   "key": "name",
                   "label": "名称",
                   "placeholder": "客服",
-                  "required": true,
-                  "hint": "建议 2 字，最多 3 字"
+                  "required": true
                 },
                 {
                   "key": "url",
@@ -189,8 +188,43 @@
                   "label": "图标",
                   "type": "icon",
                   "placeholder": "点「选择」挑图标，或填 kefu / mdi:phone / icons8:headset"
+                },
+                {
+                  "key": "legacy",
+                  "type": "stored"
+                },
+                {
+                  "key": "submenu",
+                  "label": "开启二级菜单",
+                  "type": "checkbox",
+                  "level": 1
+                },
+                {
+                  "key": "description",
+                  "label": "说明",
+                  "level": 2
+                },
+                {
+                  "key": "avatar",
+                  "label": "头像",
+                  "type": "image",
+                  "level": 2
+                },
+                {
+                  "key": "online",
+                  "label": "显示在线标记（手动）",
+                  "type": "checkbox",
+                  "level": 2
+                },
+                {
+                  "key": "contact_ref",
+                  "label": "引用已有客服",
+                  "type": "contact-ref",
+                  "level": 2
                 }
-              ]
+              ],
+              "tree": true,
+              "maxLevel": 2
             },
             {
               "key": "float_enable",
@@ -198,7 +232,7 @@
               "type": "switch"
             }
           ],
-          "hint": "页面右侧竖排悬浮按钮（客服/电话等），图标可选内置键或图标库；返回顶部按钮始终内置。"
+          "hint": "设置官网右侧的快捷链接和二级菜单。"
         },
         {
           "key": "site-reading",
@@ -465,6 +499,38 @@
               ]
             },
             {
+              "key": "show_footer_contact",
+              "label": "显示页脚联系栏",
+              "type": "switch",
+              "hint": "名称、电话、邮箱和二维码默认沿用 V10 企业资料。清空某项并保存即可隐藏该项。"
+            },
+            {
+              "key": "footer_contact_title",
+              "label": "联系栏标题",
+              "type": "text"
+            },
+            {
+              "key": "footer_contact_name",
+              "label": "企业或联系人名称",
+              "type": "text"
+            },
+            {
+              "key": "footer_contact_phone",
+              "label": "联系电话",
+              "type": "text"
+            },
+            {
+              "key": "footer_contact_email",
+              "label": "联系邮箱",
+              "type": "text"
+            },
+            {
+              "key": "footer_qrcode_url",
+              "label": "客服二维码图片",
+              "type": "text",
+              "hint": "默认沿用 V10 企业二维码。可以替换为自己的图片，清空后保存即可隐藏。"
+            },
+            {
               "key": "show_footer_bottom",
               "label": "显示底部信息行",
               "type": "switch"
@@ -486,12 +552,6 @@
               "label": "版权文案",
               "type": "text",
               "hint": "留空时使用 v10 原生「版权信息」配置。"
-            },
-            {
-              "key": "footer_qrcode_url",
-              "label": "客服二维码图片",
-              "type": "text",
-              "hint": "留空时使用 v10 原生「客服二维码」；支持 https:// 图片地址或站内路径。"
             },
             {
               "key": "copy_footer_text",
