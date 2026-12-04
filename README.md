@@ -53,10 +53,27 @@ Mist 中性色与钛灰按钮 · 桌面与手机适配 · 独立可视化主题�
 | [![会员中心首页](docs/images/preview-member.png)](docs/images/preview-member.png) | [![主题后台](docs/images/preview-admin.png)](docs/images/preview-admin.png) |
 | **服务器控制面板** | **侧边栏导航** |
 | [![服务器控制面板](docs/images/preview-server-panel.png)](docs/images/preview-server-panel.png) | [![侧边栏导航](docs/images/preview-sidebar.png)](docs/images/preview-sidebar.png) |
-| **商品选配** | **桌面搜索** |
-| [![商品选配](docs/images/preview-cart.png)](docs/images/preview-cart.png) | [![桌面搜索](docs/images/preview-search.png)](docs/images/preview-search.png) |
+| **产品列表与搜索** | **桌面搜索** |
+| [![产品列表与搜索](docs/images/preview-products.png)](docs/images/preview-products.png) | [![桌面搜索](docs/images/preview-search.png)](docs/images/preview-search.png) |
 
-[![产品列表与搜索](docs/images/preview-products.png)](docs/images/preview-products.png)
+### 购物车预览
+
+| 电脑端 · 商品列表 | 电脑端 · 商品选配与报价 |
+| :---: | :---: |
+| [![桌面商品列表与分类入口](docs/images/preview-cart-catalog.png)](docs/images/preview-cart-catalog.png) | [![桌面自定义选配与价格计算器](docs/images/preview-cart.png)](docs/images/preview-cart.png) |
+
+| 手机端 · 商品列表 | 手机端 · 商品选配 | 手机端 · 购物车明细 |
+| :---: | :---: | :---: |
+| [![手机商品列表](docs/images/preview-cart-catalog-mobile.png)](docs/images/preview-cart-catalog-mobile.png) | [![手机 CPU、内存选配与底部报价](docs/images/preview-cart-mobile.png)](docs/images/preview-cart-mobile.png) | [![手机购物车明细，使用示例商品](docs/images/preview-cart-basket-mobile.png)](docs/images/preview-cart-basket-mobile.png) |
+
+<details>
+<summary>查看电脑端购物车明细</summary>
+
+[![桌面购物车配置明细、数量与合计，使用示例商品](docs/images/preview-cart-basket.png)](docs/images/preview-cart-basket.png)
+
+</details>
+
+商品列表与选配页截自测试商品，购物车明细使用主题自带的示例数据。
 
 <details>
 <summary>查看更多：登录、注册与通知页面</summary>
