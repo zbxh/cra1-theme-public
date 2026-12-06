@@ -1,109 +1,17 @@
 {literal}
-<style>
-    .cra1-site-drawer.cra1-mobile-directory {
-        --directory-rail: clamp(10rem, 50vw, 18rem);
-        width: min(100%, var(--directory-rail));
-        background: var(--cui-white);
-        touch-action: pan-y pinch-zoom;
-    }
-    .cra1-mobile-directory.has-detail { width: 100%; }
-    @media (min-width: 1024px) {
-        .cra1-mobile-directory.has-detail { max-width: 48rem; }
-    }
-    .cra1-mobile-directory .cra1-drawer-head {
-        min-height: 54px; padding: 2px 6px 2px 14px; gap: 4px;
-    }
-    .cra1-directory-body {
-        display: grid; grid-template-columns: minmax(0, var(--directory-rail)) minmax(0, 1fr);
-        flex: 1; min-height: 0; overflow: hidden;
-    }
-    .cra1-directory-rail {
-        display: flex; flex-direction: column; min-width: 0; min-height: 0;
-        border-right: 1px solid var(--cui-edge); background: var(--cui-page);
-    }
-    .cra1-mobile-directory .cra1-drawer-member, .cra1-mobile-directory .cra1-drawer-guest { padding: 6px 10px; }
-    .cra1-mobile-directory .cra1-drawer-identity-row { height: auto; min-height: 38px; gap: 6px; }
-    .cra1-mobile-directory .cra1-drawer-avatar { width: 28px; height: 28px; }
-    .cra1-mobile-directory .cra1-drawer-id, .cra1-mobile-directory .cra1-drawer-balance-amount {
-        white-space: normal; overflow-wrap: anywhere;
-    }
-    .cra1-mobile-directory .cra1-drawer-balance {
-        flex-wrap: wrap; gap: 0 6px; padding: 2px 0; white-space: normal; line-height: 18px;
-    }
-    .cra1-mobile-directory .cra1-drawer-balance-amount { font-size: 14px; line-height: 19px; }
-    @media (max-width: 359px) {
-        .cra1-mobile-directory .cra1-drawer-member { padding: 4px 8px; }
-        .cra1-mobile-directory .cra1-drawer-identity-row {
-            display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 6px;
-        }
-        .cra1-mobile-directory .cra1-drawer-avatar { width: 24px; height: 24px; }
-        .cra1-mobile-directory .cra1-drawer-identity { display: contents; }
-        .cra1-mobile-directory .cra1-drawer-id { grid-column: 1 / -1; line-height: 16px; }
-    }
-    .cra1-directory-account-actions { display: flex; align-items: center; justify-content: space-between; }
-    .cra1-mobile-directory .cra1-drawer-console-hit { justify-content: flex-start; }
-    .cra1-directory-scroll {
-        min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
-        scrollbar-width: thin; scrollbar-color: var(--cui-line) transparent;
-        font-size: 14px; line-height: 1.5;
-    }
-    .cra1-directory-menu { flex: 1; padding: 4px 0 8px; }
-    .cra1-directory-menu ul, .cra1-directory-detail ul { list-style: none; margin: 0; padding: 0; }
-    .cra1-directory-row {
-        display: flex; align-items: center;
-        width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 0;
-        background: transparent; color: var(--cui-ink); text-align: left; line-height: 1.45; overflow-wrap: anywhere;
-    }
-    .cra1-directory-root { position: relative; font-size: 15px; font-weight: 500; }
-    .cra1-directory-menu [aria-expanded="true"] { color: var(--cui-gold); font-weight: 600; }
-    .cra1-directory-root[aria-expanded="true"]::before {
-        content: ""; position: absolute; left: 0; top: calc(50% - 8px); width: 2px; height: 16px;
-        background: currentColor; pointer-events: none;
-    }
-    .cra1-directory-menu .cra1-directory-children { padding-bottom: 4px; }
-    .cra1-directory-children .cra1-directory-row { padding-left: 29px; font-size: 14px; }
-    .cra1-directory-detail { background: var(--cui-white); padding: 0 clamp(10px, 3.8vw, 20px) 12px; }
-    .cra1-directory-context { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
-    .cra1-directory-context a {
-        display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
-        color: var(--cui-muted); font-size: 13px; overflow-wrap: anywhere;
-    }
-    .cra1-directory-back {
-        display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px;
-        margin-right: auto; padding: 4px 0; color: var(--cui-muted); font-size: 13px;
-    }
-    .cra1-directory-back svg { width: 14px; height: 14px; }
-    .cra1-directory-detail h2 {
-        display: flex; align-items: center; min-height: 44px; margin: 0 0 3px; border-bottom: 1px solid var(--cui-edge);
-        font-size: 16px; line-height: 1.45;
-        font-weight: 600; color: var(--cui-title); overflow-wrap: anywhere;
-    }
-    .cra1-directory-detail h2 > a {
-        display: flex; align-items: center; width: 100%; min-height: 44px; padding: 6px 0;
-    }
-    .cra1-directory-detail .cra1-directory-row { padding: 9px 0; color: var(--cui-body); }
-    .cra1-mobile-directory :is(.cra1-directory-menu, .cra1-directory-detail) :is(a, button):focus-visible {
-        outline: 2px solid var(--cui-focus); outline-offset: -2px;
-    }
-    .cra1-mobile-directory .cra1-drawer-footer {
-        min-height: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); font-size: 12px;
-    }
-    @media (hover: hover) and (pointer: fine) {
-        .cra1-mobile-directory :is(.cra1-directory-menu, .cra1-directory-detail) :is(a, button):hover { color: var(--cui-gold); }
-    }
-</style>
 <script>
     // Keep the website modal's scroll lock, breakpoint handling, Tab trap and focus return.
     document.addEventListener('alpine:init', function () {
         Alpine.data('mobileDirectory', function (modal) {
-            var trigger = null, touch = null;
+            var trigger = null, swipe = CRA1Shared.UI.directorySwipe();
             var resetModal = modal.reset, modalKeydown = modal.onKeydown;
             return Object.assign(modal, {
                 panelId: null,
                 reset: function () {
                     resetModal.call(this);
                     this.panelId = null;
-                    trigger = touch = null;
+                    trigger = null;
+                    swipe.cancel();
                     if (this.$store.ui.menuOpen) {
                         var first = this.$refs.navScroll.querySelector('.cra1-directory-root[aria-controls]');
                         if (first) this.selectRoot(first, false);
@@ -152,29 +60,16 @@
                     }
                     modalKeydown.call(this, event);
                 },
-                startSwipe: function (event) {
-                    var point = event.touches[0];
-                    touch = event.touches.length === 1 ? { id: point.identifier, x: point.clientX, y: point.clientY } : null;
-                },
-                moveSwipe: function (event) {
-                    if (!touch) return;
-                    var point = event.touches[0];
-                    if (event.touches.length !== 1 || point.identifier !== touch.id) { touch = null; return; }
-                    var dx = Math.abs(point.clientX - touch.x), dy = Math.abs(point.clientY - touch.y);
-                    if (dy > 14 && dy > dx) touch = null;
-                },
+                startSwipe: swipe.start,
+                moveSwipe: swipe.move,
+                cancelSwipe: swipe.cancel,
                 endSwipe: function (event) {
-                    var start = touch, end = event.changedTouches[0];
-                    touch = null;
-                    if (!start || !end || end.identifier !== start.id || event.touches.length) return;
-                    var dx = end.clientX - start.x, dy = end.clientY - start.y;
-                    if (Math.abs(dx) < 52 || Math.abs(dy) > Math.abs(dx) * 0.55) return;
-                    if (this.panelId !== null && dx > 0) this.backToCategories();
-                    else if (this.panelId === null && dx < 0) this.$store.ui.closeMenu();
+                    var direction = swipe.end(event);
+                    if (direction === 'right' && this.panelId !== null) this.backToCategories();
+                    else if (direction === 'left' && this.panelId === null) this.$store.ui.closeMenu();
                     else return;
                     if (event.cancelable) event.preventDefault();
-                },
-                cancelSwipe: function () { touch = null; }
+                }
             });
         });
     }, { once: true });

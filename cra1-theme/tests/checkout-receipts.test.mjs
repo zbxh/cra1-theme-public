@@ -128,3 +128,19 @@ test('changing accounts during a receipt query does not clear the original recei
  await assert.rejects(a.submit('product',payload,async()=>{sent++;return reply(8)},{intent:'second'}),{code:'CHECKOUT_UNCERTAIN'})
  assert.equal(sent,0);assert.equal(JSON.stringify([...a.records]),before)
 })
+
+test('an embedded product forwards checkout before the frame can consume its purchase draft', () => {
+  const script=fs.readFileSync(new URL('../source/legacy-assets/cart/20261017-compat-v3/js/settlement.js',import.meta.url),'utf8')
+  let previousLoads=0, checkouts=0
+  const window={onload:()=>previousLoads++,frameElement:{matches:selector=>selector==='iframe[data-cra1-cart-catalog]'}}
+  function Vue(){checkouts++;this.$mount=()=>{}}
+  vm.runInNewContext(script,{window,Vue,location:new URL('https://shop.invalid/cart/settlement.htm?id=3'),
+    document:{getElementsByClassName:()=>[{}]},asideMenu:{},topMenu:{},payDialog:{},eventCode:{}})
+  window.onload()
+  assert.equal(checkouts,0)
+  assert.equal(previousLoads,1)
+  window.frameElement=null
+  window.onload()
+  assert.equal(checkouts,1)
+  assert.equal(previousLoads,2)
+})

@@ -161,7 +161,7 @@
     左栏（一级窄栏）  = 一级入口列表（图标 + 名称 + chevron）
     右栏（二三级面板）= 当前一级的二级菜单；含三级页面的二级展开其页面列表
   打开导航时右侧面板默认就位（当前一级自动选中），不需要再点一次。
-  移动端（≤1024px）抽屉一次只显示一栏：一级列表 ⇄ 面板（返回键切换）。
+  移动端由同一菜单树生成双栏目录，返回时保留左栏位置。
 -->
 <div class="cra1-aside-wrap" style="display:contents">
   <button v-if="isStandaloneMember && menuPullEnabled && !isNarrow && !navOpen" ref="menuPull"
@@ -178,11 +178,73 @@
   <!-- 遮罩：顶栏不被盖住（top=header-h 由 CSS 控制），点击关闭 -->
   <div class="cra1-aside__overlay"
        :class="{ 'is-open': navOpen, 'is-desktop': !isNarrow }"
-       @click="closeMobile(openedFromPull)"></div>
+       @click="closeMobile(isNarrow || openedFromPull)"></div>
 
-  <aside ref="navigation" :id="isStandaloneMember ? 'cra1-member-navigation' : null"
-         :tabindex="isStandaloneMember ? -1 : null"
-         class="cra1-aside" :class="{ 'is-open': navOpen, 'is-collapsed': collapsed, 'is-mobile-detail': mobileDetail }" aria-label="会员中心导航">
+  <aside ref="navigation" :id="isStandaloneMember ? 'cra1-member-navigation' : null" tabindex="-1"
+         class="cra1-aside" :class="{ 'is-open': navOpen, 'is-collapsed': collapsed, 'cra1-mobile-directory': isNarrow, 'has-detail': isNarrow && mobileDetail, 'is-mobile-detail': mobileDetail }"
+         :role="isNarrow ? 'dialog' : null" :aria-modal="isNarrow && navOpen ? 'true' : null" :aria-label="directoryTitle">
+    <template v-if="isNarrow">
+      <div class="cra1-drawer-head">
+        <span>{{ directoryTitle }}</span>
+        <button type="button" ref="directoryClose" class="cra1-drawer-close" aria-label="关闭导航" @click="closeMobile(true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div v-if="navOpen" class="cra1-directory-body" @touchstart.passive="swipe && swipe.start($event)" @touchmove.passive="swipe && swipe.move($event)"
+           @touchend="endDirectorySwipe" @touchcancel="swipe && swipe.cancel()">
+        <div class="cra1-directory-rail">
+          <div v-if="directoryIdentity" class="cra1-directory-session">
+            <template v-if="directoryIdentity.id">
+              <p>账号 ID：{{ directoryIdentity.id }}</p>
+              <p>可用余额：{{ directoryIdentity.credit }}</p>
+              <div class="cra1-directory-account-actions">
+                <a href="/home.htm" class="cra1-upanel__tag cra1-upanel__tag--console"><span class="cra1-upanel__tag-fog" aria-hidden="true"></span><span class="cra1-upanel__tag-txt">控制台</span></a>
+                <button class="cra1-directory-logout" type="button" @click="logoutFromDirectory">退出</button>
+              </div>
+            </template>
+            <a v-else href="/login.htm" @click="rememberLoginSource">登录 / 注册</a>
+          </div>
+          <nav class="cra1-directory-menu cra1-directory-scroll" aria-label="主导航">
+            <a v-if="guestDirectory" class="cra1-directory-row cra1-directory-root" href="/cart/goodsList.htm">订购产品</a>
+            <template v-for="p in directoryRoots">
+              <div v-if="p.separator" :key="p.key" class="cra1-primary-separator" role="separator"></div>
+              <directory-link v-else-if="p.href" :key="p.key" class="cra1-directory-row cra1-directory-root" :entry="p" @follow="followMenuLink"></directory-link>
+              <button v-else type="button" :key="p.key" class="cra1-directory-row cra1-directory-root" :data-directory-root="p.key"
+                :aria-expanded="String(directoryExpanded && primaryKey === p.key)" @click="toggleDirectoryRoot(p.key, $event.currentTarget)">{{ p.name }}</button>
+              <ul v-if="p.key === primaryKey && directoryExpanded && hasDirectoryBranches" :key="'children:'+p.key" class="cra1-directory-children">
+                <li v-for="g in activeGroups" :key="g.key">
+                  <button v-if="g.leafPages.length" type="button" class="cra1-directory-row" :data-directory-group="g.key" :aria-controls="directoryPanelId"
+                    :aria-expanded="String(mobileDetail && isGroupOpen(g))" @click="selectDirectoryGroup(g, $event.currentTarget)">{{ g.name }}</button>
+                  <directory-link v-else :entry="g" class="cra1-directory-row" @follow="followMenuLink"></directory-link>
+                </li>
+              </ul>
+            </template>
+            <p v-if="loading" class="cra1-directory-row" role="status">正在读取菜单…</p>
+            <button v-if="menuReadFailed" type="button" class="cra1-directory-row" @click="doGetMenu">重新加载菜单</button>
+          </nav>
+        </div>
+        <nav v-if="mobileDetail" ref="directoryDetail" :id="directoryPanelId" class="cra1-directory-detail cra1-directory-scroll" aria-label="下级菜单">
+          <div class="cra1-directory-context">
+            <button ref="directoryBack" type="button" class="cra1-directory-back" @click="backToPrimary" aria-label="返回上一级菜单">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>返回
+            </button>
+            <span v-if="hasDirectoryBranches">{{ activePrimaryName }}</span>
+          </div>
+          <template v-if="hasDirectoryBranches">
+            <section v-for="g in directoryPanels" :key="g.key">
+              <h2><directory-link v-if="g.href" :entry="g" @follow="followMenuLink"></directory-link><template v-else>{{ g.name }}</template></h2>
+              <ul><li v-for="pg in g.leafPages" :key="pg.sourceMenuId || pg.href"><directory-link class="cra1-directory-row" :entry="pg" @follow="followMenuLink"></directory-link></li></ul>
+            </section>
+          </template>
+          <template v-else>
+            <h2>{{ activePrimaryName }}</h2>
+            <ul><li v-for="g in activeGroups" :key="g.key"><directory-link :entry="g" class="cra1-directory-row" @follow="followMenuLink"></directory-link></li></ul>
+            <p v-if="!activeGroups.length && !loading">暂无可用的页面</p>
+          </template>
+        </nav>
+      </div>
+    </template>
+    <template v-else>
     <!-- 左栏：一级入口 -->
     <nav class="cra1-aside__rail-col" aria-label="主导航">
       <template v-for="p in primaryNav">
@@ -233,7 +295,7 @@
           <span class="cra1-aside__panel-title-main">{{ activePrimaryName }}</span>
           <span class="cra1-aside__panel-title-sub">选择需要的功能</span>
         </div>
-        <button type="button" class="cra1-aside__panel-close" aria-label="关闭导航" @click="closeMobile(openedFromPull)"></button>
+        <button type="button" class="cra1-aside__panel-close" aria-label="关闭导航" @click="closeMobile(isNarrow || openedFromPull)"></button>
       </div>
 
       <div class="cra1-aside__panel-body">
@@ -295,9 +357,25 @@
       :aria-expanded="collapsed ? 'false' : 'true'"
       @click="toggleCollapse"
     ></button>
+    </template>
   </aside>
 </div>
 `,
+    components: {
+      directoryLink: {
+        functional: true,
+        props: ['entry'],
+        render(h, context) {
+          const entry = context.props.entry
+          return h('a', {
+            class: context.data.staticClass,
+            attrs: { href: entry.href, target: entry.newTab ? '_blank' : null, rel: entry.newTab ? 'noopener' : null,
+              'aria-current': context.parent.isPageActive(entry) ? 'page' : null },
+            on: { click: event => context.listeners.follow(event, entry) },
+          }, [entry.name])
+        },
+      },
+    },
     props: {
       menuActiveId: { type: [String, Number], default: '' },
     },
@@ -328,6 +406,8 @@
         collapsed: false,
         // 双栏导航：primaryKey = 左栏选中的一级（右栏多列常驻展开，无收缩态）
         primaryKey: 'service',
+        directoryExpanded: false,
+        directoryIdentity: null,
         mobileDetail: false,   // 移动端：是否已进入右栏面板
         asideMobileExpand: 'one', // v20 手机端二级菜单档位：one/all/none（后台 appearance）
         mobileOpenGroups: [],   // v20 手机端当前展开的二级分组 key 列表
@@ -347,6 +427,14 @@
       brandInitial() {
         return (this.brandName || '会').slice(0, 1)
       },
+      directoryTitle() {
+        return location.pathname.startsWith('/cart/') ? '购物车导航' : '会员中心导航'
+      },
+      guestDirectory() { return !this.directoryIdentity?.id && !global.CRA1Shared.Request?.getToken() },
+      directoryRoots() { return this.guestDirectory ? [] : this.primaryNav },
+      directoryPanelId() { return 'cra1-directory-panel-' + this._uid },
+      hasDirectoryBranches() { return this.activeGroups.some(g => g.leafPages.length) },
+      directoryPanels() { return this.activeGroups.filter(g => g.leafPages.length && this.isGroupOpen(g)) },
       activePrimaryName() {
         var hit = this.primaryNav.filter(function (p) { return p.key === this.primaryKey }, this)[0]
         return (hit && hit.name) || '产品与服务'
@@ -481,6 +569,8 @@
     },
     created() {
       // 身份确认前只广播空记录，不能使用上一次登录留下的会员编号。
+      this.swipe = global.CRA1Shared?.UI?.directorySwipe?.()
+      global.addEventListener('cra1:directory-identity', this.readDirectoryIdentity)
       this.emitRecentVisits()
       this.getCommonSetting()
       this.doGetMenu()
@@ -509,6 +599,7 @@
       this.hideMainLoading()
     },
     beforeDestroy() {
+      global.removeEventListener('cra1:directory-identity', this.readDirectoryIdentity)
       global.removeEventListener('cra1:member-content', this.onMenuSnapshot)
       global.removeEventListener('cra1:toggle-aside', this.onToggleAside)
       global.removeEventListener('keydown', this.onKeydown)
@@ -522,6 +613,10 @@
       navOpen() {
         if (this.navOpen && (this.menuReadFailed || this.menuSource === 'system')) this.doGetMenu()
         this.publishNavState()
+      },
+      loading(value) {
+        if (!value) this.$nextTick(this.hideMainLoading)
+        if (!value && this.isNarrow && this.navOpen && !this._directoryTouched) this.openDirectoryRoot()
       },
       menuActiveId(val) {
         if (val !== undefined && val !== null && val !== '') this.activeId = String(val)
@@ -642,13 +737,21 @@
           // 始终定位当前页面所属菜单；旧 open_first 值只保留兼容存储。
           this.mobileDetail = false
           this.syncPrimaryFromLocation()
+          if (this.isNarrow) {
+            this._directoryTouched = false
+            this.openDirectoryRoot()
+            global.dispatchEvent(new Event('cra1:directory-read'))
+            this.$nextTick(() => this.$refs.directoryClose?.focus())
+          }
         }
       },
       closeMobile(restoreFocus = false) {
         const openedFromPull = this.openedFromPull
         this.openedFromPull = false
         this.navOpen = false
-        this.mobileDetail = false
+        this.mobileDetail = this.directoryExpanded = false
+        this._directoryTrigger = null
+        this.swipe?.cancel()
         document.documentElement.style.overflow = ''
         // v20：记住关闭抽屉时展开的二级分组（下次打开恢复）
         try { localStorage.setItem('cra1_aside_open_groups', JSON.stringify(this.mobileOpenGroups)) } catch (e) {}
@@ -661,13 +764,66 @@
         }
       },
       onResize() {
+        const wasNarrow = this.isNarrow
         this.viewportW = global.innerWidth
-        // 跨断点时收起导航：桌面浮层与移动抽屉的层级/滚动锁不同，
-        // 保持展开会出现「看不见却锁着滚动」的错乱。
-        if (this.navOpen) this.closeMobile(this.openedFromPull)
+        if (this.navOpen && wasNarrow !== this.isNarrow) this.closeMobile(true)
       },
       onKeydown(e) {
-        if (e.key === 'Escape' && this.navOpen) this.closeMobile(true)
+        if (!this.navOpen || e.isComposing) return
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          if (this.isNarrow && this.mobileDetail) this.backToPrimary()
+          else this.closeMobile(true)
+        } else if (e.key === 'Tab' && this.isNarrow) {
+          const items = Array.from(this.$refs.navigation.querySelectorAll('button:not(:disabled), a[href]')).filter(el => el.getClientRects().length)
+          const first = items[0], last = items[items.length - 1]
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+        }
+      },
+      readDirectoryIdentity(e) { this.directoryIdentity = e.detail },
+      rememberLoginSource() { try { sessionStorage.setItem('redirectUrl', location.href) } catch (_) {} },
+      logoutFromDirectory() { global.dispatchEvent(new Event('cra1:directory-logout')) },
+      openDirectoryRoot() {
+        const entry = this.directoryRoots.find(p => p.key === this.primaryKey && !p.href && !p.separator)
+          || this.directoryRoots.find(p => !p.href && !p.separator)
+        this.directoryExpanded = !!entry
+        this.mobileDetail = false
+        if (!entry) return
+        this.primaryKey = entry.key
+        this.initMobileGroups()
+        this.mobileDetail = !!this.activeGroups.length && (!this.hasDirectoryBranches || this.directoryPanels.length > 0)
+      },
+      toggleDirectoryRoot(key, button) {
+        this._directoryTouched = true
+        if (this.directoryExpanded && key === this.primaryKey) {
+          this.directoryExpanded = this.mobileDetail = false
+        } else {
+          this.primaryKey = key
+          this.openDirectoryRoot()
+          if (this.mobileDetail) this.focusDirectoryPanel(button)
+        }
+      },
+      selectDirectoryGroup(group, button) {
+        this._directoryTouched = true
+        if (this.mobileDetail && this.mobileOpenGroups.length === 1 && this.isGroupOpen(group)) return this.backToPrimary()
+        this.mobileOpenGroups = [group.key]
+        this.mobileDetail = true
+        this.focusDirectoryPanel(button)
+      },
+      focusDirectoryPanel(button) {
+        this._directoryTrigger = button
+        this.$nextTick(() => {
+          if (this.$refs.directoryDetail) this.$refs.directoryDetail.scrollTop = 0
+          this.$refs.directoryBack?.focus({ preventScroll: true })
+        })
+      },
+      endDirectorySwipe(e) {
+        const direction = this.swipe?.end(e)
+        if (direction === 'right' && this.mobileDetail) this.backToPrimary()
+        else if (direction === 'left' && !this.mobileDetail) this.closeMobile(true)
+        else return
+        if (e.cancelable) e.preventDefault()
       },
       /**
        * 左栏切换一级入口：右栏面板随之切换，默认展开含当前页的二级
@@ -692,7 +848,13 @@
         this.initMobileGroups()
       },
       backToPrimary() {
+        this._directoryTouched = true
         this.mobileDetail = false
+        if (!this.hasDirectoryBranches) this.directoryExpanded = false
+        const button = this._directoryTrigger || Array.from(this.$refs.navigation.querySelectorAll('[data-directory-root]'))
+          .find(node => node.dataset.directoryRoot === String(this.primaryKey))
+        this._directoryTrigger = null
+        this.$nextTick(() => (button?.isConnected ? button : this.$refs.directoryClose)?.focus({ preventScroll: true }))
       },
       isExternal(u) {
         try {
@@ -984,7 +1146,7 @@
         } catch (e) { saved = [] }
         saved = saved.filter(function (k) { return keys.indexOf(k) !== -1 })
         if (saved.length) {
-          this.mobileOpenGroups = saved
+          this.mobileOpenGroups = saved.slice(0, 1)
           return
         }
         var self = this

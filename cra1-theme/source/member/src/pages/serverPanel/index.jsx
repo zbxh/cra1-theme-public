@@ -37,6 +37,7 @@ import {
 import { ServerPanelDialogs, PayDialog } from './dialogs'
 import { copyToClipboard } from './clipboard'
 import MonitoringTab from './monitoring'
+import NatTab from './nat'
 import InstanceActionsMenu from './instance-actions'
 import { PanelRefreshContext, usePanelReader, usePanelRefresh } from './use-panel-refresh'
 import { orderOperation, refreshForOperation } from './refresh-policy'
@@ -84,10 +85,14 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
   const [ipv6, setIpv6] = useState({ list: [], count: 0 })
   const [flow, setFlow] = useState(null)
   const [real, setReal] = useState(null)
-  const [tab, setTab] = useState('overview') // overview | monitor
+  const [tab, setTab] = useState('overview')
   const [flowCurve, setFlowCurve] = useState(null)
   const [busy, setBusy] = useState(false)
   const {can}=useAccess()
+  const aclLimit = Number(cloud?.nat_acl_limit) || 0
+  const webLimit = Number(cloud?.nat_web_limit) || 0
+  const showNat = module === 'mf_cloud' && ['Active', 'Grace'].includes(host?.status) &&
+    Number(cloud?.config?.manual_manage ?? 0) === 0 && (aclLimit > 0 || webLimit > 0) && can(dialogPermission('nat'))
   const [dlg, rawSetDlg] = useState(null)
   const setDlg = value => { if (!value || typeof value==='function' || can(dialogPermission(value.type))) rawSetDlg(value) } // {type, payload?}
   const [payOrder, setPayOrder] = useState(null) // 面板内下单后打开统一支付
@@ -103,8 +108,8 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
   const [supportUrl, setSupportUrl] = useState(pluginLink('ticket'))
   /* 配置异步到达：若「订单记录」被后台关闭而当前正停留该标签 → 切回概览（避免空态） */
   useEffect(() => {
-    if (!hostOrders.enabled && tab === 'orders') setTab('overview')
-  }, [hostOrders.enabled, tab])
+    if ((tab === 'orders' && !hostOrders.enabled) || (tab === 'nat' && !showNat)) setTab('overview')
+  }, [hostOrders.enabled, showNat, tab])
   const apiRef = useRef(null)
   const api = apiRef.current
   // SelfChangeIp 插件地址（productdetail.php 注入；未安装为空 → 隐藏入口）
@@ -256,8 +261,6 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
       manualManage: !!cfg.manual_manage,
       backup: d.backup_num > 0 || !!d.backup_mode,
       snapshot: d.snap_num > 0 || !!d.backup_mode,
-      natAcl: (d.nat_acl_limit || 0) > 0,
-      natWeb: (d.nat_web_limit || 0) > 0,
       firewall: !!(d.line && d.line.sync_firewall_rule),
       /* 实例是否按需计费（原版 isDemandFee = hostData.billing_cycle === 'on_demand'） */
       onDemand: host?.billing_cycle === 'on_demand',
@@ -601,17 +604,21 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
         </BentoCell>
       </BentoGrid>
 
-      {/* 标签页：概览 | 监控 | 操作日志 | 订单记录（末项受主题后台开关控制） */}
       <div className="cui-tabs flex flex-wrap" role="tablist" aria-label="服务器信息">
-        {(hostOrders.enabled
-          ? [['overview', '概览'], ['monitor', '监控'], ['logs', '操作日志'], ['orders', '订单记录']]
-          : [['overview', '概览'], ['monitor', '监控'], ['logs', '操作日志']]
-        ).concat(appSupported?[['applications','应用管理']]:[]).filter(([k])=>k!=='orders'||can('Order::list')).map(([k, label]) => (
+        {[
+          ['overview', '概览'], ['monitor', '监控'],
+          ...(showNat ? [['nat', aclLimit > 0 && webLimit > 0 ? 'NAT 转发与建站' : aclLimit > 0 ? 'NAT 转发' : 'NAT 建站']] : []),
+          ['logs', '操作日志'],
+          ...(hostOrders.enabled && can('Order::list') ? [['orders', '订单记录']] : []),
+          ...(appSupported ? [['applications', '应用管理']] : []),
+        ].map(([k, label]) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
             role="tab"
+            id={k === 'nat' ? 'server-nat-tab' : undefined}
+            aria-controls={k === 'nat' && tab === k ? 'server-nat-panel' : undefined}
             aria-selected={tab === k}
             className="cui-tabs__trigger"
           >
@@ -622,6 +629,8 @@ export default function ServerPanel({ hostId, onFallback, initialDetected = null
 
       {tab === 'applications' && appSupported ? <AppPresetTasks hostId={hostId} onInstall={()=>setDlg({type:'reinstall'})}/> : tab === 'monitor' ? (
         <MonitoringTab api={api} hostId={hostId} />
+      ) : tab === 'nat' && showNat ? (
+        <NatTab key={hostId} api={api} aclLimit={aclLimit} webLimit={webLimit} onChanged={() => onOperation('nat')} />
       ) : tab === 'logs' ? (
         <LogTab api={api} supportUrl={supportUrl} />
       ) : tab === 'orders' && hostOrders.enabled && can('Order::list') ? (

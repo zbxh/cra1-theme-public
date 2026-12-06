@@ -27,6 +27,34 @@
     return label + (/[\u3400-\u9fff]/.test(label) ? '：' : ': ') + (windowsImage(this.imageName) ? 3389 : 22);
   };
 
+  const failedCloudSetup = new WeakSet();
+
+  // The region control in the shell can be used before Vue has mounted.
+  // Apply its final choice through the same native package/line/image loader.
+  function followInitialRegion(owner, start) {
+    const native = owner.handlerFast;
+    owner.handlerFast = async function initialRegion(...args) {
+      const revision = owner.configRequestId;
+      let selected, result;
+      do {
+        selected = start.region;
+        if (selected) {
+          const country = owner.dataList.find(row => String(row.id) === selected.countryId);
+          const city = country?.city.find(row => row.name === selected.city);
+          if (city) {
+            owner.country = String(country.id);
+            owner.countryName = country.name;
+            owner.city = city.name;
+            owner.cloudIndex = 0;
+          }
+        }
+        result = await native.apply(owner,args);
+      } while (!owner._isDestroyed && revision === owner.configRequestId && owner.activeName === 'fast' && start.region !== selected);
+      return result;
+    };
+    return () => { owner.handlerFast = native; };
+  }
+
   // The native cloud module replaces its form values during the first getConfig.
   // Keep the form laid out but unavailable until all initial reads (including
   // a switch from recommended to custom configuration) have settled.
@@ -38,6 +66,9 @@
       const pending = new Set();
       const visibility = element.style.visibility;
       cloudSetupReads.set(element, pending);
+      const start = window.__CART_EMBED__?.cloudStart;
+      const restoreRegion = start && !owner.isUpdate && typeof owner.handlerFast === 'function' && 'configReady' in owner
+        ? followInitialRegion(owner,start) : null;
       owner.getConfig = function initialConfig(...args) {
         const request = load.apply(this, args);
         if (!request || typeof request.then !== 'function') {
@@ -49,6 +80,13 @@
         const finish = () => {
           pending.delete(request);
           if (pending.size) return;
+          if (restoreRegion) {
+            restoreRegion();
+            start.regionSettled = true;
+            start.finishRegion?.();
+            if (!owner.configReady && !owner._isDestroyed && !(owner.baseConfig?.only_sale_recommend_config === 1 &&
+                owner.dataList?.length && !owner.recommendList?.length)) failedCloudSetup.add(element);
+          }
           element.style.visibility = visibility;
           if (owner.getConfig === initialConfig) owner.getConfig = load;
         };
@@ -59,8 +97,34 @@
   });
 
   async function waitForInitialSetup(host) {
-    const pending = cloudSetupReads.get(host.querySelector(cloudFormSelector));
+    const form = host.querySelector(cloudFormSelector);
+    const pending = cloudSetupReads.get(form);
     while (pending && pending.size) await Promise.allSettled(Array.from(pending));
+    if (failedCloudSetup.has(form)) throw new Error('商品规格暂时无法读取');
+    const presentation = requireInitialFields();
+    if (presentation) {
+      await presentation;
+      await Vue.nextTick();
+    }
+  }
+
+  function requireInitialFields() {
+    const fields = Vue.prototype.$cra1InitialForm;
+    if (!fields || fields.visible) return;
+    // Let the native price request start while it has the fully initialized
+    // model. A slow or missing price must never keep the form off screen.
+    return new Promise(resolve => {
+      let timer;
+      function reveal() {
+        clearTimeout(timer);
+        window.removeEventListener('cra1:cloud-quote',reveal);
+        fields.visible = true;
+        resolve();
+      }
+      if (window.__CART_EMBED__.quoteStarted) return reveal();
+      window.addEventListener('cra1:cloud-quote',reveal,{once:true});
+      timer = setTimeout(reveal,320);
+    });
   }
 
   function updateDisk(owner,target,value) {
@@ -412,6 +476,18 @@
         const scripts=all(node,'script');
         if (scripts.length) node.after(...scripts);
       });
+      if (module === 'mf_cloud' && Vue.prototype.$cra1InitialForm) {
+        // The native model initializes and quotes independently of its display
+        // fields. Keep the actual form and custom-field loader mounted throughout.
+        const form = fragment.querySelector('el-tab-pane[name="fast"] el-form.fast-form[ref="orderForm"]');
+        const extra = form?.querySelector(':scope > custom-goods[ref="customGoodRef"]');
+        if (extra && extra === form.lastElementChild) {
+          const fields = document.createElement('template');
+          fields.setAttribute('v-if','$cra1InitialForm.visible');
+          while (form.firstChild !== extra) fields.content.appendChild(form.firstChild);
+          form.insertBefore(fields,extra);
+        }
+      }
       return template.innerHTML;
     } catch (error) {
       console.warn('[CRA1CartControls] 保留原商品配置界面',error);

@@ -111,6 +111,15 @@ try {
     check($store->read()['values']['items'][0]['summary']==='','derived summary never overwrites the stored field');
     check(count($store->publicPayload('member','/home.htm',$now+2,null,true)['items'])===3,'begins at exact second');
     check(!in_array('visible-one',array_column($store->publicPayload('member','/home.htm',$now+7,null,true)['items'],'id'),true),'expires at exact second');
+    $timedDraft=$saved['data']['values'];
+    $begin=date('Y-m-d\TH:i:s',$now+4);
+    $timedDraft['items'][0]['detail']='<p>公开正文</p><cra1-timed start="'.$begin.'"><p>稍后发布的正文</p></cra1-timed>';
+    $timedDraft['items'][0]['summary']='';
+    $byId=static function(array $response):array{return array_column($response['items'],null,'id')['visible-one'];};
+    $beforeTime=$byId($store->publicPayload('member','/home.htm',$now,$timedDraft,true));
+    $afterTime=$byId($store->publicPayload('member','/home.htm',$now+4,$timedDraft,true));
+    check(strpos($beforeTime['detail'],'稍后发布')===false&&$beforeTime['summary']==='公开正文','notification detail and summary follow the same publication time');
+    check(strpos($afterTime['detail'],'稍后发布')!==false,'notification detail becomes visible at the configured time');
     $original=$saved['data']['values'];$revision=$saved['data']['revision'];$disk=hash_file('sha256',$base.'/runtime/cra1_theme/announcements.json');
     $conflict=$store->save('incorrect',['enabled'=>false],'fixture');check($conflict['status']===409,'stale revisions conflict');check(hash_file('sha256',$base.'/runtime/cra1_theme/announcements.json')===$disk,'conflict writes nothing');
     $bad=$original;$bad['items'][1]['targets']['member']['pages']=['made-up'];rejects(static fn()=>$store->save($revision,$bad,'fixture'),'unknown page rejected atomically');check(hash_file('sha256',$base.'/runtime/cra1_theme/announcements.json')===$disk,'one invalid item prevents all writes');

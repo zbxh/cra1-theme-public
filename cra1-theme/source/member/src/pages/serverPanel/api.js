@@ -143,10 +143,10 @@ export const createServerApi = (module, hostId, signal, transport) => {
     // NAT
     natAcl: (params) => get(`${p}/nat_acl`, params),
     addNatAcl: (body) => post(`${p}/nat_acl`, body),
-    delNatAcl: (params) => del(`${p}/nat_acl`, params),
+    delNatAcl: (params) => send(`${p}/nat_acl`, { method: 'DELETE', params }),
     natWeb: (params) => get(`${p}/nat_web`, params),
     addNatWeb: (body) => post(`${p}/nat_web`, body),
-    delNatWeb: (params) => del(`${p}/nat_web`, params),
+    delNatWeb: (params) => send(`${p}/nat_web`, { method: 'DELETE', params }),
 
     /* ---- 安全组（addon idcsmart_cloud）---- */
     securityGroupList: (params) => get(`/security_group`, params),

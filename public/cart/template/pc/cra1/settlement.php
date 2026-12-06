@@ -209,11 +209,10 @@
                 <el-button type="primary" class="buy-btn" data-cui-button-glow="primary" @click="goPay"
                   :disabled="!createdOrderId && !canSettle" :loading="subBtnLoading">{{createdOrderId ? '继续支付当前订单' : lang.settlement_tip3}}</el-button>
                 <div class="check-box">
-                  <el-checkbox v-model="checked"></el-checkbox>
-                  {{ agreeText || lang.settlement_tip4 }}
-                  <span class="bule-text" @click="goHelpUrl('terms_service_url')">{{lang.read_service}}</span>
+                  <el-checkbox v-model="checked">{{ agreeText || lang.settlement_tip4 }}</el-checkbox>
+                  <button type="button" class="bule-text" @click="goHelpUrl('terms_service_url')">{{lang.read_service}}</button>
                   {{lang.settlement_tip6}}
-                  <span class="bule-text" @click="goHelpUrl('terms_privacy_url')">{{lang.read_privacy}}</span>
+                  <button type="button" class="bule-text" @click="goHelpUrl('terms_privacy_url')">{{lang.read_privacy}}</button>
                 </div>
               </div>
               <el-tooltip v-else-if="orderPermission === 'unavailable'" content="请联系客服" placement="bottom">

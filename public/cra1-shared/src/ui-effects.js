@@ -54,7 +54,32 @@
  }
  function cleanupDisconnected(){tracked.forEach(function(el){if(!el.isConnected)clean(el);});animations.forEach(function(el,animation){if(!el.isConnected){animation.cancel();animations.delete(animation);}});}
  function scan(node){if(!started||!node||node.nodeType!==1&&node.nodeType!==9)return;if(node.nodeType===1)apply(node);node.querySelectorAll(selector).forEach(apply);cleanupDisconnected();}
- function update(changes){if(!started)return;changes.forEach(function(change){if(change.target.nodeType!==1)return;if(change.type==='childList'||change.type==='attributes'){apply(change.target);change.target.querySelectorAll(selector).forEach(apply);}if(change.type==='childList'){var card=change.target.closest('.cui-pointer-card');if(card&&card!==change.target)apply(card);}if(change.type==='attributes'){var parent=change.target.closest('.el-radio-button,.el-checkbox-button');if(parent)parent.querySelectorAll('.el-radio-button__inner,.el-checkbox-button__inner').forEach(apply);}});cleanupDisconnected();}
+ // During a cloud form mount Vue changes many descendants in a single batch.
+ // Apply the same presentation rules once to each affected subtree.
+ function updateCloudForm(changes){
+  var branches=new Set(), singles=new Set();
+  changes.forEach(function(change){
+   var target=change.target;
+   if(target.nodeType!==1)return;
+   if(change.type==='childList'||change.type==='attributes')branches.add(target);
+   if(change.type==='childList'){
+    var card=target.closest('.cui-pointer-card');
+    if(card)singles.add(card);
+   } else if(change.type==='attributes'){
+    var parent=target.closest('.el-radio-button,.el-checkbox-button');
+    if(parent)branches.add(parent);
+   }
+  });
+  branches.forEach(function(node){
+   if(!node.isConnected)return;
+   for(var parent=node.parentElement;parent;parent=parent.parentElement)if(branches.has(parent))return;
+   apply(node);
+   node.querySelectorAll(selector).forEach(apply);
+  });
+  singles.forEach(function(node){if(node.isConnected&&!branches.has(node))apply(node);});
+  cleanupDisconnected();
+ }
+ function update(changes){if(!started)return;if(root.__CART_EMBED__?.cloudStart)return updateCloudForm(changes);changes.forEach(function(change){if(change.target.nodeType!==1)return;if(change.type==='childList'||change.type==='attributes'){apply(change.target);change.target.querySelectorAll(selector).forEach(apply);}if(change.type==='childList'){var card=change.target.closest('.cui-pointer-card');if(card&&card!==change.target)apply(card);}if(change.type==='attributes'){var parent=change.target.closest('.el-radio-button,.el-checkbox-button');if(parent)parent.querySelectorAll('.el-radio-button__inner,.el-checkbox-button__inner').forEach(apply);}});cleanupDisconnected();}
  function animate(el,frames,options){if(preference.matches||doc.hidden||!el.animate)return;animations.forEach(function(target,previous){if(target===el){previous.cancel();animations.delete(previous);}});var anim=el.animate(frames,options);animations.set(anim,el);var done=function(){animations.delete(anim);};anim.onfinish=done;anim.oncancel=done;return anim;}
  function reveal(el,rec,inView,entry){
   if(!el.hasAttribute('data-cui-reveal')||el.closest('[data-enter],[data-reveal],dialog,[role="dialog"],.cui-popover,.el-popover')||(el.parentElement&&el.parentElement.closest('[data-cui-reveal]'))||!safeLift(el)||preference.matches||doc.hidden)return;

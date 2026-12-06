@@ -147,12 +147,14 @@
     }
     const user = identity();
     if (!user) return;
-    const config = window.Axios.get('/product/' + id + '/config_option', {params:{id, flag:false}});
+    const cloud = window.CRA1CloudStart?.id === id && window.CRA1CloudStart.current() ? window.CRA1CloudStart : null;
+    if (cloud?.parked) return;
+    const config = cloud?.config || window.Axios.get('/product/' + id + '/config_option', {params:{id, flag:false}});
     config.catch(() => {});
     // Only these installed modules request the plain product detail as they
     // initialize. Keep all configurable and pricing requests with the module.
     const detail = ['mf_cloud','remf_cloud'].includes(product.module)
-      ? window.Axios.get('/product/' + id, {params:{id}}) : null;
+      ? (cloud?.detail || window.Axios.get('/product/' + id, {params:{id}})) : null;
     detail?.catch(() => {});
     function discard() {
       if (window.CRA1TakeProductRead === take) delete window.CRA1TakeProductRead;
@@ -162,7 +164,7 @@
     function take(frame, requested) {
       if (id !== requested || frame !== document.querySelector('.cq-page iframe[data-cra1-cart-catalog]')?.contentWindow) return;
       discard();
-      if (identity() === user) return {config, detail:() => identity() === user ? detail : null};
+      if (identity() === user) return {config, cloud, detail:() => identity() === user ? detail : null};
     }
     const timer = window.setTimeout(discard, 15000);
     window.addEventListener('pagehide', discard, {once:true});
@@ -310,10 +312,23 @@
       const task = load();
       task.catch(() => {});
       initialGroups.set(key, task);
+      return task;
     };
-    capture('first', () => productGroupFirst());
-    const hint = new URLSearchParams(window.location.search).get('fpg_id');
-    if (/^[1-9][0-9]*$/.test(hint || '')) capture(Number(hint), () => productGroupSecond(Number(hint)));
+    const first = capture('first', () => productGroupFirst());
+    const query = new URLSearchParams(window.location.search);
+    const hint = query.get('fpg_id');
+    if (/^[1-9][0-9]*$/.test(hint || '')) {
+      capture(Number(hint), () => productGroupSecond(Number(hint)));
+    } else if (!hint && !query.get('product_id') && !query.get('change')) {
+      // The normal catalogue opens the first group returned by V10. Start that
+      // group's own read while the shell mounts, with the usual one-use handoff.
+      first.then(response => {
+        const id = Number(response?.data?.data?.list?.[0]?.id);
+        if (Number(response?.data?.status) === 200 && Number.isSafeInteger(id) && id > 0) {
+          capture(id, () => productGroupSecond(id));
+        }
+      }).catch(() => {});
+    }
   }
   function initialGroupRead(key, load) {
     const task = initialGroups.get(key);
@@ -329,6 +344,25 @@
     Vue.prototype.lang = window.lang;
     new Vue({
       directives: {
+        cloudFrame: {
+          inserted(el, binding, vnode) {
+            const page = vnode.context;
+            const start = window.CRA1CloudStart?.parked;
+            if (!start || start.src !== page.embedSrc) return page.reloadConfig();
+            const frame = start.frame;
+            frame.title = page.selectedProduct.name + ' 配置';
+            frame.addEventListener('load',page.onFrameLoad);
+            page.__earlyFormEvents = start.attach(el);
+            if (frame.contentDocument?.readyState === 'complete') page.$nextTick(page.onFrameLoad);
+          },
+          componentUpdated(el, binding, vnode) {
+            const frame = el.firstElementChild, page = vnode.context;
+            if (!frame) return;
+            const loading = page.configState === 'loading';
+            frame.classList.toggle('is-loading',loading);
+            frame.style.height = loading ? '' : page.frameHeight + 'px';
+          },
+        },
         phoneDockSize: {
           inserted(el) {
             measurePhoneDock(el);
@@ -459,6 +493,10 @@
           if (e.key === "cartNum") this.refreshTopCart();
         };
         window.addEventListener("message", this.__embedHandler);
+        if (this.__earlyFormEvents) {
+          this.__earlyFormEvents.forEach(this.__embedHandler);
+          this.__earlyFormEvents = null;
+        }
         if (!productPage) window.addEventListener("popstate", this.__popHandler);
         window.addEventListener("resize", this.__viewportHandler);
         window.addEventListener("storage", this.__cartStorageHandler);
@@ -513,6 +551,11 @@
           entryProductId: 0, // URL 配置及购物车编辑数据只属于进入时的商品
           entryCartEdit: false,
           configState: "idle", // idle | loading | ready | error
+          initialRegions: [],
+          firstRegionKey: "",
+          initialRegionLocked: false,
+          initialCloudForm: false,
+          useStartedFrame: false,
           moduleSelectionRequestId: 0,
           configErrorText: "",
           embedNonce: "",
@@ -888,6 +931,7 @@
           if(window.__THEME_PREVIEW__){const u=new URL(window.location.href);u.searchParams.set('part','goods');u.searchParams.set('id','1');u.searchParams.set('embed','1');u.searchParams.set('embed_nonce',this.embedNonce);return u.pathname+u.search;}
           if (!this.isThemedProduct(this.selectedProduct)) return "";
           const url = this.productConfigUrl("/cart/goods_embed.htm", this.selectedProductId);
+          if (this.initialCloudForm) url.searchParams.set("cra1_cloud_start", "1");
           url.searchParams.set("embed", "1");
           url.searchParams.set("embed_nonce", this.embedNonce);
           // V10 module parsers decode percent escapes, but do not decode '+' spaces.
@@ -2411,9 +2455,36 @@
           if (!this.selectedProduct) return;
           this.resetRail();
           this.configState = "loading";
+          this.initialRegions = [];
+          this.initialRegionLocked = false;
           this.embedSeq++;
-          this.embedNonce = `n${Date.now().toString(36)}${this.embedSeq}`;
+          const start = this.embedSeq === 1 && window.CRA1CloudStart?.id === String(this.selectedProductId)
+            && window.CRA1CloudStart.current() ? window.CRA1CloudStart : null;
+          this.initialCloudForm = !!start;
+          this.useStartedFrame = !!start?.parked;
+          if (start) {
+            const sequence = this.embedSeq;
+            start.finishRegion = () => {
+              if (this.embedSeq === sequence) this.initialRegionLocked = true;
+            };
+            start.ended.then(() => { if (this.embedSeq === sequence) this.initialRegions = []; });
+            start.regions.then(rows => {
+              if (this.embedSeq !== sequence || this.configState !== 'loading' || !start.current() || start.regionSettled || rows.length < 2) return;
+              this.initialRegions = rows;
+              this.firstRegionKey = rows[0].key;
+            });
+          }
+          this.embedNonce = start?.parked?.nonce || `n${Date.now().toString(36)}${this.embedSeq}`;
           this.configErrorText = "";
+        },
+        selectInitialRegion(event) {
+          const row = this.initialRegions.find(item => item.key === event.target.value);
+          const start = window.CRA1CloudStart;
+          if (!row || !start?.current() || start.id !== String(this.selectedProductId)) return;
+          if (start.regionSettled) { event.target.value = this.firstRegionKey; return; }
+          this.firstRegionKey = row.key;
+          this.embedDirty = true;
+          start.region = row;
         },
         isThemedProduct(item) {
           const modules = window.CRA1CartModules;
@@ -2428,6 +2499,7 @@
           clearTimeout(this.embedTimer);
           this.resetRail();
           this.configState = "error";
+          this.initialRegions = [];
           this.configErrorText = message;
           this.railAvailability = "error";
         },
@@ -3079,7 +3151,10 @@
       },
     }).$mount(template);
   }
-  if (document.readyState === "loading") {
+  if (window.CRA1CloudStart?.current() && document.currentScript?.hasAttribute('data-cra1-product-entry') &&
+      typeof Vue === 'function' && typeof topMenu !== 'undefined' && typeof asideMenu !== 'undefined' && window.lang) {
+    mountCart();
+  } else if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mountCart, { once: true });
   } else {
     mountCart();

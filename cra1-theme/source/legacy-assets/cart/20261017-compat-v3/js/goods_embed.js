@@ -26,15 +26,19 @@
       window.location.pathname + '?' + params.toString() + window.location.hash);
   }
 
-  let initialDetail;
+  let initialDetail, initialCloud;
   if (EMBED_FLAG) {
     let started;
     if (!window.__THEME_PREVIEW__ && window.CRA1Shared?.Request) {
-      try { started = window.parent.CRA1TakeProductRead?.(window, productId); }
+      try {
+        started = window.parent.CRA1CloudStart?.forFrame?.(window, productId, nonce)
+          || window.parent.CRA1TakeProductRead?.(window, productId);
+      }
       catch (_) { /* An independently embedded form uses its own reads. */ }
     }
     window.CRA1CartInitialRead?.warmConfiguration(productId, null, started?.config);
     initialDetail = started?.detail;
+    initialCloud = started?.cloud;
   }
   let finishDetailReads;
   function post(type, extra) {
@@ -88,6 +92,7 @@
     nonce: nonce,
     embed: EMBED_FLAG,
     ready: false,
+    cloudEntry: !!initialCloud,
     requestNativePage: function () {
       if (!EMBED_FLAG || !nonce || !window.frameElement?.hasAttribute('data-cra1-cart-catalog')) return false;
       post('config-native');
@@ -107,8 +112,11 @@
         root.style.display = 'block';
         root.setAttribute('aria-busy', 'false');
       }
-      postHeight();
       post('config-ready', {});
+      if (this.cloudStart) {
+        window.dispatchEvent(new Event('cra1:cloud-form-ready'));
+        requestAnimationFrame(postHeight);
+      } else postHeight();
       if (EMBED_FLAG && !this.nativeModule) {
         ['input', 'change', 'click', 'pointerup', 'keyup'].forEach(function (type) {
           document.addEventListener(type, onConfigControl, true);
@@ -205,7 +213,14 @@
     if (quotePrepared || !family) return;
     if (!window.Vue || !window.Axios) return;
     quotePrepared = true;
-    if (family === 'cloud') finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId, initialDetail);
+    if (family === 'cloud') {
+      const cloud = module === 'mf_cloud' && initialCloud?.verified && initialCloud.current() ? initialCloud : null;
+      this.cloudStart = cloud;
+      if (cloud && typeof Vue.observable === 'function') {
+        Vue.prototype.$cra1InitialForm = Vue.observable({visible:false});
+      }
+      finishDetailReads = window.CRA1CartInitialRead?.shareProductDetail(window.Axios, productId, initialDetail, false, cloud);
+    }
     initialDetail = null;
     var axios = window.Axios, nativePost = axios.post, nativePut = axios.put;
     axios.post = function (url, data) {
@@ -218,6 +233,10 @@
       var period = family === 'dcim' && path === '/product/' + productId + '/' + module + '/duration' ? periodExecution : null;
       if (operation && quote) operation.selection = quoteSelection(operation.owner);
       var response = nativePost.apply(this, arguments);
+      if (quote && window.__CART_EMBED__.cloudStart && !window.__CART_EMBED__.quoteStarted) {
+        window.__CART_EMBED__.quoteStarted = true;
+        setTimeout(() => window.dispatchEvent(new Event('cra1:cloud-quote')),0);
+      }
       if (path === '/cart' && railSubmission?.type === 'rail-add') {
         return railObserveCartWrite(response, railSubmission);
       }

@@ -18,7 +18,7 @@ test('each registered panel reads exactly its own module; other modules issue no
 test('registered module failures cannot silently fall back to a different module or an empty panel', async () => {
   for (const invalid of [null, {}, {status: 'on'}]) {
     const calls = []
-    await assert.rejects(detectServerModule(12, {id: 12, module: 'mf_dcim'}, async p => {calls.push(p); return {data: invalid}}), /页面错误/)
+    await assert.rejects(detectServerModule(12, {id: 12, module: 'mf_dcim'}, async p => {calls.push(p); return {data: invalid}}), /服务器详情暂时无法加载/)
     assert.deepEqual(calls, ['/mf_dcim/12'])
   }
   const calls = []

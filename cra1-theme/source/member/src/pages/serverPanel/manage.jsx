@@ -74,7 +74,7 @@ function LoadError({ label, onRetry, supportUrl }) {
   )
 }
 
-/* ---------------- 网络：IPv4/IPv6/VPC/安全组/NAT/IP防御 ---------------- */
+/* ---------------- 网络：IPv4/IPv6/VPC/IP防御 ---------------- */
 export function NetworkCard({ api, module, caps, ips, ipsKnown = true, ipsError, onRetryIps, ipv6, cloud, host, setDlg, toast, selfChangeUrl, onChanged }) {
   const { data: vpcList, error: vpcError, load: loadVpc } = usePanelResource({
     id: 'vpc',
@@ -197,19 +197,13 @@ export function NetworkCard({ api, module, caps, ips, ipsKnown = true, ipsError,
           </div>
         ) : null}
 
-        {/* NAT / IP 防御 / 更换IP（安全组已独立成卡） */}
-        <div className="flex flex-wrap gap-2 border-t border-line/70 pt-3">
-          {caps.natAcl || caps.natWeb ? (
-            <Button permission="action:control" size="sm" variant="outline" onClick={() => setDlg({ type: 'nat' })}>
-              NAT 转发{caps.natWeb ? '/建站' : ''}
-            </Button>
-          ) : null}
-          {caps.firewall ? (
+        {caps.firewall ? (
+          <div className="flex flex-wrap gap-2 border-t border-line/70 pt-3">
             <Button size="sm" variant="outline" permission="action:billing" onClick={() => setDlg({ type: 'defence' })}>
               IP 防御
             </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )

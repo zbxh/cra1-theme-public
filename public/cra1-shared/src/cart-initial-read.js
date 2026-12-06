@@ -26,8 +26,9 @@
     window.getOrederConfig = consume;
     window.setTimeout(restore, 15000);
   }
-  // Only plain product detail reads from this one Cloud form are interchangeable.
-  function shareProductDetail(axios, id, started) {
+  // The integrated Cloud form also reuses its initial result. Native modules
+  // share only simultaneous, argument-identical reads during their first load.
+  function shareProductDetail(axios, id, started, concurrentOnly = false, cloud = null) {
     const get = axios.get, user = identity();
     if (!user || typeof get !== 'function') return;
     let pending;
@@ -38,7 +39,14 @@
     };
     function read(url, options) {
       if (!unchanged(user)) { restore(); return get.apply(this, arguments); }
-      if (url !== '/product/' + id || (options && (Object.keys(options).some(key => key !== 'params')
+      if (cloud && arguments.length <= 2 && typeof url === 'string' && url.startsWith('/product/' + id + '/mf_cloud/')) {
+        const early = cloud.take(url, options);
+        if (early) {
+          const nativeRead = () => get.apply(this, arguments);
+          return early.then(result => cloud.current() ? result : nativeRead(), nativeRead);
+        }
+      }
+      if ((concurrentOnly && arguments.length !== 1) || url !== '/product/' + id || (options && (Object.keys(options).some(key => key !== 'params')
           || !options.params || Object.keys(options.params).length !== 1 || String(options.params.id) !== id))) {
         return get.apply(this, arguments);
       }
@@ -47,7 +55,8 @@
         started = null;
         pending = first;
         const clear = () => { if (pending === first) pending = null; };
-        first.then(result => { if (Number(result.data?.status) !== 200) clear(); }, clear);
+        if (concurrentOnly) first.then(restore, restore);
+        else first.then(result => { if (Number(result.data?.status) !== 200) clear(); }, clear);
       }
       return pending.then(result => ({...result, data:JSON.parse(JSON.stringify(result.data))}));
     }

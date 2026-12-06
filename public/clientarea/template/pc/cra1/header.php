@@ -8,6 +8,9 @@ if (\CRA1\Theme\Presentation\OfficialCart::ownsDocument(get_defined_vars())) {
 require_once IDCSMART_ROOT . 'public/cra1-shared/runtime.php';
 $__cra1Path = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 $__cra1Page = basename($__cra1Path, '.htm');
+$__cloudEntry = $__cra1Path === '/cart/goods.htm' && !array_intersect(['config','change','embed','standalone','view_embed','queryParam','iframe_token'],array_keys($_GET))
+    ? \CRA1\Theme\Presentation\OfficialCart::integratedProduct() : null;
+$__cloudEntry = ($__cloudEntry['module'] ?? '') === 'mf_cloud' ? (int)$__cloudEntry['id'] : 0;
 $__cra1Runtime = CRA1ThemeRuntime::load($__cra1Page);
 {/php}
 <!DOCTYPE html>
@@ -20,12 +23,43 @@ $__shared = 'pc/default';
 if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $public_themes . '/utils/request.js')) {
     $__shared = $public_themes;
 }
+$__vueFile = 'clientarea/template/'.$__shared.'/js/common/vue.js';
+$__vueUrl = '/'.$__vueFile.'?v='.filemtime(IDCSMART_ROOT.'public/'.$__vueFile);
+$__cloudForm = $__cloudEntry > 0;
+if ($__cra1Path === '/cart/goods_embed.htm' && ($_GET['cra1_cloud_start'] ?? '') === '1') {
+    try {
+        $__target = \CRA1\Theme\Compatibility\ModulePresentation::cartTarget($_GET['id'] ?? null);
+        $__cloudForm = ($__target['module'] ?? '') === 'mf_cloud';
+    } catch (\Throwable $error) { $__cloudForm = false; }
+}
+// Both hashes are the upstream Vue 2.6.10 development compiler (LF or CRLF).
+// A different or customized system library keeps its exact original URL.
+if ($__cloudForm && in_array(hash_file('sha256', IDCSMART_ROOT.'public/'.$__vueFile), [
+    '032aaa8f28f85001e27dfea8c127fa0da33446becbbab9dc23eb00eb70af8238',
+    'b9f18495bdd39ceb7397913873fa909d91463fe1581198f991b48474936bc340',
+], true)) {
+    $__vueUrl = cra1_theme_asset_url('cart','20261017-compat-v3/js/vue-2.6.10.min.js',$__vueUrl);
+}
 {/php}
 
 <head>
     <script>window.__CRA1_PAYMENT_BASE__="{:cra1_theme_asset_url('native', '', '/clientarea/template/pc/cra1/releases/20261017-compat-v3')}";</script>
     <script>window.__CRA1_RUNTIME__ = {:json_encode($__cra1Runtime, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)};</script>
     <meta charset="UTF-8">
+    {php}if ($__cloudForm && $__cra1Path === '/cart/goods_embed.htm') {{/php}
+    <meta name="cra1-cloud-form" content="1">
+    <script>(function () {
+      const query = new URLSearchParams(location.search);
+      try { window.parent.CRA1CloudStart?.prime(window,query.get('id'),query.get('embed_nonce')); } catch (_) {}
+    })();</script>
+    {php}}{/php}
+    {php}if ($__cloudEntry) {{/php}
+    <script fetchpriority="high" data-cloud-product="{:intval($__cloudEntry)}" src="{:cra1_theme_asset_url('cart','20261017-compat-v3/js/cloud-start.js')}"></script>
+    <script src="{:cra1_theme_asset_url('shared', 'cra1-shared.js', '/cra1-shared/releases/20261017-member-auth-v2/cra1-shared.js')}"></script>
+<script src="/{$template_catalog}/template/{$__shared}/js/common/axios.min.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/js/common/axios.min.js')}"></script>
+<script src="{:cra1_theme_asset_url('shared', 'v10-axios.js', '/cra1-shared/releases/20261017-member-auth-v2/v10-axios.js')}"></script>
+    <script>window.dispatchEvent(new Event('cra1:cloud-client'));</script>
+    {php}}{/php}
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 页面标题：v10 系统对会员中心与购物车各页统一传 '首页-智简魔方'
@@ -77,6 +111,56 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $public_themes . '/u
         };
     </script>
 
+    {php}
+    // The native theme script adds its palette, whose first import supplies
+    // Element UI. Start that stylesheet with the cart shell's other resources.
+    $__preloadPalette = '';
+    if (strpos($__cra1Path, '/cart/') === 0) {
+        $__cartPalette = (string)($clientarea_theme_color ?? '');
+        if ($__cartPalette === '') $__cartPalette = 'default';
+        if (preg_match('/^[a-zA-Z0-9_-]{1,48}$/D', $__cartPalette)) {
+            $__cartStyle = '/'.$template_catalog.'/template/'.$__shared.'/theme/'.$__cartPalette.'/element-ui.css';
+            $__paletteIndex = dirname(IDCSMART_ROOT.'public'.$__cartStyle).'/index.css';
+            if (is_file($__paletteIndex) && is_file(IDCSMART_ROOT.'public'.$__cartStyle)
+                && strpos((string)file_get_contents($__paletteIndex, false, null, 0, 180), 'element-ui.css') !== false) {
+                $__preloadPalette = $__cartPalette;
+            }
+        }
+    }
+    {/php}
+    {php}if (strpos($__cra1Path, '/cart/') === 0) {{/php}
+    <script>
+      // The native language loader controls execution. Only hint its two exact
+      // URLs when the configured or previously resolved locale is known.
+      (function () {
+        function preload(as, href) {
+          const hint = document.createElement('link');
+          hint.rel = 'preload';
+          hint.as = as;
+          hint.href = href;
+          document.head.appendChild(hint);
+        }
+        // Match the literal URL used by CSS @import. V10 versions static link
+        // tags in HTML, which would otherwise download the same sheet twice.
+        const palette = {:json_encode($__preloadPalette)};
+        if (palette) preload('style', url + 'theme/' + palette + '/element-ui.css');
+        try {
+          const cfg = window.__LANG_CONFIG__;
+          const loggedIn = !!localStorage.getItem('jwt');
+          let locale = cfg.lang_home;
+          if (!loggedIn && Number(cfg.lang_home_follow_browser) === 1) {
+            locale = sessionStorage.getItem('brow_lang');
+          } else if (loggedIn || Number(cfg.lang_home_open) === 1) {
+            locale = localStorage.getItem('lang') || locale;
+          }
+          if (!['zh-cn', 'zh-hk', 'en-us'].includes(locale)) return;
+          for (const name of ['element-lang.js', 'index.js?v=' + system_version]) {
+            preload('script', url + 'lang/' + locale + '/' + name);
+          }
+        } catch (_) { /* Storage may be unavailable. The native loader still runs. */ }
+      })();
+    </script>
+    {php}}{/php}
     <!-- 模板样式 -->
     <link rel="stylesheet" href="/{$template_catalog}/template/{$__shared}/css/common/reset.css?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/css/common/reset.css')}">
 
@@ -92,9 +176,12 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $public_themes . '/u
 
     <!-- 三端共用组件：只加载一次，位于独立主题代码之前。 -->
     <link rel="stylesheet" href="{:cra1_theme_asset_url('shared', 'cra1-shared.css', '/cra1-shared/releases/20261017-member-auth-v2/cra1-shared.css')}">
+    {php}if (!$__cloudEntry) {{/php}
     <script src="{:cra1_theme_asset_url('shared', 'cra1-shared.js', '/cra1-shared/releases/20261017-member-auth-v2/cra1-shared.js')}"></script>
-    <script src="/{$template_catalog}/template/{$__shared}/js/common/vue.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/js/common/vue.js')}"></script>
+    {php}}{/php}
+    <script src="{:htmlspecialchars($__vueUrl, ENT_QUOTES, 'UTF-8')}"></script>
     <script src="/{$template_catalog}/template/{$__shared}/js/common/element.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/js/common/element.js')}"></script>
+    {php}if ($__cloudEntry) {{/php}<script>window.dispatchEvent(new Event('cra1:cloud-shell'));</script>{php}}{/php}
 
 
     <script src="/{$template_catalog}/template/{$__shared}/utils/util.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/utils/util.js')}"></script>
@@ -104,8 +191,10 @@ if (is_file(IDCSMART_ROOT . 'public/clientarea/template/' . $public_themes . '/u
 <!-- Shell dependencies must precede native module business scripts. -->
 <script>window.__CRA1_SHARED_BASE__="/{$template_catalog}/template/{$__shared}/";</script>
 <script src="/{$template_catalog}/template/{$__shared}/utils/directive.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/utils/directive.js')}"></script>
+{php}if (!$__cloudEntry) {{/php}
 <script src="/{$template_catalog}/template/{$__shared}/js/common/axios.min.js?v={:filemtime(IDCSMART_ROOT . 'public/clientarea/template/' . $__shared . '/js/common/axios.min.js')}"></script>
 <script src="{:cra1_theme_asset_url('shared', 'v10-axios.js', '/cra1-shared/releases/20261017-member-auth-v2/v10-axios.js')}"></script>
+{php}}{/php}
 <script src="{:cra1_theme_asset_url('native', 'js/plugin-pages.js', '/clientarea/template/pc/cra1/js/plugin-pages.js')}"></script>
 <script src="{:cra1_theme_asset_url('native', 'api/common.js', '/clientarea/template/pc/cra1/releases/20261017-compat-v3/api/common.js')}"></script>
 <script src="{:cra1_theme_asset_url('native', 'components/asideMenu/asideMenu.js', '/clientarea/template/pc/cra1/releases/20261017-compat-v3/components/asideMenu/asideMenu.js')}"></script>

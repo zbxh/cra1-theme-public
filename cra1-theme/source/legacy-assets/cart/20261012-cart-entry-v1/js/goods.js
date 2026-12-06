@@ -56,8 +56,7 @@ localStorage.setItem = function (key, newValue) {
 })();
 
 (function (window, undefined) {
-  var old_onload = window.onload;
-  window.onload = function () {
+  function mountGoods() {
     const template = document.getElementsByClassName("goods")[0];
     Vue.prototype.lang = window.lang;
     window.addEventListener("setItemEvent", function (e) {
@@ -275,6 +274,22 @@ localStorage.setItem = function (key, newValue) {
       },
     }).$mount(template);
 
-    typeof old_onload == "function" && old_onload();
-  };
+  }
+  if (window.__CART_EMBED__?.cloudEntry) {
+    let mounted = false;
+    const mountCloud = () => {
+      if (mounted || typeof pagination === 'undefined' || typeof customGoods === 'undefined' || !window.lang) return;
+      mounted = true;
+      mountGoods();
+    };
+    window.__CART_EMBED__.mountCloud = mountCloud;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',mountCloud,{once:true});
+    else mountGoods();
+  } else {
+    const previous = window.onload;
+    window.onload = function () {
+      mountGoods();
+      if (typeof previous === 'function') previous.apply(this,arguments);
+    };
+  }
 })(window);

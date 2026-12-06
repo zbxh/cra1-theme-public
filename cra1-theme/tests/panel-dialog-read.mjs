@@ -5,6 +5,7 @@ import os from 'node:os'
 import http from 'node:http'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { checkNatPanel } from './panel-nat-cases.mjs'
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 const member = path.join(root, 'cra1-theme/source/member')
@@ -20,6 +21,8 @@ fs.writeFileSync(entry, `
 import React, {useState} from ${JSON.stringify(path.join(member, 'node_modules/react/index.js'))};
 import {createRoot} from ${JSON.stringify(path.join(member, 'node_modules/react-dom/client.js'))};
 import {ServerPanelDialogs} from ${JSON.stringify(path.join(member, 'src/pages/serverPanel/dialogs.jsx'))};
+import ServerPanel from ${JSON.stringify(path.join(member, 'src/pages/serverPanel/index.jsx'))};
+import {AccessProvider} from ${JSON.stringify(path.join(member, 'src/ui/access.jsx'))};
 import AutoRenewControl from ${JSON.stringify(path.join(member, 'src/pages/serverPanel/auto-renew-control.jsx'))};
 import AppPresetTasks,{useReinstallPreset} from ${JSON.stringify(path.join(member, 'src/pages/serverPanel/app-presets.jsx'))};
 import {useDialogRead} from ${JSON.stringify(path.join(member, 'src/pages/serverPanel/use-dialog-read.js'))};
@@ -38,7 +41,7 @@ async function read(name){
  if(['diskPrice','diskResizePrice','backupConfig'].includes(name))return {status:200,data:{price:1,renew_price:2}};
  return {status:200,data:{list:fixture.empty?[]:name==='diskList'?disks:name==='securityGroupList'?rules:name==='space'?[{id:4,name:'示例备份空间',size:100,used_size:0}]:[{id:2,name:'示例网络',ips:'10.0.0.0/24'}]}};
 }
-const names=['orderPage','diskList','diskPrice','diskResizePrice','backupConfig','securityGroupList','vpcNetworkList','usableVpcNetwork','natAcl','natWeb','demandToPrepaymentPrice','durationToDemandPrice','renewPage'];
+const names=['orderPage','diskList','diskPrice','diskResizePrice','backupConfig','securityGroupList','vpcNetworkList','usableVpcNetwork','demandToPrepaymentPrice','durationToDemandPrice','renewPage'];
 const api=new Proxy(Object.fromEntries(names.map(n=>[n,()=>read(n)])),{get:(target,key)=>key in target?target[key]:()=>{fixture.writes++;throw Error('Unexpected business write')}});
 api.withSignal=()=>api;
 api.renewAutoStatus=async()=>{fixture.autoReads++;if(fixture.autoFails)throw Error('temporary read failure');return {status:200,data:{status:fixture.autoState}}};
@@ -71,11 +74,14 @@ function Race({resource,enabled}){
 }
 function App(){const [options,setOptions]=useState(null);window.renderFixture=setOptions;
  if(!options)return <p>请选择测试</p>;
+ if(options.type==='natPanel')return <AccessProvider key={options.key}><ServerPanel hostId={1}
+   initialHost={{id:1,product_id:1,name:'测试实例',product_name:'云服务器',status:options.status}}
+   initialDetected={{module:options.module,detail:{nat_acl_limit:options.acl,nat_web_limit:options.web,config:{manual_manage:options.manual}}}}/></AccessProvider>;
  if(options.type==='autoRenew')return <AutoRenewControl api={api}/>;
  if(options.type==='preset')return <Preset key={options.key}/>;
  if(options.type==='presetTasks')return <AppPresetTasks hostId={1} onInstall={()=>{throw Error('unexpected installation')}}/>;
  if(options.race)return <Race resource={options.resource} enabled={options.enabled!==false}/>;
- return <ServerPanelDialogs key={options.key} dlg={{type:options.type,isBackup:true}} setDlg={()=>setOptions(null)} api={api} host={{id:1,product_id:1,billing_cycle:'monthly',...options.host}} cloud={{id:1,backup_mode:options.space?'space':'local',backup_num:1,snap_num:1}} caps={{natAcl:true,natWeb:true}} module="mf_cloud" onOpenPay={id=>{fixture.openedOrder=id}}/>;
+ return <ServerPanelDialogs key={options.key} dlg={{type:options.type,isBackup:true}} setDlg={()=>setOptions(null)} api={api} host={{id:1,product_id:1,billing_cycle:'monthly',...options.host}} cloud={{id:1,backup_mode:options.space?'space':'local',backup_num:1,snap_num:1}} caps={{}} module="mf_cloud" onOpenPay={id=>{fixture.openedOrder=id}}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
 `)
@@ -102,6 +108,9 @@ try {
     return route.continue()
   })
   page.on('pageerror', error => report.errors.push(error.message))
+  await page.goto(origin)
+  await page.waitForFunction(() => typeof window.renderFixture === 'function')
+  await checkNatPanel(page, report)
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 960 })
     await page.goto(origin)
@@ -109,7 +118,7 @@ try {
     for (const [type, options, submit] of [
       ['securityGroup', {}, '绑定'], ['diskOrder', {}, '提交订单'], ['diskResize', {}, '提交扩容'],
       ['bsConfig', {}, '提交调整'], ['bsCreate', {}, '创建'], ['bsCreate', { space: true }, '创建'],
-      ['vpc', {}, '创建 VPC 网络'], ['nat', {}, '添加转发规则'],
+      ['vpc', {}, '创建 VPC 网络'],
     ]) {
       const id = `${type}${options.space ? '-space' : ''}-${width}`
       await page.evaluate(options => { fixture.fail = true; fixture.empty = false; renderFixture(options) }, { type, ...options, key: ++key })

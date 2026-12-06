@@ -86,13 +86,13 @@ const navigationRoots = ':where(.cra1-header,.cra1-aside,.cra1-notices-host,.cra
 fs.writeFileSync(path.join(output, 'native-cart-navigation.css'), banner + read('tokens.css') + '\n' + navigationShell.toString() + '\n'
   + navigationCss(read('components.css'), navigationRoots) + '\n'
   + ['content.css', 'announcements.css', 'header-search.css', 'user-panel.css', 'header-support.css', 'header-actions.css'].map(file => navigationCss(read(file))).join('\n') + '\n'
-  + read('native-cart.css') + '\n' + read('ui-effects.css'))
+  + read('mobile-directory.css') + '\n' + read('native-cart-mobile.css') + '\n' + read('native-cart.css') + '\n' + read('ui-effects.css'))
 const componentCss = read('components.css')
 // The independent admin login needs the palette without front-end components.
 fs.writeFileSync(path.join(output, 'tokens.css'), banner + read('tokens.css'))
 fs.writeFileSync(path.join(output, 'ui-effects.css'), banner + read('ui-effects.css'))
 fs.writeFileSync(path.join(output, 'ui-effects.js'), banner + read('ui-effects.js'))
-fs.writeFileSync(path.join(output, 'cra1-shared.css'), banner + components(read('tokens.css')) + '\n' + components(componentCss) + '\n' + ['security.css', 'content.css', 'announcements.css', 'header-search.css', 'user-panel.css', 'header-support.css', 'adapters.css', 'nav-auth.css', 'business-icons.css', 'motion.css', 'header-actions.css', 'ui-effects.css'].map(read).join('\n'))
+fs.writeFileSync(path.join(output, 'cra1-shared.css'), banner + components(read('tokens.css')) + '\n' + components(componentCss) + '\n' + ['security.css', 'content.css', 'announcements.css', 'header-search.css', 'user-panel.css', 'header-support.css', 'adapters.css', 'nav-auth.css', 'business-icons.css', 'motion.css', 'header-actions.css', 'mobile-directory.css', 'ui-effects.css'].map(read).join('\n'))
 fs.writeFileSync(path.join(output, 'v10-axios.js'), banner + read('v10-axios.js'))
 // Legacy compatibility files and releases remain immutable. New templates load
 // the bundle above; preserving the old URIs also protects the fixed preview.

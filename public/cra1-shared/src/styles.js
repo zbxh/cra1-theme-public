@@ -69,7 +69,20 @@
     if(motion)motion.start();
     scan(document);
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
+  function startWhenVisible() {
+    if (!document.querySelector('meta[name="cra1-cloud-form"]') || root.__CART_EMBED__?.ready) return start();
+    // Embedded native controls start hidden. Apply their normal decorations
+    // in one pass once the quote is in flight, or when pricing is unavailable.
+    function activate() {
+      clearTimeout(timer);
+      root.removeEventListener('cra1:cloud-form-ready', activate);
+      if (root.requestIdleCallback) root.requestIdleCallback(start,{timeout:400});
+      else root.requestAnimationFrame(start);
+    }
+    const timer = setTimeout(activate, 3000);
+    root.addEventListener('cra1:cloud-form-ready',activate,{once:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenVisible,{once:true});
+  else startWhenVisible();
   root.CRA1Shared.Styles={refresh:scan,disconnect:function(){observer.disconnect();if(motion)motion.destroy();if(effects)effects.destroy();}};
 })(window);

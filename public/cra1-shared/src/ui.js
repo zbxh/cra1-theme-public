@@ -25,6 +25,32 @@
       try { element.focus({ preventScroll: true }); } catch (error) { element.focus(); }
     }
   }
+  // Ignore vertical scrolling and multi-touch zoom in both directory implementations.
+  function directorySwipe() {
+    var start = null;
+    return {
+      start: function (event) {
+        var point = event.touches[0];
+        start = event.touches.length === 1 ? { id: point.identifier, x: point.clientX, y: point.clientY } : null;
+      },
+      move: function (event) {
+        if (!start) return;
+        var point = event.touches[0];
+        if (event.touches.length !== 1 || point.identifier !== start.id) { start = null; return; }
+        var dx = Math.abs(point.clientX - start.x), dy = Math.abs(point.clientY - start.y);
+        if (dy > 14 && dy > dx) start = null;
+      },
+      end: function (event) {
+        var from = start, to = event.changedTouches[0];
+        start = null;
+        if (!from || !to || from.id !== to.identifier || event.touches.length) return '';
+        var dx = to.clientX - from.x, dy = to.clientY - from.y;
+        if (Math.abs(dx) < 52 || Math.abs(dy) > Math.abs(dx) * 0.55) return '';
+        return dx > 0 ? 'right' : 'left';
+      },
+      cancel: function () { start = null; }
+    };
+  }
   function createPopover(options) {
     var host = options.root, trigger = options.trigger, panel = options.panel;
     var id = panel.id || ('cra1-popover-' + (++sequence));
@@ -160,6 +186,6 @@
     timer = root.setTimeout(dismiss, 3200);
     return dismiss;
   }
-  shared.UI = { createPopover: createPopover, copy: copy, toast: toast, icon: icon, focus: focus };
+  shared.UI = { directorySwipe: directorySwipe, createPopover: createPopover, copy: copy, toast: toast, icon: icon, focus: focus };
   if (root.addEventListener) root.addEventListener('cra1:toast', function (event) { var detail = event.detail || {}; toast(detail.text, detail.tone); });
 })(typeof window !== 'undefined' ? window : globalThis);

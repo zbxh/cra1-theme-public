@@ -7,13 +7,19 @@
   </template>
   <section class="cq-configuration" ref="configPanel" aria-label="商品选配" :aria-busy="String(configState === 'loading')">
     <header class="cq-heading"><i class="el-icon-set-up" aria-hidden="true"></i><h2>商品选配</h2></header>
-    <p class="cq-frame-status" v-if="configState === 'loading'" role="status">正在加载选配项…</p>
+    <div class="cq-frame-status" v-if="configState === 'loading'">
+      <label v-if="initialRegions.length" class="cq-initial-region"><span>{{ lang.common_cloud_label1 || '地域' }}</span>
+        <select :value="firstRegionKey" :disabled="initialRegionLocked" @change="selectInitialRegion"><option v-for="row in initialRegions" :key="row.key" :value="row.key">{{ row.label }}</option></select>
+      </label>
+      <span role="status">{{ initialRegions.length ? '正在加载其他配置…' : '正在加载选配项…' }}</span>
+    </div>
     <div class="cq-frame-status" v-else-if="configState === 'error'" role="alert">
       <p>{{ configErrorText || '商品配置暂时无法加载。' }}</p>
       <button type="button" class="cq-secondary" @click="reloadConfig">重试</button>
       <a :href="nativeConfigHref()">打开备用选配页</a>
     </div>
-    <iframe v-if="embedSrc" :key="embedSrc" :src="embedSrc" data-cra1-cart-catalog class="cl-config-frame cq-frame"
+    <div v-if="useStartedFrame && embedSrc" v-cloud-frame="frameHeight" :key="embedNonce"></div>
+    <iframe v-else-if="embedSrc" :key="embedSrc" :src="embedSrc" data-cra1-cart-catalog class="cl-config-frame cq-frame"
       :class="{'is-loading': configState === 'loading'}" :style="configState === 'ready' ? { height: frameHeight + 'px' } : {}"
       :title="selectedProduct.name + ' 配置'" referrerpolicy="same-origin" @load="onFrameLoad"></iframe>
   </section>

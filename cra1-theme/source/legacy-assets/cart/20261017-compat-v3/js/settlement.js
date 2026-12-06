@@ -16,6 +16,12 @@
   }
   var old_onload = window.onload;
   window.onload = function () {
+    // The product shell promotes this frame to a top-level checkout on load.
+    // Let the destination alone consume the tab's single-use purchase details.
+    if (window.frameElement?.matches('iframe[data-cra1-cart-catalog]')) {
+      if (typeof old_onload === 'function') old_onload();
+      return;
+    }
     const template = document.getElementsByClassName("template")[0];
     Vue.prototype.lang = window.lang;
     const host = location.host;

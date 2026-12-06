@@ -7,9 +7,10 @@ const policy=fs.readFileSync(new URL('../source/legacy-assets/cart/20261012-cart
 const response=data=>({data:{status:200,data}})
 const later=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
 const tick=()=>new Promise(r=>setTimeout(r,0))
-function fixture({preview=false,initialCatalog=false}={}){
+function fixture({preview=false,initialCatalog=false,initialQuery,firstReply}={}){
  let page,options
  const reads=[],handlers={first:()=>response({list:[]}),detail:()=>response({product:null}),second:()=>response({list:[]}),products:()=>response({list:[]}),config:()=>response({module:'vendor_custom',content:'<div>native module</div>'})}
+ if(firstReply)handlers.first=()=>firstReply
  let location
  const navigate=[]
  function setLocation(address){
@@ -17,7 +18,7 @@ function fixture({preview=false,initialCatalog=false}={}){
   location.assign=url=>navigate.push({mode:'assign',url})
   location.replace=url=>navigate.push({mode:'replace',url})
  }
- setLocation('https://fixture.invalid/cart/goodsList.htm?product_id=7&fpg_id=1&spg_id=2&config=kept')
+ setLocation('https://fixture.invalid/cart/goodsList.htm'+(initialQuery??'?product_id=7&fpg_id=1&spg_id=2&config=kept'))
  const read=(type,...args)=>{reads.push({type,args});return Promise.resolve(handlers[type](...args))}
  const window={Axios:{},__THEME_PREVIEW__:preview,innerWidth:390,apiProductDetail:p=>read('detail',p),get location(){return location},history:{state:null,replaceState(s,t,url){this.state=s;setLocation(url)},pushState(s,t,url){this.state=s;setLocation(url)}}}
  vm.runInNewContext(policy,{window,URL})
@@ -844,4 +845,99 @@ test('product warm reads expire with the page, identity or locale and use each m
     shell.events.get(event)()
     assert.equal(shell.window.CRA1TakeProductRead, undefined)
   }
+})
+
+test('the unfiltered initial catalogue starts its actual first child list once', async () => {
+ const first=later()
+ const f=fixture({initialCatalog:true,initialQuery:'',firstReply:first.promise})
+ assert.deepEqual(f.reads.map(r=>r.type),['first'])
+ first.resolve(response({list:[{id:13}]}));await tick()
+ assert.deepEqual(f.reads.map(r=>[r.type,...r.args]),[['first'],['second',13]])
+ await f.page.initData()
+ assert.equal(f.reads.filter(r=>r.type==='second').length,1)
+ const linked=fixture({initialCatalog:true,initialQuery:'?product_id=7',firstReply:response({list:[{id:13}]})})
+ const failed=fixture({initialCatalog:true,initialQuery:'',firstReply:{data:{status:503}}})
+ await tick()
+ assert.deepEqual(linked.reads.map(r=>r.type),['first'])
+ assert.deepEqual(failed.reads.map(r=>r.type),['first'])
+})
+
+test('native modules share only simultaneous plain detail reads', async () => {
+ const {window,api,requests}=initialReadClient(),get=()=>window.Axios.get('/product/4')
+ const original=window.Axios.get
+ api.shareProductDetail(window.Axios,'4',null,true)
+ const a=get(),b=get()
+ const separate=window.Axios.get('/product/4',{params:{id:4}})
+ assert.equal(requests.length,2)
+ requests[0].task.resolve(response({product:{name:'original'}}))
+ requests[1].task.resolve(response({product:{name:'distinct'}}))
+ const [left,right,other]=await Promise.all([a,b,separate]);left.data.data.product.name='edited'
+ assert.equal(right.data.data.product.name,'original');assert.equal(other.data.data.product.name,'distinct')
+ assert.equal(window.Axios.get,original)
+ api.shareProductDetail(window.Axios,'4',null,true)
+ const bad=get(),again=get()
+ requests[2].task.reject(Error('unavailable'))
+ await Promise.all([assert.rejects(bad),assert.rejects(again)])
+ assert.equal(window.Axios.get,original)
+ const retry=get();requests[3].task.resolve(response({product:{name:'updated'}}))
+ assert.equal((await retry).data.data.product.name,'updated')
+})
+
+const cloudBootCode = fs.readFileSync(new URL('../source/legacy-assets/cart/20261017-compat-v3/js/cloud-start.js',import.meta.url),'utf8')
+function firstCloud({query='?id=81',saved=false,module='mf_cloud',script='mf_cloud',preview=false,empty=false}={}) {
+ const reads=[],identity={token:'',lang:'zh-cn'},timers=[]
+ const scriptTag={localName:'script',getAttribute:()=>'/plugins/server/'+script+'/template/clientarea/pc/default/js/'+script+'.js'}
+ const window={__THEME_PREVIEW__:preview,location:new URL('https://fixture.invalid/cart/goods.htm'+query),
+   document:{currentScript:{dataset:{cloudProduct:'81'}},createElement:()=>({content:{querySelectorAll:()=>[scriptTag]}})},
+   Element:class {},URL,URLSearchParams,AbortController,sessionStorage:{getItem:()=>saved?'saved':null},
+   addEventListener(){},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout(){},
+   CRA1Shared:{Request:{getToken:()=>identity.token,headers:()=>({language:identity.lang})}},
+   Axios:{get(url,options){reads.push([url,options])
+     const city=name=>({name,area:[{recommend_config:[{id:63,line_id:25}]}]})
+     const value=url.endsWith('config_option')?{module,content:'template'}:url==='/product/81'?{product:{pay_type:'on_demand'}}:
+       url.endsWith('order_page')?{data_center:empty?[]:[{id:9,name:'地区',city:[city('甲城'),city('乙城')]}]}:
+       url.endsWith('image')?{list:[{image:[{id:98}]}]}:{}
+     return Promise.resolve(response(value))
+   }}
+ }
+ window.window=window
+ vm.runInNewContext(cloudBootCode,window)
+ return {state:window.CRA1CloudStart,reads,identity,expire:()=>timers.forEach(fn=>fn())}
+}
+test('fresh cloud reads use actual package, image and billing settings once and expire with the visit',async()=>{
+ const {state,reads,identity,expire}=firstCloud()
+ const rows=await state.regions;await tick()
+ assert.deepEqual(Array.from(rows,row=>row.label),['地区 · 甲城','地区 · 乙城'])
+ const base='/product/81/mf_cloud/'
+ assert.deepEqual(reads.map(([url])=>url),['/product/81/config_option','/product/81',base+'order_page',base+'line/25',base+'image',base+'app_preset'])
+ assert.equal(reads[2][1].params.billing_cycle,'on_demand')
+ assert.equal(reads[5][1].params.image_id,98)
+ assert.equal(state.take(base+'image',{params:{id:81,is_market:0,recommend_config_id:64}}),undefined)
+ assert.equal(state.take(base+'line/25',{signal:new AbortController().signal}),undefined)
+ assert.equal(state.take(base+'line/25',{headers:{}}),undefined)
+ assert.equal(state.take(base+'line/25',{params:{value:[1]}}),undefined)
+ assert.ok(state.take(base+'line/25'));assert.equal(state.take(base+'line/25'),undefined)
+ identity.lang='en-us';assert.equal(state.current(),false)
+ identity.lang='zh-cn';identity.token='changed';assert.equal(state.current(),false)
+ identity.token='';expire();await state.ended;assert.equal(state.current(),false)
+})
+test('cart edits, cached cart input, previews, other native modules and blank custom-only catalogs keep their native reads',async()=>{
+ for(const opts of [{query:'?id=81&change=1'},{query:'?id=81&config=x'},{query:'?id=81&iframe_token=x'},{saved:true},{preview:true}]){
+   const f=firstCloud(opts);assert.equal(f.state,undefined);assert.equal(f.reads.length,0)
+ }
+ for(const opts of [{module:'third_party'},{script:'other'},{empty:true}]){
+   const f=firstCloud(opts);assert.equal((await f.state.regions).length,0);await tick()
+   assert.equal(f.reads.length,opts.empty?3:2)
+ }
+})
+test('a failed early GET retries through the native client without sharing later changes or writes',async()=>{
+ const {window,api,requests}=initialReadClient(),path='/product/7/mf_cloud/order_page'
+ const first=later(),originalPost=()=>{},cloud={take:()=>first.promise,current:()=>true}
+ window.Axios.post=originalPost
+ api.shareProductDetail(window.Axios,'7',null,false,cloud)
+ const retry=window.Axios.get(path,{params:{id:7}});first.reject(Error('early read failed'));await tick()
+ assert.equal(requests.length,1);assert.equal(requests[0].args[0],path)
+ requests[0].task.resolve(response({data_center:[]}));assert.equal((await retry).data.status,200)
+ window.Axios.get('/product/8/mf_cloud/order_page');assert.equal(requests.length,2)
+ assert.equal(window.Axios.post,originalPost)
 })

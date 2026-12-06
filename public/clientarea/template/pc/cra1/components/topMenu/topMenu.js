@@ -241,7 +241,10 @@ const topMenu = {
   },
   watch: {
     num(value) { this.shoppingCarNum = Math.max(0, Number(value) || 0) },
+    isGetData() { this.publishDirectoryIdentity() },
+    accountCredit() { this.publishDirectoryIdentity() },
     unLogin() {
+      this.publishDirectoryIdentity()
       if (this._headerSearch) this._headerSearch.refresh()
       this.ensureMessageCount()
     },
@@ -250,6 +253,8 @@ const topMenu = {
   created() {
     this.navOpen = window.__CRA1_NAV_OPEN__ === true
     window.addEventListener('cra1:aside-state', this.onNavState)
+    window.addEventListener('cra1:directory-read', this.publishDirectoryIdentity)
+    window.addEventListener('cra1:directory-logout', this.logOut)
     // 探测可选子组件：以「当前 Vue 实例实际注册的组件」为准。
     // 插件页不注册 coinActive/clientLevelDialog，跳过渲染可避免 Unknown custom element 警告。
     const reg = this.$options.components || {}
@@ -297,6 +302,8 @@ const topMenu = {
     window.removeEventListener('cra1:feature-flags', this.onHeaderFeatures)
     this._messageGeneration = (this._messageGeneration || 0) + 1
     window.removeEventListener('cra1:aside-state', this.onNavState)
+    window.removeEventListener('cra1:directory-read', this.publishDirectoryIdentity)
+    window.removeEventListener('cra1:directory-logout', this.logOut)
     if (this._notices) this._notices.destroy()
   },
   filters: {
@@ -432,6 +439,11 @@ const topMenu = {
      */
     toggleNav() {
       window.dispatchEvent(new Event('cra1:toggle-aside'))
+    },
+    publishDirectoryIdentity() {
+      if (!this.isGetData) return
+      const detail = this.unLogin ? {} : { id: this.accountId, credit: this.accountCredit }
+      window.dispatchEvent(new CustomEvent('cra1:directory-identity', {detail}))
     },
     onNavState(event) { this.navOpen = !!(event.detail && event.detail.open === true) },
     goBrand() {

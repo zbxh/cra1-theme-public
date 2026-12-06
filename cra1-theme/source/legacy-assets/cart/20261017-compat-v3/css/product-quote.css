@@ -220,3 +220,6 @@ html:has(.cq-dock) { scroll-padding-bottom: calc(68px + env(safe-area-inset-bott
   .cq-long-price .cq-buy-full { display: none; }
   .cq-long-price .cq-buy-short { display: inline; }
 }
+
+.cq-initial-region { display: grid; width: min(100%, 280px); gap: 6px; margin-bottom: 12px; }
+.cq-initial-region select { width: 100%; height: 36px; padding: 0 10px; font: inherit; color: var(--cui-ink, #262b2e); background: var(--cui-surface, #fff); border: 1px solid var(--cui-border, #b9bfc1); border-radius: 6px; }

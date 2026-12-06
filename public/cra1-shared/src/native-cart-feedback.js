@@ -34,6 +34,9 @@
   window.CRA1WarmNativeCart = () => {
     if (window !== window.top || location.pathname !== '/cart/goods.htm') return;
     const id = new URLSearchParams(location.search).get('id') || '';
+    if (!window.__THEME_PREVIEW__ && /^[1-9]\d*$/.test(id) && typeof window.Axios?.get === 'function') {
+      window.CRA1CartInitialRead?.shareProductDetail(window.Axios, id, null, true);
+    }
     window.CRA1CartInitialRead?.shareInitialCommon();
     window.CRA1CartInitialRead?.warmConfiguration(id, result => {
       const envelope = result.response?.data || result.data;

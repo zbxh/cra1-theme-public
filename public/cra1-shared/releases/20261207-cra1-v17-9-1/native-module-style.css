@@ -1,0 +1,824 @@
+/* Generated from public/cra1-shared/src. Edit the source and rebuild. */
+/* These attributes are attached only to a desktop price calculator. */
+[data-cra1-fee-toggle][hidden] { display:none !important; }
+[data-cra1-fit-quote][data-cra1-short-rail] {
+  box-sizing:border-box; max-height:var(--cra1-quote-room) !important; overflow-y:auto !important;
+}
+[data-cra1-fit-quote] [data-cra1-fee-list][data-cra1-fee-view] {
+  box-sizing:border-box; min-height:0; max-height:var(--cra1-fee-height) !important; overflow:hidden !important;
+}
+[data-cra1-fit-quote] [data-cra1-fee-list][data-cra1-fee-view="open"] { overflow-y:auto !important; scrollbar-width:thin; }
+[data-cra1-fit-quote] [data-cra1-fee-hidden] { visibility:hidden; }
+[data-cra1-fit-quote] [data-cra1-fee-toggle]:not([hidden]) {
+  display:flex; align-items:center; gap:7px; min-height:32px; margin:0; padding:0 4px 0 0;
+  border:0; border-radius:4px; background:transparent; color:var(--cui-ink,#22292b); cursor:pointer;
+  font:550 13px/1.45 var(--cui-font,system-ui,sans-serif);
+}
+[data-cra1-fee-toggle]::after {
+  content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1px 1px 0; transform:translateY(-2px) rotate(45deg);
+}
+[data-cra1-fee-toggle][aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
+[data-cra1-fee-toggle]:hover { text-decoration:underline; }
+[data-cra1-fit-quote] :is([data-cra1-fee-toggle],[data-cra1-fee-list]):focus-visible { outline:2px solid var(--cui-focus-ring,#4b585b); outline-offset:2px; }
+
+/* Apply only to the themed mode of the native module document. Keep the
+   installed component geometry, bindings and validation states. */
+html[data-cra1-native-styled] :is(
+  .config-box > .content > .main-card,
+  .config-box > .content > .template > .main-card,
+  .config-box > .content .common-box > .l-config > .main-card,
+  .config-box > .content .common-box > .order-right,
+  .config-box > .content .f-order > .el-main,
+  html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details) > .main-card
+) {
+  background-color: var(--cui-surface);
+  border-color: var(--cui-edge);
+  border-radius: var(--cui-radius-card);
+  box-shadow: var(--cui-shadow-card);
+}
+
+/* Some native layouts use .main-card for both the form and the price panel.
+   Move its surface to the form column only when those panels are identifiable. */
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .main-card:has(> .common-box > .l-config):has(
+  > .common-box > .l-config + .order-right,
+  > .common-box + .f-order > .el-main .duration-select
+) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+
+  & > .common-box > .l-config:not(:has(> .main-card)) {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: clamp(12px, 1.6vw, 24px);
+    border: 1px solid var(--cui-line);
+    border-radius: var(--cui-radius-card);
+    background: var(--cui-surface);
+    box-shadow: var(--cui-shadow-card);
+  }
+}
+
+html[data-cra1-native-styled] :is(.config-box, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details)) :is(
+  h1.tit, .pro-tit, .com-tit, .config-tit, .right-title, .top-product-name
+) {
+  color: var(--cui-title);
+}
+
+html[data-cra1-native-styled] :is(html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-input__inner, .el-textarea__inner
+):not(:disabled, .is-disabled *, .is-error *) {
+  background-color: var(--cui-field);
+  border-color: var(--cui-control-edge);
+  border-radius: var(--cui-radius-control);
+  color: var(--cui-body);
+}
+html[data-cra1-native-styled] :is(html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-input__inner:focus, .el-textarea__inner:focus, .el-select .el-input.is-focus .el-input__inner
+):not(:disabled, .is-disabled *, .is-error *) {
+  border-color: var(--cui-focus);
+}
+
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-button {
+  border-radius: var(--cui-radius-control);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-button--default, .el-button--primary.is-plain
+):not(:disabled, .is-disabled, .is-loading) {
+  background-color: var(--cui-surface);
+  border-color: var(--cui-line);
+  color: var(--cui-ink);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-button--default, .el-button--primary.is-plain
+):not(:disabled, .is-disabled, .is-loading):hover {
+  background-color: var(--cui-hover);
+  border-color: var(--cui-control-edge);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-button--primary:not(
+  :disabled, .is-disabled, .is-loading, .is-plain, [data-cra1-module-buy]
+) {
+  background-color: var(--cui-brand);
+  background-image: var(--cui-button-highlight), var(--cui-button-gradient);
+  border-color: var(--cui-brand);
+  color: var(--cui-button-ink);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-button--primary:not(
+  :disabled, .is-disabled, .is-loading, .is-plain
+):hover {
+  color: var(--cui-champagne-light);
+}
+
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-tabs__item.is-active, .el-tabs__item:hover
+):not(.is-disabled) {
+  color: var(--cui-ink);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-tabs__active-bar, .el-slider__runway:not(.disabled) .el-slider__bar
+) {
+  background-color: var(--cui-selection-mark);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-slider__runway:not(.disabled) .el-slider__button {
+  border-color: var(--cui-selection-mark);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-radio-button.is-active:not(.is-disabled) > .el-radio-button__inner {
+  background-color: var(--cui-selected);
+  border-color: var(--cui-selection-mark);
+  box-shadow: -1px 0 0 0 var(--cui-selection-mark);
+  color: var(--cui-ink);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-radio__input.is-checked:not(.is-disabled) > .el-radio__inner,
+  .el-checkbox__input:is(.is-checked, .is-indeterminate):not(.is-disabled) > .el-checkbox__inner,
+  .el-switch.is-checked:not(.is-disabled) > .el-switch__core
+) {
+  background-color: var(--cui-selection-mark);
+  border-color: var(--cui-selection-mark);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) :is(
+  .el-radio__input.is-checked:not(.is-disabled) + .el-radio__label,
+  .el-checkbox__input.is-checked:not(.is-disabled) + .el-checkbox__label
+) {
+  color: var(--cui-ink);
+}
+
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-table th.el-table__cell {
+  background-color: var(--cui-hover);
+  color: var(--cui-title);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-table :is(td, th).el-table__cell {
+  border-bottom-color: var(--cui-edge);
+}
+html[data-cra1-native-styled] :is(.config-box > .content, html[data-cra1-native-panel] body > :is(.template, .chinac-cloud-phone-details), [data-cra1-config-popup], [data-cra1-config-dialog], html[data-cra1-native-panel] .el-dialog) .el-button:focus-visible {
+  outline: 2px solid var(--cui-focus);
+  outline-offset: 2px;
+}
+
+
+/* Element moves dropdowns to body. Only poppers owned by this configuration
+   receive this attribute, including when a later option recreates a dropdown. */
+html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-config-popup] {
+  border-color: var(--cui-control-edge);
+  border-radius: var(--cui-radius-popover);
+  background-color: var(--cui-surface);
+  color: var(--cui-body);
+  box-shadow: var(--cui-shadow-pop);
+}
+html[data-cra1-native-styled] [data-cra1-config-dialog] > .el-dialog {
+  background-color: var(--cui-surface);
+  border-radius: var(--cui-radius-card);
+  color: var(--cui-body);
+  box-shadow: var(--cui-shadow-pop);
+}
+html[data-cra1-native-styled] [data-cra1-config-popup] :is(.el-select-dropdown__item, .el-dropdown-menu__item, .el-cascader-node) {
+  color: var(--cui-body);
+  border-radius: var(--cui-radius-control);
+}
+html[data-cra1-native-styled] [data-cra1-config-popup] :is(.selected, .hover, .in-active-path, .el-dropdown-menu__item:hover):not(.is-disabled) {
+  background-color: var(--cui-selected);
+  color: var(--cui-ink);
+}
+html[data-cra1-native-styled] [data-cra1-config-popup] .is-disabled { color: var(--cui-muted); }
+
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+  select, textarea, input[type="text"], input[type="number"], input[type="email"], input[type="password"]
+):not(:disabled, [readonly], [aria-invalid="true"], .is-error *, .is-disabled *, .el-input__inner, .el-select__input, .el-textarea__inner) {
+  color: var(--cui-body);
+  background-color: var(--cui-field);
+  border: 1px solid var(--cui-control-edge);
+  border-radius: var(--cui-radius-control);
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(button, a[href], input, select, textarea, [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--cui-focus);
+  outline-offset: 2px;
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+  .cycle .item, .config-way .click-select > .item, .cloud-item, .image-item, .zg-plan, .zg-cycle, .zg-cat
+):not(.disabled, .is-disabled, [aria-disabled="true"]) {
+  border-color: var(--cui-line);
+  border-radius: var(--cui-radius-control);
+  background-color: var(--cui-surface);
+  color: var(--cui-body);
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+  .cycle .item, .zg-cycle
+):is(.active, .com-active, .checked, [aria-selected="true"]):not(.disabled, .is-disabled, [aria-disabled="true"]) {
+  background-color: var(--cui-selected);
+  border-color: var(--cui-selection-mark);
+  box-shadow: inset 0 0 0 1px var(--cui-selection-mark);
+  color: var(--cui-ink);
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .f-order .right .buy:not(.disabled, [aria-disabled="true"]) {
+  color: var(--cui-white);
+  border-radius: var(--cui-radius-control);
+}
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .f-order .right .buy:not([data-cra1-module-buy], .disabled, [aria-disabled="true"]) {
+  background: var(--cui-brand);
+  background-image: var(--cui-button-highlight), var(--cui-button-gradient);
+}
+
+@media (min-width: 768px) {
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+    .template:has(> .main-card + .f-order > .el-main > .main-card > .left .duration-select),
+    .template.common-config > .main-card:has(> .common-box + .f-order > .el-main > .main-card > .left .duration-select),
+    .zhishu-goods:has(> .zg-left + .order-right), .common-box:has(> .l-config + .order-right)
+  ) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 25vw, 330px);
+    gap: clamp(12px, 1.8vw, 24px);
+    align-items: start;
+    align-content: start;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.zhishu-goods > .zg-left, .template:has(> .main-card + .f-order) > .main-card) {
+    width: auto;
+    min-width: 0;
+    margin-inline: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content > .template:has(> .main-card + .f-order > .el-main .duration-select) > .tit {
+    grid-column: 1 / -1;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card:has(> .common-box + .f-order .duration-select) {
+    height: auto;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card:has(> .common-box + .f-order .duration-select) > :is(.pro-tit, .cr-stock-entry) {
+    grid-column: 1 / -1;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card:has(> .common-box + .f-order .duration-select) > .common-box {
+    grid-column: 1;
+    min-width: 0;
+    width: auto;
+    padding-bottom: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content > .template:has(> .main-card + .f-order > .el-main .duration-select) > .main-card {
+    grid-column: 1;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right) {
+    position: sticky;
+    top: var(--cra1-quote-top, calc(var(--header-h, 64px) + 12px));
+    inset-inline: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    max-height: none;
+    overflow: visible;
+    transform: none;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .order-right > .right-main > .info {
+    max-height:none; overflow:visible;
+    & > .des { align-items:baseline; gap:8px; line-height:1.45; }
+    & > .des > :is(.name,.price) { height:auto; white-space:normal; overflow-wrap:anywhere; }
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(> .el-main > .main-card > .left .duration-select) {
+    grid-column: 2;
+    position: sticky;
+    top: var(--cra1-quote-top, calc(var(--header-h, 64px) + 12px));
+    bottom: auto;
+    align-self: start;
+    max-height: none;
+    overflow: visible;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    display: block;
+    margin: 0;
+    font-size: 14px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(> .el-main > .main-card > .left .duration-select) > .el-main {
+    width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--cui-line);
+    border-radius: var(--cui-radius-card);
+    background: var(--cui-surface);
+    box-shadow: var(--cui-shadow-card);
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(> .el-main > .main-card > .left .duration-select) > .el-main > .main-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 16px;
+    min-width: 0;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .main-card > .left:has(.duration-select) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) :is(.time,.num) {
+    min-width: 0;
+    margin: 0;
+    line-height: 1.5;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) .l-txt {
+    display: block;
+    margin: 0 0 6px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) :is(.duration-select,.el-input-number,.el-input__inner) {
+    width: 100%;
+    max-width: 100%;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) :is(.el-input-number,.el-input__inner) {
+    height: 40px;
+    line-height: 40px;
+    box-sizing: border-box;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) .el-input-number .el-input__inner { padding: 0 34px; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) :is(.el-input-number__decrease,.el-input-number__increase) {
+    top: 1px;
+    bottom: 1px;
+    width: 32px;
+    height: auto;
+    line-height: 38px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) .el-input-number__decrease { left: 1px; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order) .left:has(.duration-select) .el-input-number__increase { right: 1px; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .main-card > .mid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .mid > .line-empty { display: none; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .mid > .bot-price {
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .bot-price .new span { font-size: 22px; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .main-card > .right { gap: 8px; min-width: 0; }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .right .add-cart { width: 44px; height: 44px; border-radius: var(--cui-radius-control); }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.template > .main-card + .f-order, .template.common-config > .main-card > .common-box + .f-order):has(.left .duration-select) .right .buy {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    border-radius: var(--cui-radius-control);
+    font-size: 14px;
+    line-height: 44px;
+  }
+}
+
+@media (min-width: 768px) {
+  html[data-cra1-native-cart][data-cra1-native-styled] .order-right .cra1-module-period {
+    display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;
+    color:var(--cui-ink,#22292b); font:550 14px/1.5 var(--cui-font,system-ui,sans-serif);
+  }
+  html[data-cra1-native-styled] .f-order .cra1-module-fees { width:100%; min-width:0; color:var(--cui-body,#394447); }
+  .cra1-module-fees h3 { margin:0 0 6px; color:var(--cui-title,#161b1d); font:600 14px/1.5 var(--cui-font,system-ui,sans-serif); }
+  .cra1-module-fees .c-item {
+    display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0; padding:5px 0;
+    font:400 13px/1.45 var(--cui-font,system-ui,sans-serif); overflow-wrap:anywhere;
+  }
+  .cra1-module-fees .c-item .price { flex:none; color:var(--cui-ink,#22292b); font-variant-numeric:tabular-nums; }
+  .cra1-module-period .duration-select { width:min(58%,150px); min-width:0; }
+  .cra1-module-period .duration-select .el-input__inner { box-sizing:border-box; width:100%; min-width:0; height:36px; line-height:34px; border-radius:4px; }
+  .cra1-module-period-menu .el-select-dropdown__item { display:flex; align-items:center; gap:8px; }
+  .cra1-module-period-menu .el-select-dropdown__item > p { margin:0; font-size:inherit; }
+}
+
+@media (max-width: 767px), (max-width: 1024px) and (pointer: coarse) {
+  /* A module's desktop rem scale can shrink a control below 20px. Only
+     size the form fields; the native quantity bar and composite widgets
+     (date ranges, pagers and unadapted tables) have their own geometry. */
+  html[data-cra1-native-cart][data-cra1-native-styled] :is(.config-box > .content, [data-cra1-config-dialog]) {
+    & :is(.el-input > input.el-input__inner, .el-radio-button > .el-radio-button__inner, .el-checkbox-button > .el-checkbox-button__inner):not(:where(
+      .order-right *, .f-order *, .el-table:not([data-cra1-field-table]) *, .el-pagination *, .el-slider__input *, .el-date-editor *, .el-input-number *
+    )) {
+      box-sizing: border-box;
+      min-height: 44px;
+    }
+    & .el-input > input.el-input__inner:not(:where(.order-right *, .f-order *, .el-table:not([data-cra1-field-table]) *, .el-pagination *, .el-slider__input *, .el-date-editor *, .el-input-number *)) {
+      font-size: max(16px, 1em);
+      line-height: normal;
+    }
+    & :is(.el-radio-button, .el-checkbox-button) > :is(.el-radio-button__inner, .el-checkbox-button__inner):not(:where(.order-right *, .f-order *, .el-table *)) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    & .el-select .el-select__caret:not(:where(.order-right *, .f-order *, .el-pagination *, .el-table:not([data-cra1-field-table]) *)) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    & .el-table[data-cra1-field-table] {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      overflow: visible; /* A module can keep its select popup inside the cell. */
+      border: 1px solid var(--cui-line, #e3e7e8);
+      border-radius: var(--cui-radius-control, 4px);
+      &::before, &::after { display: none; }
+      /* Keep the original header available to assistive technology. */
+      & > .el-table__header-wrapper {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      & > .el-table__body-wrapper { overflow: visible; }
+      & > .el-table__body-wrapper > .el-table__body {
+        display: block;
+        width: 100% !important; /* Element writes the desktop sum inline. */
+        & > colgroup { display: none; }
+        & > tbody { display: block; }
+        & > tbody > tr {
+          display: grid;
+          height: auto !important; /* Module tables can fix every row's height. */
+          gap: 8px;
+          padding: 10px 12px;
+          & + tr { border-top: 1px solid var(--cui-line, #e3e7e8); }
+          & > td[data-cra1-field-label] {
+            display: grid;
+            grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            height: auto;
+            padding: 0 !important; /* V10 also sets an important desktop cell inset. */
+            border: 0;
+            text-align: start;
+            background: transparent;
+            &::before {
+              content: attr(data-cra1-field-label);
+              color: var(--cui-muted, #4b585b);
+              font: 500 13px/1.45 var(--cui-font, system-ui, sans-serif);
+              overflow-wrap: anywhere;
+            }
+            & > .cell {
+              box-sizing: border-box;
+              min-width: 0;
+              width: auto !important;
+              padding: 0;
+              overflow: visible;
+              white-space: normal;
+              overflow-wrap: anywhere;
+              line-height: 1.5;
+            }
+            & > .cell:has(> :is(.el-select, .el-input, .el-input-number, select, input:not([type]), input[type="text"], input[type="number"], textarea)) {
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 4px 6px;
+              & > :is(.el-select, .el-input, .el-input-number, select, input:not([type]), input[type="text"], input[type="number"], textarea) {
+                box-sizing: border-box;
+                flex: 1 1 96px;
+                min-width: 0;
+                max-width: 100%;
+              }
+              & > :is(select, input:not([type]), input[type="text"], input[type="number"], textarea) { min-height: 44px; font-size: 16px; }
+            }
+            & .el-input-number {
+              min-height: 44px;
+              line-height: 42px;
+              & .el-input__inner { height: 44px; font-size: 16px; }
+              & :is(.el-input-number__increase, .el-input-number__decrease) { box-sizing: border-box; width: 30px; }
+              &:has(> .el-input-number__increase) .el-input__inner { padding-inline: 32px; }
+              &.is-controls-right .el-input__inner { padding-inline-start: 8px; }
+              &:not(.is-controls-right) :is(.el-input-number__increase, .el-input-number__decrease) { line-height: 42px; }
+              &.is-controls-right :is(.el-input-number__increase, .el-input-number__decrease) { line-height: 20px; }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+@media (max-width: 767px) {
+  /* The financial modules put both regions inside a full-height card. Let
+     a short form fill the space above the footer and a long form grow. */
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card:has(> .common-box + .f-order > .el-main .duration-select) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card > .common-box:has(+ .f-order > .el-main .duration-select) {
+    flex: 1 0 auto;
+    padding-bottom: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .common-config > .main-card > .common-box + .f-order:has(> .el-main .duration-select) {
+    flex: none;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+    .el-form-item__label, .cloud-item .tit, .cloud-item .des, .cloud-item .config, .cloud-item .info,
+    .cycle .item, .cycle .item .name, .cycle .item .price, .order-right .des, .order-right .row .label,
+    .com-tit, .config-tit, .order-right .right-title
+  ) {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.cloud-item, .cycle .item) {
+    height: auto;
+    min-height: 36px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .order-right .del-add :is(.add, .del, .num, .el-input__inner) {
+    box-sizing: border-box;
+    min-width: 32px;
+    height: 32px;
+    line-height: 30px;
+    font-size: 14px;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .order-right .right-main .info {
+    max-height: 9vh;
+    overflow: auto;
+  }
+  /* Native modules place the right panel directly under the product or one
+     card deeper. Let these recognized containers fill the available height. */
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content > .main-card:not([v-cloak]):has(> .common-box > .l-config + .order-right),
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content > .template:not([v-cloak]):has(
+    > .main-card > .common-box > .l-config + .order-right, > .zg-left + .order-right
+  ) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+  /* Some installed modules reveal their wrapper with inline display:block.
+     Apply the column layout only after the module has made it visible. */
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content > .template:not([v-cloak]):is([style*="display: block"],[style*="display:block"]):has(> .main-card > .common-box > .l-config + .order-right) {
+    display: flex !important;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .template > .main-card:has(> .common-box > .l-config + .order-right),
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .main-card > .common-box:has(> .l-config + .order-right) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .main-card > .common-box:has(> .l-config + .order-right) {
+    padding-bottom: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.main-card > .common-box > .l-config, .zhishu-goods > .zg-left):has(+ .order-right) {
+    flex: 1 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    width: auto;
+    margin-inline-end: 0;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(.main-card > .common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right) {
+    flex: none;
+  }
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
+    .common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right
+  ) {
+    position: sticky;
+    top: auto;
+    bottom: 0;
+    inset-inline: auto;
+    z-index: 12;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    max-height: min(38vh, 320px);
+    max-height: min(38dvh, 320px);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    overflow: auto;
+    transform: none;
+    background: var(--cui-surface);
+    border-radius: var(--cui-radius-card) var(--cui-radius-card) 0 0;
+    box-shadow: 0 -2px 10px rgb(22 27 29 / 10%);
+  }
+}
+
+/* Shared by the embedded form and the styled native cart. No new request is needed. */
+:where(.co-choice-field, .co-images, .cl-cart-storage, [data-co-config-form],
+  html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content,
+  html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-config-dialog]) {
+  --cc-edge:var(--cui-line,#cbd2d5);
+  --cc-dot:color-mix(in srgb,var(--cc-active) 18%,transparent);
+  --cc-muted-face:var(--cui-page,#f6f7f7);
+  --cc-muted-ink:var(--cui-muted,#58666c);
+  --cc-lock-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.35'%3E%3Crect x='2.5' y='7' width='11' height='7.5' rx='2'/%3E%3Cpath d='M5 7V5a3 3 0 016 0v2m-3 3v2'/%3E%3C/svg%3E");
+}
+
+/* Short options size to their text on a desktop. Each phone flex line shares
+   the available space between at most three controls, including its last line. */
+:root {
+  --cc-choice-height:var(--cui-height-compact,36px);
+  --cc-choice-gap:6px;
+  --cc-choice-min:80px;
+  --cc-choice-padding:14px;
+  --cc-choice-basis:auto;
+  --cc-choice-grow:0;
+}
+[data-co-phone-form], .co-specs[data-layout="phone"] {
+  --cc-choice-min:0px;
+  --cc-choice-padding:10px;
+  --cc-choice-height:var(--cui-height-touch,44px);
+  --cc-choice-basis:calc((100% - 2 * var(--cc-choice-gap)) / 3);
+  --cc-choice-grow:1;
+}
+@media (max-width:767px) {
+  html[data-cra1-native-cart][data-cra1-native-styled] {
+    --cc-choice-min:0px;
+    --cc-choice-padding:10px;
+    --cc-choice-height:var(--cui-height-touch,44px);
+    --cc-choice-basis:calc((100% - 2 * var(--cc-choice-gap)) / 3);
+    --cc-choice-grow:1;
+  }
+}
+
+/* Count only selectable siblings in the configuration-method header. Element
+   keeps the active form in its own content node and may mount nested tabs. */
+:is([data-co-config-form], html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .mf-cloud-mysql):not(:has(
+    > :is(.cl-config-tabs,.top-tab) > .el-tabs__header > .el-tabs__nav-wrap > .el-tabs__nav-scroll > .el-tabs__nav
+    > .el-tabs__item:not(.is-disabled,[hidden],[aria-disabled="true"]) ~ .el-tabs__item:not(.is-disabled,[hidden],[aria-disabled="true"]))) {
+  & > .cl-config-method, & > :is(.cl-config-tabs,.top-tab) > .el-tabs__header { display:none !important; }
+}
+.m-cloud-m > .buy-box[data-co-config-form] > .co-method-title:not(:has(+ .type-cards > .type-card:not([hidden],.disabled,.is-disabled) ~ .type-card:not([hidden],.disabled,.is-disabled))),
+.m-cloud-m > .buy-box[data-co-config-form] > .type-cards:not(:has(> .type-card:not([hidden],.disabled,.is-disabled) ~ .type-card:not([hidden],.disabled,.is-disabled))) { display:none; }
+
+/* The vendor owns the element, its value and its handlers. Only style controls
+   whose native markup declares a choice. Keep order summaries and footers out. */
+:is([data-co-config-form], html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content,
+    html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-config-dialog]) {
+  & :is(.el-radio-group, .el-checkbox-group):has(> :is(.el-radio-button,.el-checkbox-button)):not(:where(.order-right *, .f-order *, .cycle *)) {
+    display:flex; flex-wrap:wrap; gap:6px; align-items:stretch; margin:0;
+  }
+  & :is(.el-radio-group > .el-radio-button, .el-checkbox-group > .el-checkbox-button):not(:where(.order-right *, .f-order *, .cycle *)) {
+    margin:0; min-width:min(100%,var(--cc-choice-min)); max-width:100%;
+  }
+  & :is(.el-radio-group .el-radio-button__inner, .el-checkbox-group .el-checkbox-button__inner,
+    .config-item .click-select > .item, .config-item .level-options > .item, .area-box :is(.country,.city) > .item,
+    button[role="radio"], button[role="checkbox"], [role="radiogroup"] > [role="radio"]:not(.el-radio,.el-radio-button),
+    label:has(> input[type="radio"]):not(.el-radio-button,.el-radio,.co-option),
+    :is(fieldset,[role="group"]) label:has(> input[type="checkbox"]):not(.el-checkbox-button,.el-checkbox)
+  ):not(:where(.order-right *, .f-order *, .cycle *)) {
+    box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    max-width:100%; min-width:min(100%,var(--cc-choice-min)); min-height:var(--cc-choice-height); height:auto; padding:3px var(--cc-choice-padding); border:1px solid var(--cc-edge);
+    border-radius:var(--cui-radius-control,4px) !important; background:var(--cc-paper); color:var(--cui-ink,#262a2d); box-shadow:none;
+    font-size:13px; line-height:1.4; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+
+    &:is(:disabled,.disabled,.is-disabled,.com-dis,[aria-disabled="true"],:has(> input:disabled)),
+    :is(.el-radio-button,.el-checkbox-button):is(.com-dis,.is-disabled) > & {
+      cursor:not-allowed; border:1px dashed var(--cc-edge); background:var(--cc-muted-face);
+      color:var(--cc-muted-ink); box-shadow:none;
+    }
+    &:focus-visible, &:has(> input:focus-visible), input:focus-visible ~ & {
+      outline:2px solid var(--cc-active); outline-offset:2px;
+    }
+  }
+  & :is(.cloud-box > .cloud-item,.image-ul > .image-item,.type-cards > .type-card,.zg-plan,.zg-cat) {
+    border-radius:var(--cui-radius-control,4px) !important;
+  }
+  & :is(.cloud-item,.image-item,.type-card,.zg-plan,.zg-cat,.clm-model-item):is(.disabled,.is-disabled,[aria-disabled="true"]) {
+    border:1px dashed var(--cc-edge); background:var(--cc-muted-face); color:var(--cc-muted-ink); box-shadow:none; cursor:not-allowed;
+  }
+  & input:is([type="radio"],[type="checkbox"],[type="range"]):not(:where(.order-right *, .f-order *)) { accent-color:var(--cc-active); }
+  & :is(.el-radio-button,.el-checkbox-button):is(.is-disabled,.com-dis):not(:where(.order-right *, .f-order *, .cycle *)) > :is(.el-radio-button__inner,.el-checkbox-button__inner)::after,
+  & :is([role="radio"],[role="checkbox"]):is(:disabled,[aria-disabled="true"]):not(.el-radio-button,.el-radio,.el-checkbox,:has(input,svg,i),.order-right *,.f-order *,.cycle *)::after {
+    content:""; flex:none; display:inline-block; width:13px; height:13px;
+    background:currentColor; mask:var(--cc-lock-icon) center / contain no-repeat;
+  }
+}
+
+html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content {
+  & .cloud-box:has(> .cloud-item > .tit):not(:has(> :not(.cloud-item))) {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr)); gap:10px; margin:0;
+    & > .cloud-item { width:auto; min-width:0; margin:0; }
+  }
+  & .cloud-box > .cloud-item:has(> .tit) {
+    height:auto; max-width:100%; padding:12px 14px 20px; text-align:start;
+  }
+  & .cloud-box > .cloud-item > .tit { font-size:14px; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
+  & .cloud-box > .cloud-item > .des { color:var(--cc-muted-ink); font-size:12px; line-height:1.5; }
+  & .cloud-box > .cloud-item > .info { font-size:13px; line-height:1.55; text-align:start; overflow-wrap:anywhere; }
+  & .cloud-box > .cloud-item > .info p { font-size:inherit; line-height:inherit; }
+
+}
+
+/* Only lists made entirely of native radio choices use the short-card layout.
+   Rich packages, tables, summaries and multi-select fields keep their own layout. */
+:is([data-co-config-form],html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content,
+    html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-config-dialog]) {
+  & :is(.el-radio-group:has(> .el-radio-button):not(:has(> :not(.el-radio-button))),
+      .config-item .click-select:not(.cascade-selector), .config-item .level-options,
+      [role="radiogroup"]:has(> [role="radio"]):not(:has(> :not([role="radio"]))),
+      fieldset:has(> label > input[type="radio"]):not(:has(> :not(legend,label),input:not([type="radio"]),textarea,select,button))):not(:where(
+      .order-right *, .f-order *, .cycle *, .app-preset-select *, .line-spec-table *, :has(.des,.info,.app-preset-main))) {
+    display:flex; flex-wrap:wrap; align-items:stretch; gap:var(--cc-choice-gap);
+    min-width:0; margin:0; padding:0;
+
+    & > :is(.el-radio-button,.item,[role="radio"],label:has(> input[type="radio"])) {
+      flex:var(--cc-choice-grow) 1 var(--cc-choice-basis);
+      display:flex; min-width:min(100%,var(--cc-choice-min)); width:auto; max-width:100%; margin:0;
+    }
+    & > :is(.el-radio-button,.el-radio) > :is(.el-radio-button__inner,.el-radio__label),
+    & > :is(.item,[role="radio"]:not(.el-radio,.el-radio-button),label:has(> input[type="radio"]):not(.el-radio-button,.el-radio)) {
+      display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+      min-height:var(--cc-choice-height); height:auto; min-width:min(100%,var(--cc-choice-min)); padding:3px var(--cc-choice-padding);
+      line-height:1.3; text-align:center; white-space:normal; overflow-wrap:anywhere;
+      transition-property:color,background-color,border-color,box-shadow;
+    }
+    & > .el-radio-button > .el-radio-button__inner { flex:1; width:100%; }
+  }
+}
+/* The input keeps its native type, min/max, step, validation and module sizing. */
+:is([data-co-config-form], html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content,
+    html[data-cra1-native-cart][data-cra1-native-styled] [data-cra1-config-dialog]) {
+  & :is(.el-input__inner,.el-textarea__inner,select):not(:disabled,.is-disabled *,.is-error *,[aria-invalid="true"]) {
+    border-radius:var(--cui-radius-control,4px);
+    border-color:var(--cui-control-edge,#bbc3c6);
+    color:var(--cui-body,#343c3f); background-color:var(--cui-field,#fff);
+    &:focus, .el-input.is-focus > & { border-color:var(--cc-active); box-shadow:0 0 0 2px var(--cc-dot); }
+  }
+  & .el-input-number :is(.el-input-number__increase,.el-input-number__decrease):not(.is-disabled) {
+    color:var(--cui-ink,#30383a); background-color:var(--cc-muted-face);
+    &:hover { color:var(--cc-active); background-color:var(--cc-dot); }
+  }
+  & .el-slider__runway:not(.disabled) {
+    & .el-slider__bar { background-color:var(--cc-active); }
+    & .el-slider__button { border-color:var(--cc-active); background-color:var(--cc-paper); }
+    & .el-slider__button-wrapper:focus-visible .el-slider__button { outline:2px solid var(--cc-active); outline-offset:2px; }
+  }
+}
+
+/* One selected face for product options. The module owns selection and availability. */
+:where(.co-choice-field, .co-images, .cl-cart-storage, .cl-cart-image-tabs, dialog.co-image-sheet, [data-co-config-form],
+  body.cra1-cart-embed :is(.clm-drawer,.clm-dialog),
+  html[data-cra1-native-cart][data-cra1-native-styled] :is(.config-box > .content, [data-cra1-config-dialog])) {
+  --cc-paper:var(--cui-surface,#fff);
+  --cc-active:var(--cui-selection-mark,#414f55);
+  --cc-tint:#ebeded;
+  --cc-fill:linear-gradient(120deg,var(--cc-paper),var(--cc-tint));
+  --cc-ring:inset 0 0 0 .5px var(--cc-active);
+  @supports (color:color-mix(in srgb,black,white)) {
+    --cc-tint:color-mix(in srgb,var(--cc-active) 11%,var(--cc-paper));
+  }
+}
+
+:is([data-co-config-form], .co-choice-field, .co-images, .cl-cart-storage, .cl-cart-image-tabs, dialog.co-image-sheet,
+  body.cra1-cart-embed :is(.clm-drawer,.clm-dialog),
+  html[data-cra1-native-cart][data-cra1-native-styled] :is(.config-box > .content, [data-cra1-config-dialog])) {
+  & :is(
+    .co-option.is-selected, :is(.cl-cart-fixed-grid,.cl-cart-image-tabs) > button[aria-pressed="true"], .co-sheet-option[aria-pressed="true"],
+    .el-radio-button.is-active > .el-radio-button__inner, .el-checkbox-button.is-checked > .el-checkbox-button__inner,
+    :is(.el-radio,.el-checkbox).is-bordered.is-checked, .app-preset-select .el-radio.is-checked,
+    [data-co-phone-form] .el-radio-group > .el-radio.is-checked,
+    :is(.click-select,.level-options,.area-box .country,.area-box .city) > .item.com-active,
+    .level-options > .options-item.is-select, .type-cards > .type-card.active, .clm-seg > .seg-item.active,
+    :is(.cloud-box > .cloud-item,.image-ul > .image-item,.zg-plan,.zg-cat,.clm-model-item,.model-list > .model-item,.clm-option):is(.active,.selected,.checked,[aria-selected="true"]),
+    :is(.cl-config-tabs,.top-tab,.el-tabs:has(> .el-tabs__content .el-radio-button)) > .el-tabs__header .el-tabs__item.is-active,
+    button:is([role="radio"],[role="checkbox"]):is(.active,.com-active,.selected,[aria-checked="true"],[aria-pressed="true"]),
+    [role="radiogroup"] > [role="radio"][aria-checked="true"]:not(.el-radio,.el-radio-button,.van-radio),
+    label:has(> input[type="radio"]:checked):not(.el-radio,.el-radio-button),
+    :is(fieldset,[role="group"]) label:has(> input[type="checkbox"]:checked):not(.el-checkbox,.el-checkbox-button),
+    .co-model-table tr.el-table__row:has(.el-radio.is-checked:not(.is-disabled)), .line-spec-table tr.selected
+  ):not(:where(:disabled,[aria-disabled="true"],.disabled,.is-disabled,.is-unavailable,.com-dis,:has(> input:disabled),
+    .is-disabled *, .com-dis *, [aria-disabled="true"] *, fieldset:disabled *,
+    .cycle *, .zg-cycles *, .order-right *, .f-order *, .cq-summary *, [data-cra1-fit-quote] *)) {
+    /* Module CSS can load after the theme and Element sets inline styles on checked buttons. */
+    box-sizing:border-box;
+    border:1px solid var(--cc-active) !important;
+    border-radius:var(--cui-radius-control,4px) !important;
+    background:var(--cc-fill) !important;
+    color:var(--cui-ink,#262a2d) !important;
+    box-shadow:var(--cc-ring) !important;
+  }
+
+  /* Keep real radio/checkbox indicators, feature checks, stock badges and OS icons. */
+  & :is(.el-radio-button.is-active > .el-radio-button__inner,.click-select > .item.com-active,
+    .level-options > .item.com-active,.area-box :is(.country,.city) > .item.com-active,
+    .cloud-box > .cloud-item.active,.zg-plan.active):has(> i.el-icon-check):not(:where(.cycle *,.order-right *,.f-order *)) {
+    &::after { content:none !important; }
+    & > i.el-icon-check { display:none !important; }
+  }
+  & .cloud-box > .cloud-item.active:not(.disabled,.is-disabled,[aria-disabled="true"]) {
+    & > .tit, & > .top, & > .info-title, & > .inner > .top { background:transparent; color:var(--cui-ink,#262a2d); }
+    & .top > .des { color:var(--cui-muted,#4b585b); }
+  }
+  & :is(.cl-config-tabs,.top-tab,.el-tabs:has(> .el-tabs__content .el-radio-button)) > .el-tabs__header {
+    & .el-tabs__active-bar { visibility:hidden; }
+    & .el-tabs__item.is-active::after { content:none; }
+    & .el-tabs__item:not(.is-active) { box-sizing:border-box; border:1px solid transparent; }
+  }
+  /* Paint the single edge above the cells. A table row's own border is
+     inconsistently clipped at cell boundaries in desktop table layout. */
+  & :is(.co-model-table tr.el-table__row:has(.el-radio.is-checked:not(.is-disabled)),.line-spec-table tr.selected):not(.disabled,.is-disabled,[aria-disabled="true"]) {
+    position:relative;
+    border-color:transparent !important; box-shadow:none !important;
+    & > td { background:transparent !important; }
+    &::after {
+      content:""; position:absolute; inset:0; box-sizing:border-box; pointer-events:none;
+      border:1px solid var(--cc-active); border-radius:inherit; box-shadow:var(--cc-ring);
+    }
+  }
+  & :is(.co-model-table,.line-spec-table,.app-preset-select) .el-radio__input.is-checked:not(.is-disabled) > .el-radio__inner {
+    border-color:var(--cc-active); background:var(--cc-active);
+  }
+}

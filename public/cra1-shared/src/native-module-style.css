@@ -551,9 +551,7 @@ html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content .f-o
     flex: none;
   }
   html[data-cra1-native-cart][data-cra1-native-styled] .config-box > .content :is(
-    .common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right,
-    .template > .main-card + .f-order:has(> .el-main > .main-card > .left .duration-select),
-    .template.common-config > .main-card > .common-box + .f-order:has(> .el-main > .main-card > .left .duration-select)
+    .common-box > .l-config + .order-right, .zhishu-goods > .zg-left + .order-right
   ) {
     position: sticky;
     top: auto;
